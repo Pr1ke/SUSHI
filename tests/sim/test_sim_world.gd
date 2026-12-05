@@ -99,8 +99,9 @@ func test_to_dict_shape() -> void:
 	var data: Dictionary = world.to_dict()
 	for key: String in ["seed", "tick", "clock", "entities", "rng", "commands", "systems"]:
 		assert_true(data.has(key), "has " + key)
-	assert_eq(data["seed"], "5", "64-bit values are strings")
-	assert_eq(data["tick"], 10)
+	assert_eq(typeof(data["seed"]), TYPE_STRING, "64-bit values are strings")
+	assert_eq(DataRead.as_int(data["seed"]), 5)
+	assert_eq(DataRead.as_int(data["tick"]), 10)
 	var system_states: Dictionary = data["systems"]
 	assert_eq(system_states.keys().size(), 3)
 	assert_true(system_states.has("counter"))

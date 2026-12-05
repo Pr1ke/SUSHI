@@ -77,9 +77,12 @@ func test_ticks_advanced_batches_the_events_of_a_frame() -> void:
 		batches.append([ticks, events]))
 	assert_eq(driver.advance_frame(0.25), 2)
 	assert_eq(batches.size(), 1, "one emission per frame")
-	assert_eq(batches[0][0], 2)
+	var batch: Array = batches[0]
+	var batch_ticks: int = batch[0]
+	var batch_events: Array[SimEvent] = batch[1]
+	assert_eq(batch_ticks, 2)
 	var ticks_seen: Array[int] = []
-	for e: SimEvent in batches[0][1]:
+	for e: SimEvent in batch_events:
 		if e.type == CounterSystem.EVENT_TICKED:
 			ticks_seen.append(e.tick)
 	assert_eq(ticks_seen, [0, 1] as Array[int], "events of both ticks, in order")
@@ -150,7 +153,8 @@ func test_set_world_resets_the_stepper() -> void:
 
 
 func test_autoload_is_registered_and_running() -> void:
-	assert_eq(ProjectSettings.get_setting("autoload/SimDriver"), "*res://src/app/sim_driver.gd")
+	var autoload: String = str(ProjectSettings.get_setting("autoload/SimDriver"))
+	assert_eq(autoload, "*res://src/app/sim_driver.gd")
 	var live: SimDriverScript = get_tree().root.get_node_or_null("SimDriver") as SimDriverScript
 	assert_not_null(live, "SimDriver autoload exists")
 	if live != null:

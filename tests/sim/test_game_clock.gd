@@ -84,9 +84,12 @@ func test_seasons_and_years() -> void:
 	for c: Array in cases:
 		var day: int = c[0]
 		var clock: GameClock = GameClock.new(GameClock.ticks_at(day, 0, 0))
-		assert_eq(clock.season_id(), c[1], "season of day %d" % day)
-		assert_eq(clock.year(), c[2], "year of day %d" % day)
-		assert_eq(clock.day_of_season(), c[3], "day of season of day %d" % day)
+		var season: StringName = c[1]
+		var year: int = c[2]
+		var day_of_season: int = c[3]
+		assert_eq(clock.season_id(), season, "season of day %d" % day)
+		assert_eq(clock.year(), year, "year of day %d" % day)
+		assert_eq(clock.day_of_season(), day_of_season, "day of season of day %d" % day)
 
 
 func test_minute_tick_conversions() -> void:

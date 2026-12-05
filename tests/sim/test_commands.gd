@@ -63,9 +63,10 @@ func test_commands_apply_in_push_order() -> void:
 	assert_eq(events.size(), 3)
 	for i: int in events.size():
 		assert_eq(events[i].type, CommandSystem.EVENT_APPLIED)
-		assert_eq(events[i].data.get("type"), "counter_add")
+		assert_eq(DataRead.as_string(events[i].data.get("type")), "counter_add")
 		var cmd: CounterAddCommand = events[i].data.get("command")
-		assert_eq(cmd.amount, [3, 4, 5][i], "events follow push order")
+		var expected: Array[int] = [3, 4, 5]
+		assert_eq(cmd.amount, expected[i], "events follow push order")
 
 
 func test_invalid_command_is_rejected_with_reason_and_the_rest_still_apply() -> void:
@@ -78,7 +79,7 @@ func test_invalid_command_is_rejected_with_reason_and_the_rest_still_apply() -> 
 	for e: SimEvent in events:
 		types.append(e.type)
 	assert_eq(types, [CommandSystem.EVENT_APPLIED, CommandSystem.EVENT_REJECTED, CommandSystem.EVENT_APPLIED] as Array[StringName])
-	assert_eq(events[1].data.get("reason"), "amount must not be zero")
+	assert_eq(DataRead.as_string(events[1].data.get("reason")), "amount must not be zero")
 
 
 func test_validation_sees_effects_of_earlier_commands_in_the_same_tick() -> void:
@@ -88,7 +89,7 @@ func test_validation_sees_effects_of_earlier_commands_in_the_same_tick() -> void
 	_world.step()
 	assert_eq(_counter.history, [60, 40] as Array[int])
 	assert_eq(_counter.value, 100)
-	assert_eq(_command_events()[1].data.get("reason"), "counter would exceed 100")
+	assert_eq(DataRead.as_string(_command_events()[1].data.get("reason")), "counter would exceed 100")
 
 
 func test_commands_wait_for_the_next_tick() -> void:
@@ -109,7 +110,7 @@ func test_commands_run_before_every_other_system() -> void:
 	_world.step()
 	var spawned: Array[SimEvent] = _world.events.of_type(CounterSystem.EVENT_TOKEN)
 	assert_eq(spawned.size(), 1)
-	assert_eq(spawned[0].data.get("value"), 5)
+	assert_eq(DataRead.as_int(spawned[0].data.get("value")), 5)
 
 
 func test_command_pushed_during_a_tick_applies_on_the_next_tick() -> void:
