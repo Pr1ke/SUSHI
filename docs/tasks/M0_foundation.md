@@ -161,7 +161,7 @@ Notes for next agent: —
 ---
 
 ### M0-06 · Isometric camera and grid view shell
-Status: todo · Branch: — · Workstream: VIEW · Depends on: M0-01 (uses stubs until M0-05 is done)
+Status: in-progress · Branch: task/M0-06-iso-camera · Workstream: VIEW · Depends on: M0-01 (uses stubs until M0-05 is done)
 Read: ART §2 · TECH §5
 
 Build:
