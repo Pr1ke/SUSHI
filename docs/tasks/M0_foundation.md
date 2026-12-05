@@ -144,7 +144,7 @@ Notes for next agent:
 ---
 
 ### M0-03 · Content database and validation
-Status: todo · Branch: — · Workstream: CORE · Depends on: M0-02
+Status: in-progress · Branch: task/M0-03-content-db · Workstream: CORE · Depends on: M0-02
 Read: TECH §9 · CONTENT (all of it, for the shapes)
 
 Build:
