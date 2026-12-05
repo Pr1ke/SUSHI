@@ -66,7 +66,7 @@ Notes for next agent:
 ---
 
 ### M0-02 · Sim core skeleton
-Status: todo · Branch: — · Workstream: CORE · Depends on: M0-01
+Status: in-progress · Branch: task/M0-02-sim-core · Workstream: CORE · Depends on: M0-01
 Read: TECH §2–3
 
 Build:
