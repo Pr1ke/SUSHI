@@ -1,0 +1,9 @@
+# Godot
+.godot/
+*.translation
+
+# Generated output (screens, balance, bench, API docs)
+out/
+
+# Local machine paths
+tools/paths.local.ps1

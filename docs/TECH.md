@@ -1,0 +1,311 @@
+# Technical architecture
+
+Engine: Godot 4.x, typed GDScript (D1). This document is the contract between workstreams: if you need to deviate, raise it in `OPEN_QUESTIONS.md` first.
+
+> Godot APIs change between minor versions. Check every engine API you use against the docs for the pinned version. The API names below are believed correct, but don't take them on trust.
+
+## 1. Stack and project settings
+- **Godot:** **4.7.2-stable** (standard build), installed with winget. `GODOT_BIN` points at `Godot_v4.7.2-stable_win64_console.exe`. Record the version in `project.godot` too.
+- **Engine API reference for agents:** XML class docs generated from this exact build with `--doctool` are at `C:\Users\thepr\Documents\ProjectSushi\out\godot_api\doc\classes\<Class>.xml`. Check APIs there (grep it) instead of trusting memory. 4.7 may differ from what you remember.
+- **Renderer:** Forward+ (needed for SSAO, glow and depth of field).
+- **Window:** 1600 × 900 by default, resizable. Windowed, borderless and fullscreen modes, all switchable at runtime.
+- **GDScript warnings:**
+  - `untyped_declaration` = **error**
+  - `unsafe_*` = warning
+  - `return_value_discarded` = off
+- **Addons:** GUT, the unit-test framework, in `addons/gut/`. No other addons without asking.
+- **External tools:**
+  - **Blender 5.3** for the asset scripts, at `BLENDER_BIN` (`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`). The bpy API in 5.x differs from 3.x and 4.x tutorials. Check against the installed version, for example with `blender --background --python-expr` probes.
+  - Git, with LFS for `*.glb`, `*.png`, `*.ogg` and `*.wav`.
+  - Meshy only with user approval (Q3).
+
+## 2. Architecture overview
+```
+ ┌───────────────────────── Godot main loop ─────────────────────────┐
+ │ Input / UI ──Commands──▶ SimDriver ──step()──▶ SimWorld (pure data)│
+ │                              ▲                     │               │
+ │                       accumulator              events + state      │
+ │                              │                     ▼               │
+ │            FocusManager ─────┘            Views (Nodes, MultiMesh) │
+ │                                           interpolate, juice, audio│
+ └────────────────────────────────────────────────────────────────────┘
+   SaveManager ⇄ SimWorld.to_dict()/from_dict()     FastForward ⇄ systems.fast_forward()
+```
+- **`src/core/` and `src/sim/`** are plain GDScript: `RefCounted` classes only.
+  - They must not use: Nodes, the scene tree, `Time`, `OS`, `Input`, `ResourceLoader` (except the ContentDB loader), or the global RNG.
+  - They must run headless and deterministically (D5).
+- **`src/view/` and `src/ui/`** are Godot Nodes.
+  - They read sim state and drain sim events every frame.
+  - They change the sim **only** by pushing `Command` objects to `SimDriver`.
+- **`SimDriver`** (an autoload Node) owns the `SimWorld`. It runs the fixed-tick accumulator, applies the speed multiplier, and drains the command queue at tick boundaries.
+
+## 3. Simulation core
+### 3.1 SimWorld
+```gdscript
+class_name SimWorld extends RefCounted
+var tick: int                    # ticks since world creation
+var clock: GameClock             # day, minute, weekday, season
+var content: ContentDB           # read-only definitions from data/
+var grid: WorldGrid              # tiles, occupancy, land ownership
+var entities: EntityStore        # id allocation + kind lookup
+var events: EventQueue           # SimEvents emitted this tick (view drains)
+var economy: Ledger              # coins, history
+var stats: StatsRecorder         # production/consumption counters
+var systems: Array[SimSystem]    # fixed order, see 3.3
+func rng(stream: StringName) -> RandomNumberGenerator  # seeded per stream from world seed
+func step() -> void              # apply queued commands, run systems once
+func state_hash() -> int         # stable hash for determinism tests
+```
+
+### 3.2 SimSystem contract
+```gdscript
+class_name SimSystem extends RefCounted
+func tick(world: SimWorld, dt_min: float) -> void            # dt_min = 0.12 game minutes
+func fast_forward(world: SimWorld, dt_min: float) -> void    # coarse step (30 game minutes), aggregate model (§7)
+func save_state() -> Dictionary
+func load_state(data: Dictionary) -> void
+```
+- **State ownership:** each system owns its domain state, for example `LivestockSystem.cohorts: Dictionary[int, Cohort]`. Systems don't reach into each other's private state. They use the query methods on the other system, or events.
+- **Domain classes:** small `RefCounted` data classes with `to_dict()` and `from_dict()`. Prefer packed arrays for hot data (belt items, plate slots).
+
+### 3.3 Tick order (fixed)
+1. `CommandSystem`: applies the queued player commands
+2. `ClockSystem`: game time; emits hour, day and season events
+3. `WeatherSystem` (M5)
+4. `WaterSystem`: network supply and demand, properties, consumer satisfaction
+5. `LivestockSystem`: tank conditions, growth, stress, feeding, health
+6. `CropSystem`: moisture, fertility, growth
+7. `MachineSystem`: recipes, buffers, breakdowns
+8. `BeltSystem`: item movement, transfers through ports
+9. `LogisticsSystem`: requests and provides; creates haul and delivery jobs
+10. `JobSystem` and `StaffSystem`: job assignment, pathing, work progress, shifts
+11. `RestaurantSystem`: customer arrival and states, kitchen tickets, kaiten belt, service
+12. `EconomySystem`: wages, running costs, market prices, loans
+13. `ReputationSystem`: reviews, star rating
+14. `RulesSystem`: evaluates rule cards and queues the resulting actions as commands for the next tick
+15. `AlertSystem`: raises, merges duplicates of, and resolves alerts
+16. `StatsSystem`: rate counters
+
+### 3.4 Commands
+- Each command extends `SimCommand`. It has `validate(world) -> String` (an empty string means valid), `apply(world)`, and `to_dict()` / `from_dict()`.
+- **Every** player action is a command: place, remove, paint plot, set rule, set price, hire, research, and so on. Rules emit commands too.
+- **Command logs** are serializable, which gives us:
+  - **scenarios:** a seed plus a command list (§10)
+  - replay for bug reports
+  - a possible undo later
+
+### 3.5 Events
+- `SimEvent { type: StringName, entity: int, data: Dictionary }`, pushed during a tick.
+- The view drains events every frame to trigger juice, sounds and animations.
+- AlertSystem and StatsSystem consume them too.
+- Events are not saved. Anything that must persist belongs in state.
+
+### 3.6 Clock and speed
+- 10 ticks per real second at 1×, with each tick = 0.12 game minutes (CONTENT §1).
+- 2× runs 20 ticks/s and 4× runs 40. Speed raises the tick count, never the tick size, which keeps runs deterministic.
+- `SimDriver` runs at most 8 ticks per frame. If it falls behind, it reduces the effective speed and logs `sim_behind`. It never spirals.
+
+### 3.7 Determinism rules
+- RNG comes only from `world.rng(stream)`, and each stream is seeded from the world seed plus a hash of the stream name.
+- Don't depend on iteration order that isn't guaranteed. GDScript Dictionaries keep insertion order, which is fine. Never iterate over engine-provided unordered sets.
+- No wall-clock reads in the sim. The offline delta is computed outside the sim and handed to FastForward.
+- Floating point is fine. We only guarantee determinism on the same build and machine.
+
+## 4. Domain models (key algorithms)
+### 4.1 Grid and placement
+- `WorldGrid`:
+  - tile terrain (land, sand, sea, shallow, rock, road)
+  - an `occupant_id` per layer: ground, building, pipe, belt
+  - land plot ownership
+- **Placement** is checked against a footprint, rotation, layer, terrain rules, ownership and cost.
+- **Multi-layer:** pipes and belts can sit under or over certain buildings, as each definition specifies.
+
+### 4.2 Water networks
+- When pipes or devices are placed or removed, recompute connected components with union-find. It's dirty-flagged and runs once per tick at most.
+- **Per tick, per network:**
+  - Supply and demand → satisfaction.
+  - Mixed properties = flow-weighted average of the sources and upstream inline machines.
+  - Process inline machines in topological order. If water cycles back into the same network, the loop is broken by using the previous tick's values.
+- **Containers** move their internal properties toward the network's properties at a rate proportional to inflow ÷ volume. Their own waste output is added each tick.
+
+### 4.3 Belts
+- Belt tiles are grouped into **belt lines**: maximal chains with no branches.
+- Each line stores its items as a packed array of `(item_ref, gap_to_next)`, the gap-based approach: an item moves only when there's room in front of it. Movement per tick is O(#lines), not O(#items).
+- At a line's end, the item transfers to the next line, a splitter or merger node, or a machine or storage port, if that target accepts it. Otherwise the line backs up. **No item is ever deleted.**
+- The view gets per-line item offsets and interpolates between ticks.
+
+### 4.4 Jobs, staff and pathing
+- **JobBoard:** jobs have a kind, a target, required role or skill, a priority and a reservation.
+  - Owner jobs that the player clicked get priority 100.
+- **Assignment:** idle staff take jobs at most once every 5 ticks, choosing by role, then priority, then distance.
+- **Pathing:** `AStarGrid2D`, a RefCounted, used inside the sim.
+  - It's rebuilt incrementally when walkability changes.
+  - Paths are cached.
+  - At most N path requests are served per tick (default 20); the rest queue.
+- **Movers** store `pos_prev` and `pos_curr` in tile space so the view can interpolate.
+
+### 4.5 Restaurant
+- **Arrival generator** for each restaurant, per game minute:
+  - λ = base × time-of-day curve × weekday × season × reputation × style affinity × price perception × menu appeal
+  - The number of groups that arrive is drawn from a Poisson distribution with mean λ.
+- **Customers** are individual FSM agents (at most about 200 in total).
+- **Kitchen:** a ticket queue for each station type. Stations pull tickets they have the ingredients for.
+- **Kaiten belt:**
+  - A ring buffer of slots with an integer head offset.
+  - Each seat maps to a slot index.
+  - When a plate passes a seat, run the pick check for that seat.
+  - Replenishment stations insert plates into empty slots according to the quota policy.
+  - Each plate stores the tick it was placed on, used for the freshness removal.
+
+### 4.6 Rules
+- Rule cards are data: a list of conditions, a combiner, an action and a schedule.
+- They're evaluated every 10 ticks (every 1.2 game minutes). Actions are emitted as commands, and each rule has a 2-minute cooldown by default.
+- Each card keeps `last_eval_result` and `last_fired_tick` for the rule debugger.
+
+### 4.7 Stats
+- Per-item produced and consumed counters, gathered per game minute into ring buffers covering the last hour, day and 7 days.
+- Machines track their utilization: working, starved and blocked time.
+
+## 5. View layer
+- **One view controller per domain:** `TerrainView`, `WaterView`, `TankView`, `CropView`, `BeltView`, `MachineView`, `CharacterView`, `RestaurantView`, `KaitenView`, `OverlayView`. Each one listens to events plus dirty flags, and never polls every entity every frame.
+- **Interpolation:** `alpha = accumulator / tick_length`. Positions are lerped between `pos_prev` and `pos_curr`.
+- **Rendering at scale:**
+  - **Fish** are visual only. The sim stores only cohorts. Each tank renders a `MultiMeshInstance3D` school of min(count, 40) fish with boids, plus a vertex-shader swim cycle.
+  - **Crops:** one MultiMesh per crop stage per chunk.
+  - **Belt items and kaiten plates:** a MultiMesh per item mesh.
+  - **Characters:** a Node3D each (at most about 300), with procedural animation (ART §6). If profiling demands it, move to MultiMesh with shader animation.
+- **Chunking:** split the map into 32 × 32 chunks for culling and batch rebuilds.
+- **Cutaway:** roof meshes fade out when zoomed in past a threshold or when the cursor is inside the enclosure. Front-facing walls (relative to the camera's rotation) drop to a 0.5 m stub.
+- **Status icons:** billboard sprites, pooled. Hidden when zoomed out unless the status is critical.
+
+## 6. Background runtime and focus states
+`FocusManager` (an autoload) switches between these states:
+
+| State | Trigger | Rendering | Sim | Audio |
+|---|---|---|---|---|
+| ACTIVE | Window focused | V-sync, uncapped up to the monitor rate | Normal | Normal |
+| UNFOCUSED | Focus lost (`NOTIFICATION_APPLICATION_FOCUS_OUT`), window visible | `Engine.max_fps` = setting (default 20). Optional: SSAO, depth of field and shadow quality reduced | Normal | Setting: full, ducked −12 dB (default), or muted |
+| MINIMIZED | `DisplayServer.window_get_mode() == WINDOW_MODE_MINIMIZED` | Rendering off (`RenderingServer.render_loop_enabled = false`; verify) | Normal | Same setting |
+| WATCH | Player toggles watch mode | Compact window, 30 fps, minimal HUD, director camera | Normal | Normal or ducked |
+
+- **The sim must keep exact game time in every state.** M0-08 is a spike that verifies `_process` keeps running when the window is minimized or hidden on Windows 11.
+  - If it doesn't, move `SimDriver` stepping to a dedicated thread that hands the main thread a snapshot under a mutex. Document the outcome here.
+- **Autosave** when focus is lost, debounced to 60 s, and every 5 real minutes.
+- **Critical alerts:** `DisplayServer.window_request_attention()` (flashes the taskbar), plus an optional chime.
+- **Budgets:**
+
+  | State | Budget |
+  |---|---|
+  | UNFOCUSED | ≤ 5% total CPU on a modern 8-core, ≤ 10% GPU |
+  | MINIMIZED | ≤ 3% CPU |
+
+  Measured in M0-08 and M4-04.
+
+## 7. Fast-forward and offline catch-up (D3)
+- **Trigger:**
+  - On load, `elapsed = now_utc − meta.saved_at_utc`. If catch-up is enabled and elapsed > 60 s, simulate min(elapsed, cap) real seconds of game time at 1×.
+  - If the clock went backwards, skip catch-up.
+- **Method:** step every system's `fast_forward(world, 30.0)` until the game time is covered. The aggregate models are:
+
+  | System | Fast-forward model |
+  |---|---|
+  | Livestock, crops | Integrate growth using the step's average conditions |
+  | Machines | Batches = min(inputs available, time ÷ duration) |
+  | Belts and logistics | Instant transfers, capped by the theoretical throughput of the route; the "graph flow" approximation |
+  | Restaurant | Expected customers = arrival model integral, capped by seat turnover; sales use the menu demand weights and the available stock; reviews are sampled |
+  | Staff | Treated as hours of capacity per role |
+  | Rules | Evaluated once per step |
+- **Efficiency:** multiply outputs by `FF_EFFICIENCY = 0.85`. This keeps catch-up conservative, so active play stays better and there's nothing to exploit.
+- **Performance:** 8 real hours (24 game days, 1,152 steps) must finish in ≤ 10 s, with a progress bar.
+- **Validation:** a test runs the reference scenario 1 game day live and 1 game day in fast-forward. Fast-forward income must land within 75–100% of live income.
+- **Report:** the "While you were away" report uses the same structure as the shift report.
+
+## 8. Save system
+- **Location:** `user://saves/<slot>/`, containing:
+  - `world.json.gz` (written with `FileAccess.open_compressed`)
+  - `meta.json`: version, saved_at_utc, playtime, coins, stars, thumbnail path
+  - `thumb.png`
+- **Format:** `{ "schema": N, "seed": …, "tick": …, "systems": { name: save_state() }, "grid": …, "entities": … }`.
+- **Migrations:** `src/core/save/migrations/mNNNN.gd` holds one function per schema bump. Old saves migrate step by step.
+- **Rotation:** `autosave_1..3`, plus manual slots. Write to a temp file, then rename, so a crash during a save can't corrupt it.
+- **Tests:** a round trip must give `state_hash` equality, and loading a save from every older schema in `tests/fixtures/saves/` must work.
+
+## 9. Content data and validation
+- **Files:** `data/` holds one JSON file per type: `species.json`, `crops.json`, `items.json`, `machines.json`, `recipes.json`, `buildings.json`, `dishes.json`, `customers.json`, `styles.json`, `decor.json`, `research.json`, `rules_templates.json`, `supplier.json`, `balance.json` (global constants).
+- **Shape:** each file is an array of objects with a unique `id`. Cross-references use ids.
+- **Loading:** `ContentDB.load_all()` parses the files, validates them, and exposes typed accessors (`content.species(&"salmon")`).
+- **Validation:**
+  - required fields, types and numeric ranges
+  - references that resolve
+  - no duplicate ids
+  - every item reachable by some recipe or the supplier
+- **Failures:** in debug builds, an error panel appears at startup. In tests, the test fails.
+- **Hot reload:** F5 in debug builds re-reads `data/` and rebuilds the definitions. Live entities keep their state but use the new numbers.
+- **Text:** player-visible strings are written in English inside the data, wrapped with `tr()` at display time. Localization comes later (M6-05).
+
+## 10. Testing and verification tools
+| Tier | Where | What |
+|---|---|---|
+| Unit | `tests/sim/` | Per-system logic, edge cases |
+| Integration | `tests/integration/` | Load a scenario, run N ticks, assert on outcomes |
+| Determinism | `tests/integration/test_determinism.gd` | Two runs → equal `state_hash` |
+| Save | `tests/integration/test_save.gd` | Round trip; old-save fixtures |
+| Data | `tests/data/` | Every JSON file validates |
+| Balance | `tools/balance.ps1` | Headless max-speed run → CSV of per-hour metrics + a markdown summary checked against CONTENT §12 |
+| Visual | `tools/screenshot.ps1` | Renders a scenario to PNG. The agent opens and checks the image |
+| Performance | `tools/bench.ps1` | ms per tick (average and p99), fps, entity counts, written to `out/bench/` |
+
+- **Scenarios** live in `scenarios/<name>.json`: `{ "seed", "commands": [...], "advance_minutes": N, "camera_presets": {...} }`.
+  - They're built from an empty world by commands, so they stay valid when the save format changes.
+  - A `ScenarioRecorder` debug tool exports the current session as a scenario.
+- **Required scenarios:** `empty`, `style_frame`, `slice`, `mid_game`, `late_game`, `stress_belts`, `stress_customers`.
+- **Screenshot runs:** `godot --path . -- --scenario=X --camera=Y --time=HH:MM --shot=out/screens/X_Y.png --quit`. This needs a real window, not `--headless`. Fixed resolution 1920 × 1080. It warms up 200 ticks first so things look alive.
+- **Headless runs:** tests and balance runs use `godot --headless`.
+- **Dev console** (backtick key, debug builds): `coins <n>`, `time <hh:mm>`, `speed <n>` (up to 64× in debug), `ff <dur>`, `unlock all`, `spawn customer <segment>`, `scenario save <name>`.
+- **Debug overlay** (F3): fps, tick ms, ticks behind, entity counts per kind, the current focus state.
+
+## 11. Performance budgets
+| Measure | Target |
+|---|---|
+| Active fps | 60 fps at 1080p on a GTX 1060 / RX 580-class GPU, in the `late_game` scenario |
+| Sim tick (late game, 1×) | ≤ 4 ms average, ≤ 10 ms p99 |
+| Fast-forward | 8 h in ≤ 10 s |
+| Load time | ≤ 5 s |
+| Memory | ≤ 1.5 GB |
+| `late_game` scenario size | About 2,000 placed objects, 3,000 belt items, 300 characters, 5,000 rendered fish |
+
+## 12. Folder layout
+```
+project.godot  CLAUDE.md  .gitignore  .gitattributes
+addons/gut/
+data/                       # JSON content (§9)
+src/
+  core/                     # SimWorld, SimSystem, SimCommand, EventQueue, GameClock, RNG, EntityStore, save/, content/
+  sim/
+    world/  water/  livestock/  crops/  production/  logistics/  staff/
+    restaurant/  economy/  rules/  alerts/  stats/  fastforward/
+  view/                     # domain views, camera, cutaway, overlays, director camera
+  ui/                       # HUD, panels, theme, watch mode
+  app/                      # autoloads: SimDriver, FocusManager, SaveManager, AudioDirector, Settings
+  debug/                    # console, overlay, scenario recorder, screenshot runner
+assets/
+  models/  textures/  shaders/  audio/{music,sfx,ambience}/  fonts/  icons/{ui,generated}/  LICENSES.md
+asset_src/
+  blender/                  # bpy scripts + lowpoly_kit.py
+  meshy/                    # prompts + cleanup notes (only with approval)
+scenarios/
+tests/{sim,integration,data,fixtures}/
+tools/                      # *.ps1 scripts
+out/                        # git-ignored: screens, balance, bench
+docs/
+```
+
+## 13. UI architecture
+- **Theme:** Godot Control nodes with a single `Theme` resource (`assets/ui/theme.tres`) that follows ART §9. UI scale setting from 75% to 200%.
+- **Layers:**
+  - `HUD`: top bar, alerts tray, speed controls
+  - `Panels`: inspector, build menu, menu planner, rules editor, staff, research, market, stats, reports
+  - `Modal`: settings, save and load
+  - `WatchHUD`
+- **State:** panels read sim state through small presenter classes and issue commands. No panel holds authoritative state.
+- **Input:** all bindings go through `InputMap` actions so they can be rebound.
