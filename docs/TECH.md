@@ -43,6 +43,7 @@ Engine: Godot 4.x, typed GDScript (D1). This document is the contract between wo
 ### 3.1 SimWorld
 ```gdscript
 class_name SimWorld extends RefCounted
+var world_seed: int              # world seed (saved as a decimal string; JSON loses precision above 2^53)
 var tick: int                    # ticks since world creation
 var clock: GameClock             # day, minute, weekday, season
 var content: ContentDB           # read-only definitions from data/
@@ -95,7 +96,8 @@ func load_state(data: Dictionary) -> void
   - a possible undo later
 
 ### 3.5 Events
-- `SimEvent { type: StringName, entity: int, data: Dictionary }`, pushed during a tick.
+- `SimEvent { type: StringName, entity: int, data: Dictionary, tick: int }`, pushed during a tick with `world.events.push(type, entity, data)`. The queue is cleared at the start of each tick. `SimDriver` gathers the events after each tick and emits them once per frame through `ticks_advanced(ticks, events)`.
+- **As built (M0-02):** systems and commands are found automatically. Any `class_name X extends SimSystem` under `src/sim/`, and any `SimCommand` under `src/`, is registered without editing a central list. Run order comes from `TickOrder` slots. See the M0-02 card notes for the API.
 - The view drains events every frame to trigger juice, sounds and animations.
 - AlertSystem and StatsSystem consume them too.
 - Events are not saved. Anything that must persist belongs in state.
