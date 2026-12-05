@@ -212,12 +212,21 @@ class Part:
                           paint=paint, top=top, bottom=bottom, bevel=bevel, mat=mat, fn=fn,
                           smooth=smooth, caps=caps)
 
+    def ring(self, r_in, r_out, y0, y1, at=(0, 0, 0), rot=(0, 0, 0), segments=24, paint="steel",
+             top=None, bottom=None, bevel=0.025, mat="palette", fn=None):
+        """A flat-sided ring (washer / rim band) from y0 to y1, radii r_in..r_out."""
+        prof = [(r_in, y0), (r_out, y0), (r_out, y1), (r_in, y1)]
+        return self.lathe(prof, at=at, rot=rot, segments=segments, paint=paint, top=top,
+                          bottom=bottom, bevel=bevel, mat=mat, fn=fn, caps=False, closed=True,
+                          smooth=True)
+
     def lathe(self, profile, at=(0, 0, 0), rot=(0, 0, 0), segments=16, paint="steel", top=None,
               bottom=None, bevel=0.0, mat="palette", smooth=True, caps=True, fn=None,
-              scale=(1, 1, 1), smooth_angle=SHARP_ANGLE, phase=0.0):
+              scale=(1, 1, 1), smooth_angle=SHARP_ANGLE, phase=0.0, closed=False):
         """Revolves a profile [(radius, y), ...] (bottom to top) around +Y.
         A radius of 0 at either end closes it with a pole; otherwise `caps` adds
-        flat n-gon caps."""
+        flat n-gon caps. `closed` joins the last profile point back to the first
+        (for rings and tori; no caps)."""
         pts = []
         faces = []
         rings = []
@@ -232,8 +241,12 @@ class Part:
                 ring.append(len(pts))
                 pts.append((math.cos(a) * r, y, math.sin(a) * r))
             rings.append(ring)
-        for k in range(len(rings) - 1):
-            a, b = rings[k], rings[k + 1]
+        pairs = [(k, k + 1) for k in range(len(rings) - 1)]
+        if closed:
+            pairs.append((len(rings) - 1, 0))
+            caps = False
+        for ka, kb in pairs:
+            a, b = rings[ka], rings[kb]
             if len(a) == 1 and len(b) == 1:
                 continue
             if len(a) == 1:
