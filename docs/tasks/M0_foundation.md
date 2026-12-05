@@ -163,7 +163,7 @@ Notes for next agent: —
 ---
 
 ### M0-04 · Save and load
-Status: todo · Branch: — · Workstream: CORE · Depends on: M0-02
+Status: in-progress · Branch: task/M0-04-save-load · Workstream: CORE · Depends on: M0-02
 Read: TECH §8
 
 Build:
