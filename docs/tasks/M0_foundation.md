@@ -66,7 +66,7 @@ Notes for next agent:
 ---
 
 ### M0-02 · Sim core skeleton
-Status: todo · Branch: — · Workstream: CORE · Depends on: M0-01
+Status: review · Branch: task/M0-02-sim-core · Workstream: CORE · Depends on: M0-01
 Read: TECH §2–3
 
 Build:
@@ -83,12 +83,63 @@ Build:
 - A trivial `CounterSystem` used only by tests to prove the pipeline works. Remove it once real systems exist.
 
 Acceptance:
-- [ ] Tests: clock math (day rollover, weekday, ticks to time), command validation and apply order, events drained each tick.
-- [ ] Determinism test: the same seed and command list over 10,000 ticks gives an identical `state_hash`. A different seed gives a different hash.
-- [ ] At 4× in a running window, game time advances 4× as fast. Checked over 60 s, within 1%.
-- [ ] No Node, `Time` or `OS` references under `src/core/` (a grep test enforces this).
+- [x] Tests: clock math (day rollover, weekday, ticks to time), command validation and apply order, events drained each tick.
+- [x] Determinism test: the same seed and command list over 10,000 ticks gives an identical `state_hash`. A different seed gives a different hash.
+- [x] At 4× in a running window, game time advances 4× as fast. Checked over 60 s, within 1%.
+- [x] No Node, `Time` or `OS` references under `src/core/` (a grep test enforces this).
 
-Notes for next agent: —
+Evidence (2026-12-06):
+- `tools/test.ps1`: 11 scripts, 86 tests, 824 asserts, all pass in about 1.5 s.
+- Determinism (`tests/integration/test_determinism.gd`): 10,000 ticks with 60 logged commands, some of them rejected. The same seed gives the same hash (1852751090292468178 for seed 20261205). A different seed, or a changed command, gives a different hash. Replaying the log after a JSON round trip, and saving then reloading at tick 5,000, both give the same hash.
+- 4× with injected deltas (`tests/integration/test_sim_driver.gd`): 60 s at 60 fps gives a ratio of 4.005. 60 s of jittery 5–40 ms frames at 4× gives 288.00 game min (expected 288). 20 fps at 4× is also within 1%.
+- 4× in a real window: `powershell -ExecutionPolicy Bypass -Command "& ./tools/run.ps1 -GameArgs @('--sim-speed=4','--sim-rate-probe=60')"` printed `wall 60.004 s, ticks 2400 (clock 2400, 288.00 game min), expected 2400.2, ratio 0.99993 -> PASS`.
+- Purity (`tests/integration/test_sim_purity.gd`): scans `src/core/` and `src/sim/` with comments and strings stripped. It bans Node classes, `get_tree(`, `$Node`, `Time.`, `OS.`, `Engine.`, `Performance.`, `Input`, engine servers, the global RNG functions, `signal` / `emit_signal`, deferred calls and `await`. It self-tests 12 allowed and 17 banned snippets.
+
+Notes for next agent:
+- **What exists.**
+  - `src/core/`: `SimWorld`, `SimSystem` (abstract), `TickOrder` (named slots), `CommandSystem` + `ClockSystem` (built into every world), `SimCommand` (abstract), `CommandQueue`, `CommandRegistry`, `SimEvent`, `EventQueue`, `GameClock`, `EntityStore`, `RngStreams`, `Canonical` (canonical text and hash), `DataRead` (typed readers for JSON-shaped data), `ScriptCatalog` (class discovery), `TickAccumulator` (pure stepping maths).
+  - `src/app/sim_driver.gd`: the `SimDriver` autoload (in `project.godot` under `[autoload]`). `src/debug/sim_rate_probe.gd`: wall-clock check used by `--sim-rate-probe`.
+  - Tests: `tests/sim/test_{game_clock,commands,events,entity_store,sim_world,tick_accumulator}.gd` and `tests/integration/test_{determinism,sim_driver,sim_purity}.gd`. Test-only `CounterSystem` and `CounterAddCommand` are in `tests/support/`. Nothing in `src/` references them; delete them once real systems cover the same ground.
+- **API overview.**
+  - **World.** `SimWorld.new(seed)` is a bare world with only `commands` and `clock`, which tests use. `SimWorld.create_default(seed)` adds every non-abstract `SimSystem` under `res://src/sim/`. Main calls:
+    - `world.step()` runs one tick of 0.12 game minutes.
+    - `world.fast_forward_step(30.0)` is a minimal hook for M4.
+    - `world.rng(&"stream")` is the only randomness allowed.
+    - `world.system(&"water") as WaterSystem` looks up another system.
+    - `world.to_dict()`, `world.load_dict(d)` (into a world that already has its systems), `SimWorld.from_dict(d)` (builds a default world, then loads).
+    - `world.state_hash()`.
+  - **Adding a system.** Create a file under `src/sim/<domain>/` with a `class_name` that `extends SimSystem`. Override `system_id()` (stable, it keys the save), `order()` (return `TickOrder.CROPS` etc., or `TickOrder.JOBS + 10` to sit between slots), `tick`, `fast_forward`, `save_state` and `load_state`. There is no list to edit: `ScriptCatalog` finds it through Godot's global class list. `_init()` must take no arguments. Don't store the world in the system; it's passed into every call.
+  - **Adding a world field** (M0-03 `content`, M0-05 `grid`, ...). Declare it in `SimWorld`, create it in `_init`, and add it to `to_dict()` and `load_dict()` only if it is state. `content` isn't state, so keep it out of `to_dict()`.
+  - **Adding a command.** Create a `class_name` that `extends SimCommand` anywhere under `src/`. Implement `type_id()` (stable, it's written into logs), `validate(world) -> String` ("" means OK, otherwise a reason for the player), `apply(world)`, `args_to_dict()` and `args_from_dict()`. `CommandRegistry.shared()` finds it automatically. A log entry is `cmd.to_dict()`, which gives `{"type", "args"}`; read it back with `SimCommand.from_dict(d)`. Commands are validated and applied one at a time in push order at the start of the next tick. They emit `command_applied` / `command_rejected` events with `{"type", "command", "reason"}`. Commands that systems push during a tick apply on the next tick.
+  - **Events.** Push with `world.events.push(&"type", entity_id, {...})`. They're stamped with `world.tick`. Later systems read the same tick's events with `world.events.of_type(...)`. The queue is cleared at the start of every tick, so nothing piles up headless. `SimDriver` drains after each tick and emits `ticks_advanced(ticks, events)` once per frame.
+  - **Views and UI.** `SimDriver.world` (read only), `SimDriver.alpha` (0..1 interpolation), `SimDriver.push_command(cmd)`, `set_speed(x)`, `set_paused(b)`, `toggle_pause()`. Signals: `ticks_advanced`, `speed_changed`, `world_changed` and `sim_behind_changed`. `SimDriver` has `process_priority = -1000`, so the world is already stepped when a view's `_process` runs. `SimDriver.set_world(w)` installs a scenario or loaded world.
+  - **Clock.** `GameClock.ticks` is the only state. A new world starts on day 1 at 06:00, weekday 0, spring, year 1. `hour()`, `minute()`, `day()`, `weekday()`, `is_weekend()` (weekdays 5 and 6), `season_id()`, `year()`. Helpers: `GameClock.ticks_at(day, h, m)`, `skip_to_time_of_day(h, m)` (for `--time` and the console), `ticks_from_minutes()`. Events: `hour_started`, `day_started`, `season_started`.
+- **For M0-04 (save).**
+  - `world.to_dict()` is the body of `world.json`; wrap it with `"schema"`.
+  - The 64-bit seed and RNG states are written as decimal strings, because JSON numbers are doubles. Every other number may come back as a float, which `DataRead` and `Canonical` handle.
+  - A JSON round trip followed by `load_dict` already gives an equal `state_hash`, and both worlds keep running identically. `test_load_dict_restores_state_and_the_future` and the mid-run reload in `test_determinism.gd` show this.
+  - Queued commands are part of the state. Loading them back uses `CommandRegistry.shared()`.
+- **For M0-07 (focus).**
+  - `advance_frame(delta)` is the single stepping entry point, so it can move to a thread if needed.
+  - `SimDriver.stepper.max_ticks_per_frame` (default 8) and `max_backlog_ticks` can be raised while minimized. Below 5 fps at 4×, the cap of 8 drops time.
+  - `--sim-rate-probe=<seconds>` measures drift for any duration; it can drive the 10-minute runs.
+- **For M0-08 (boot).**
+  - `SimDriver` reads two debug user args itself: `--sim-speed=<x>` and `--sim-rate-probe=<s>`. `boot.gd` may take them over.
+  - `test_determinism.gd` shows the replay pattern: push each logged command before its tick's `step()`.
+- **Gotchas.**
+  - **Sorting StringNames.** `Array.sort()` and `<` on StringNames use pointer order, not alphabetical order (checked in 4.7.2). Sort by `String(name)`. Every list in this API is already sorted that way.
+  - **`unsafe_*` warnings in 4.7.** Passing any Variant (`dict.get(...)`, `arr[i]`) to a typed parameter, `int()` or `str()`-like constructors, or even to GUT's untyped `assert_eq`, warns. So does `x as Foo` on a Variant. Assign to a typed local first, or use `DataRead.as_int(...)` and friends. M0-01's `test_project_settings.gd` has 9 such warnings, which I left alone.
+  - **Integer division.** Function-level `@warning_ignore("integer_division")` doesn't cover the body in 4.7. Annotate the statement, or use `@warning_ignore_start` and `@warning_ignore_restore`.
+  - **Warnings lint.** I checked every M0-02 file with a root `override.cfg` (git-ignored) that sets all `debug/gdscript/warnings/*` to 2, plus `tools/test.ps1`: a warning then becomes a parse error that the script reports. Every M0-02 file is clean under it. `--check-only -s` can't resolve autoload names ("Identifier not found: SimDriver"); real runs are fine.
+  - **Arrays through `-File`.** `powershell -File tools/run.ps1 -GameArgs 'a','b'` passes ONE joined string. Use `powershell -ExecutionPolicy Bypass -Command "& ./tools/run.ps1 -GameArgs @('a','b')"`.
+  - **GUT.** `push_error` and `push_warning` fail a test unless you assert them (`assert_push_error("text")`).
+- **Decisions** (small gaps, decided here).
+  - **Discovery, not a central list.** Systems and commands are found through `ProjectSettings.get_global_class_list()`, limited to `res://src/sim/` and `res://src/`, so parallel tasks never edit a shared registration list. Systems are ordered by `TickOrder` slot, then by id.
+  - **The clock is its own state**, separate from `world.tick`, so debug `time` and scenario `--time` can set it. A new world starts on day 1, 06:00, spring. `DEFAULT_START_HOUR` is a code placeholder that could move to `balance.json`.
+  - **The world seed is `world_seed`, not `seed`**, because `seed` would shadow a global function. TECH §3.1 says `seed`.
+  - **`SimEvent` carries a `tick` field**, an addition to TECH §3.5.
+  - **Commands are validated at apply time**, in order. Rejections become `command_rejected` events, and nothing is lost silently.
+  - **Backlog before dropping.** The accumulator keeps up to 8 ticks of backlog before it drops time, so a single hitch is caught up instead of being lost.
 
 ---
 
