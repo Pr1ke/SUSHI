@@ -30,7 +30,7 @@ func set_source(source: TerrainSource) -> void:
 	_source = source
 	for chunk: TerrainChunk in _chunks.values():
 		remove_child(chunk)
-		chunk.queue_free()
+		chunk.free()
 	_chunks.clear()
 	_dirty.clear()
 	if _source == null:

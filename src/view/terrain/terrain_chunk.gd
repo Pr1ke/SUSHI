@@ -102,5 +102,5 @@ func _build_multimesh(kind: int, kinds: PackedByteArray, mesh: Mesh) -> MultiMes
 func _clear() -> void:
 	for child: Node in get_children():
 		remove_child(child)
-		child.queue_free()
+		child.free()  # nothing else holds it; free now so no orphans linger
 	_instances.clear()
