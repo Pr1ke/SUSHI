@@ -57,6 +57,7 @@ func save_state() -> Dictionary:
 
 
 ## Restores the state written by [method save_state]. Numbers may arrive as floats
-## after a JSON round trip.
+## after a JSON round trip; read values with [DataRead] (for example
+## [code]DataRead.as_int(data.get("count"))[/code]).
 func load_state(_data: Dictionary) -> void:
 	pass
