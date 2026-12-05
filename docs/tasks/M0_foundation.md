@@ -222,7 +222,7 @@ Notes for next agent: —
 ---
 
 ### M0-09 · Art pipeline proof and style frame — **GATE G1**
-Status: todo · Branch: — · Workstream: ART + VIEW · Depends on: M0-06 (M0-10 for the screenshot)
+Status: in-progress · Branch: task/M0-09-art-pipeline · Workstream: ART + VIEW · Depends on: M0-06 (M0-10 for the screenshot)
 Read: ART (all of it)
 
 Build:
