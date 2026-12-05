@@ -239,7 +239,7 @@ Build:
 - Environment: sky gradient, a sun rig with a golden-hour preset, glow, SSAO, color grading, optional tilt-shift depth of field.
 - The models listed for the M0 style frame in ART §11. The bean character uses the procedural animation stubs (idle bob, sit).
 - A salmon school with boids in the tank.
-- Make the `style_frame` scenario match ART §13 exactly, then capture `out/screens/style_frame_overview.png`.
+- **Orchestrator change (2026-12-05):** the sim can't place tanks, crops or restaurants until M1. So build the style frame as a **hand-assembled showcase scene**, `src/debug/style_lab/style_frame.tscn`, not as a sim scenario. Its camera must match ART §2. Capture `out/screens/style_frame_overview.png` from it. Rebuilding it as a real `style_frame` scenario moves to M1-16.
 - **Meshy:** don't use it unless the user has answered Q3.
 
 Acceptance:

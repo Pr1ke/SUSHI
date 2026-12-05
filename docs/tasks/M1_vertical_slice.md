@@ -335,6 +335,7 @@ Status: todo · Branch: — · Workstream: QA · Depends on: M1-15, M1-13, M1-14
 Build:
 - Fix everything the agent finds playing the slice for an hour of real time, with notes.
 - A short `docs/PLAYTEST_M1.md` for the user: how to launch it, what to try, and what feedback is wanted (fun, look, pace, clarity).
+- Rebuild the G1 style frame as a real `style_frame` scenario through sim commands, replacing the M0-09 hand-assembled showcase scene. The screenshot must match the approved frame.
 - A screenshot gallery in `out/screens/m1/`.
 
 Acceptance:
