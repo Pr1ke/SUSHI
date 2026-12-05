@@ -161,7 +161,7 @@ Notes for next agent: —
 ---
 
 ### M0-06 · Isometric camera and grid view shell
-Status: todo · Branch: — · Workstream: VIEW · Depends on: M0-01 (uses stubs until M0-05 is done)
+Status: review · Branch: task/M0-06-iso-camera · Workstream: VIEW · Depends on: M0-01 (uses stubs until M0-05 is done)
 Read: ART §2 · TECH §5
 
 Build:
@@ -175,10 +175,36 @@ Build:
 - InputMap actions for every binding in GDD §16.
 
 Acceptance:
-- [ ] A screenshot of the `empty` scenario shows the island terrain at the default zoom. The agent checks it against ART §2.
-- [ ] After rotating, picking still returns the correct tile, covered by a unit test of the picking math.
+- [x] A screenshot of the `empty` scenario shows the island terrain at the default zoom. The agent checks it against ART §2. (No scenario loader exists until M0-08, so this is the default boot view: `out/screens/empty_default.png`. Checked against ART §2: −30° pitch gives 2:1 tile diamonds, sea fills the background on the coast side, no horizon even at size 60.)
+- [x] After rotating, picking still returns the correct tile, covered by a unit test of the picking math. (`tests/view/test_iso_math.gd`, all 4 rotations against hand-worked tiles, plus `test_iso_camera.gd` after real tweened rotations and against the engine's own `Camera3D` rays.)
 
-Notes for next agent: —
+Notes for next agent:
+- **What exists.**
+  - `src/view/camera/`: `IsoCamera` (the node) and `IsoMath` (pure static maths: camera transform, ortho rays, ground-plane hit, tile lookup, drag delta, footprint rotation).
+  - `src/view/terrain/`: `TerrainSource` (abstract), `StubTerrainSource` (the placeholder island), `TerrainView` and `TerrainChunk` (32 × 32 chunks, one `MultiMeshInstance3D` per kind per chunk, dirty-chunk rebuilds), `PlaceholderTiles` (beveled tile meshes and ART §3 colours) and `TileNoise`.
+  - `src/view/cursor/tile_cursor.gd`: the hover frame and the green/red placement ghost.
+  - `src/view/world_view.tscn`: terrain, camera, cursor, plus a **placeholder** sun, ambient light and ocean plane. `src/app/main.tscn` instances it. M0-09 owns the final look, so replace the light rig and `PlaceholderTiles` freely.
+  - `src/debug/shot_capture.gd` (autoload `ShotCapture`) and `src/debug/user_args.gd` (`UserArgs`).
+- **Plugging in the real WorldGrid (M0-05).**
+  - Write a small adapter, `WorldGridTerrainSource extends TerrainSource`, that implements `get_size()` and `get_terrain(x, y)` and maps the grid's terrain values to `TerrainSource.Kind` (SEA, SHALLOW, SAND, LAND, ROCK, ROAD). Then call `WorldView.set_terrain_source(adapter)` instead of using the stub.
+  - Kind values index lookup tables: append new kinds at the end, never reorder.
+  - When the sim changes terrain (clearing rocks, digging), call `TerrainView.mark_tile_dirty(x, y)` from the event handler. Only that tile's chunk rebuilds, on the next frame.
+  - Replace `WorldView._stub_can_place` with a callable that dry-runs `PlaceStructure` validation. `TileCursor.validity_check` takes `func(origin: Vector2i, size: Vector2i) -> bool`, where `size` is already rotated.
+  - Picking is a ray against the plane y = 0 and ignores tile heights. If M0-05 adds real heights for the hills, pick against the heightfield.
+- **Screenshots.** `tools/run.ps1 -Shot out/screens/x.png [-ShotDelayFrames 60] [--cam-yaw-step=1 ...]`, or the raw form `godot --path . -- --shot=<path> [--shot-delay-frames=N] [--quit]`. A relative path is relative to the project folder. It needs a real window, not `--headless`. With `--quit` it exits 1 if saving fails.
+- **Interim debug args** (read by `WorldView`): `--cam-focus=X,Z`, `--cam-yaw-step=N`, `--cam-size=S`, `--cursor=center` (pick at the screen centre instead of the mouse), `--ghost`. M0-08/M0-10 should replace them with scenario camera presets. `IsoCamera.snap_to(focus_xz, step, size)` is the preset hook.
+- **Input actions** (`project.godot [input]`):
+  - camera: `cam_pan_up/down/left/right`, `cam_pan_drag`, `cam_zoom_in/out`, `cam_rotate_ccw` (Q), `cam_rotate_cw` (E). "cw" means the camera orbits clockwise seen from above, so the world appears to turn counter-clockwise.
+  - speed: `speed_pause`, `speed_1x`, `speed_2x`, `speed_4x`.
+  - tools: `build_menu`, `place_primary`, `place_rotate`, `place_keep_tool` (Shift), `place_cancel` (Esc, right mouse; not in GDD §16, added as the obvious cancel), `remove_tool`, `overlay_cycle`, `watch_mode`, `area_copy`, `area_paste`.
+  - Movement keys use physical keycodes (layout-independent). Mnemonic keys (B, R, X, F, Tab, Ctrl+C/V) use keycodes.
+  - Until the M1 build menu exists, B toggles a demo 2 × 3 ghost. Swap that for `TileCursor.begin_placement(footprint)` / `end_placement()`.
+- **Gotchas.**
+  - Godot 4.7 tags real events with device 16 (keyboard) or 32 (mouse). Keep action events at device -1 (all devices), as the editor writes them.
+  - `powershell -File tools/run.ps1 ... -- --x` fails: PowerShell rejects a bare `--`. Pass game args as plain `--x=y` tokens after the named parameters. In a PowerShell session `a,b` turns into `a b`, so `UserArgs.parse_vector2` accepts both.
+  - Free replaced nodes with `free()`, not `queue_free()`, when nothing else holds them. Otherwise GUT reports orphans.
+  - Headless runs don't print warnings. I linted every new file with a temporary root `override.cfg` that promotes all warnings to errors, plus `--check-only -s`. M0-01's `test_project_settings.gd` has one existing `unsafe_call_argument` warning that shows up that way.
+  - The headless dummy renderer does keep MultiMesh buffers, so `test_terrain_view.gd` checks instance positions for real.
 
 ---
 
