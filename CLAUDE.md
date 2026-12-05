@@ -26,16 +26,26 @@ Every agent session loads this file. Read all of it, then read the docs your tas
 - **Don't recreate existing games.** Stardew Valley and Factorio are references for feel only. Don't copy their characters, art, UI layouts, names or music.
 
 ## Commands (PowerShell, from the repo root)
-These scripts are created during M0 (`docs/tasks/M0_foundation.md`). `GODOT_BIN` and `BLENDER_BIN` hold the paths to the executables.
+These scripts are created during M0 (`docs/tasks/M0_foundation.md`). The last column says which task adds each one.
 
-| What | Command |
-|---|---|
-| Run the game | `tools/run.ps1 [-Scenario <name>]` |
-| Unit and integration tests (headless) | `tools/test.ps1 [-Filter <name>]` |
-| Screenshot of a scenario | `tools/screenshot.ps1 -Scenario <name> [-Camera <preset>] [-Time 17:30]` → `out/screens/*.png` |
-| Balance run (headless, fast) | `tools/balance.ps1 -Scenario <name> -Days <n>` → `out/balance/*.md` and `*.csv` |
-| Benchmark | `tools/bench.ps1 -Scenario late_game` |
-| Rebuild 3D assets (needs Blender) | `tools/build_assets.ps1 [-Only <name>]` |
+| What | Command | Added in |
+|---|---|---|
+| Run the game | `tools/run.ps1 [-Scenario <name>] [-QuitAfter <frames>]` | M0-01 |
+| Unit and integration tests (headless) | `tools/test.ps1 [-Filter <script>] [-Test <test>]` | M0-01 |
+| Screenshot of a scenario | `tools/screenshot.ps1 -Scenario <name> [-Camera <preset>] [-Time 17:30]` → `out/screens/*.png` | M0-10 |
+| Balance run (headless, fast) | `tools/balance.ps1 -Scenario <name> -Days <n>` → `out/balance/*.md` and `*.csv` | M0-08 |
+| Benchmark | `tools/bench.ps1 -Scenario late_game` | M0-11 |
+| Rebuild 3D assets (needs Blender) | `tools/build_assets.ps1 [-Only <name>]` | M0-09 |
+
+- **Calling them.** In a PowerShell session, run `tools/test.ps1`. From Git Bash, or any shell where script execution is disabled (the Windows default), run `powershell -NoProfile -ExecutionPolicy Bypass -File tools/test.ps1`.
+- **Executables.** The scripts find them on their own. The order is the process env var, then the user-level env var (agent shells often don't inherit it), then the known install path. Per-machine overrides go in `tools/paths.local.ps1` (git-ignored), for example `$env:GODOT_BIN = '...'`.
+  - `GODOT_BIN`: Godot 4.7.2, `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe`. Always use the `_console.exe`. The other exe sends no output to the terminal.
+  - `BLENDER_BIN`: Blender 5.3, `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`.
+- **Import pass.** `run.ps1` and `test.ps1` first run `godot --headless --import` whenever `.godot/` is missing or any project file changed since the last import. Fresh worktrees need this for `class_name` lookups. It takes about 5 to 10 s. Force it with `-Import`.
+- **`test.ps1`.** Runs every `test_*.gd` under `tests/`, recursively. Exit code 0 means pass. `-Filter` matches test script file names, and `-Test` matches test function names. The run also fails when any script fails to parse (GUT by itself only warns about that) and when no tests ran. The full log is in `out/logs/test.log`.
+- **`run.ps1`.** It blocks until the window closes, so agents should pass `-QuitAfter 300` (frames). In debug builds the window title reads "Reel to Roll (DEBUG)", because the engine adds the suffix.
+- **Warnings.** Untyped declarations are errors, so they show up in the test run. `unsafe_*` and other warnings are not printed by headless runs. Only the editor shows them.
+- **New tool scripts.** Dot-source `tools/godot.ps1` (it gives you `$GodotBin`, `Update-GodotImport` and `Invoke-Godot`) or `tools/blender.ps1` (`$BlenderBin`, `Invoke-Blender`). Keep them compatible with PowerShell 5.1 and ASCII-only (see the header of `tools/common.ps1`).
 
 ## Workflow for each task
 1. Take one task card. Set `Status: in-progress` and fill in your branch name on the card.

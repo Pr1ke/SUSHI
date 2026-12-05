@@ -5,7 +5,7 @@ Engine: Godot 4.x, typed GDScript (D1). This document is the contract between wo
 > Godot APIs change between minor versions. Check every engine API you use against the docs for the pinned version. The API names below are believed correct, but don't take them on trust.
 
 ## 1. Stack and project settings
-- **Godot:** **4.7.2-stable** (standard build), installed with winget. `GODOT_BIN` points at `Godot_v4.7.2-stable_win64_console.exe`. Record the version in `project.godot` too.
+- **Godot:** **4.7.2-stable** (standard build), installed with winget. `GODOT_BIN` points at `Godot_v4.7.2-stable_win64_console.exe`. The version is also pinned in `project.godot` as `project_sushi/engine/godot_version="4.7.2.stable"`. The tools warn, and a test fails, when the running engine doesn't match it.
 - **Engine API reference for agents:** XML class docs generated from this exact build with `--doctool` are at `C:\Users\thepr\Documents\ProjectSushi\out\godot_api\doc\classes\<Class>.xml`. Check APIs there (grep it) instead of trusting memory. 4.7 may differ from what you remember.
 - **Renderer:** Forward+ (needed for SSAO, glow and depth of field).
 - **Window:** 1600 × 900 by default, resizable. Windowed, borderless and fullscreen modes, all switchable at runtime.
@@ -13,7 +13,7 @@ Engine: Godot 4.x, typed GDScript (D1). This document is the contract between wo
   - `untyped_declaration` = **error**
   - `unsafe_*` = warning
   - `return_value_discarded` = off
-- **Addons:** GUT, the unit-test framework, in `addons/gut/`. No other addons without asking.
+- **Addons:** GUT 9.7.1, the unit-test framework, in `addons/gut/`. Use the GUT 9.7 line: it is the one built for Godot 4.7. No other addons without asking.
 - **External tools:**
   - **Blender 5.3** for the asset scripts, at `BLENDER_BIN` (`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`). The bpy API in 5.x differs from 3.x and 4.x tutorials. Check against the installed version, for example with `blender --background --python-expr` probes.
   - Git, with LFS for `*.glb`, `*.png`, `*.ogg` and `*.wav`.
