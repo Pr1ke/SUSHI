@@ -301,6 +301,7 @@ Build:
 - The backtick console with the commands in TECH §10. It's extensible: systems register their own commands.
 - The F3 overlay: fps, tick ms (average and p99), ticks behind, entity counts, focus state.
 - `tools/bench.ps1` skeleton: runs a scenario for N seconds and writes `out/bench/<scenario>.md`.
+- **`tools/lint.ps1`** (added by the orchestrator 2026-12-06). Headless runs don't print GDScript warnings, so "no new warnings" can't be checked yet. Write a temporary, git-ignored `override.cfg` that raises every GDScript warning to an error, run `--headless --check-only -s <file>` (or one load pass) over every `.gd` file in `src/` and `tests/`, report the result, and remove the override. Fix the existing `unsafe_call_argument` in `tests/integration/test_project_settings.gd`. Add the lint step to the CLAUDE.md task checklist.
 
 Acceptance:
 - [ ] `ff 1d` on the empty scenario advances one game day. `speed 16` works in debug builds.
