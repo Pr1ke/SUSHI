@@ -7,7 +7,7 @@ Card format: **Status** is one of todo, in-progress, review or done. **Branch** 
 ---
 
 ### M0-01 · Repo, Godot project and tooling
-Status: todo · Branch: — · Workstream: CORE · Depends on: —
+Status: review · Branch: task/M0-01-repo-tooling · Workstream: CORE · Depends on: —
 Read: TECH §1, §12 · CLAUDE.md
 
 Build:
@@ -24,12 +24,44 @@ Build:
 - Tools are already installed (by the orchestrator, 2026-12-05): Godot 4.7.2 and Blender 5.3. Their paths are in TECH §1. `tools/godot.ps1` (and a matching `tools/blender.ps1`) must resolve the executable in this order: `$env:GODOT_BIN`, then the user-level environment variable (`[Environment]::GetEnvironmentVariable('GODOT_BIN','User')`), then the known install path. Agent shells may not inherit the user-level variables. Document the paths in `CLAUDE.md` → Commands.
 
 Acceptance:
-- [ ] `tools/test.ps1` runs a sample test headless and exits 0. A failing sample test exits non-zero.
-- [ ] `tools/run.ps1` opens an empty window titled "Reel to Roll".
-- [ ] Untyped declarations fail to parse, checked with a deliberate sample that is then removed.
-- [ ] First commit made.
+- [x] `tools/test.ps1` runs a sample test headless and exits 0. A failing sample test exits non-zero.
+- [x] `tools/run.ps1` opens an empty window titled "Reel to Roll". In debug builds the engine shows it as "Reel to Roll (DEBUG)", see the notes.
+- [x] Untyped declarations fail to parse, checked with a deliberate sample that is then removed.
+- [x] First commit made.
 
-Notes for next agent: —
+Notes for next agent:
+- **What exists.**
+  - Godot 4.7.2 project with the TECH §1 settings. The engine version is pinned as `project_sushi/engine/godot_version` in `project.godot`.
+  - GUT 9.7.1 (the GUT line for Godot 4.7).
+  - `tools/common.ps1`, `godot.ps1`, `blender.ps1`, `run.ps1` and `test.ps1`.
+  - Two permanent tests in `tests/integration/`:
+    - `test_project_settings.gd` guards the locked settings and the pinned engine version.
+    - `test_scripts_parse.gd` loads every `.gd` file under `src/` and `tests/` (skipping `tests/fixtures/`), so a parse error anywhere fails the run. Put deliberately broken `.gd` fixtures in `tests/fixtures/`.
+- **Calling the scripts from Git Bash.** Windows' execution policy here is Restricted, so plain `powershell -File tools/test.ps1` refuses to run. Use `powershell -NoProfile -ExecutionPolicy Bypass -File tools/test.ps1`.
+- **Fresh worktrees.** `.godot/` is missing there, and without the class_name cache `extends GutTest` fails. `test.ps1` and `run.ps1` run `--headless --import --quiet` first, whenever `.godot/` is missing or a fingerprint of the project files has changed. The fingerprint skips dot-folders, folders holding a `.gdignore`, and `*.md`. It takes about 4 to 8 s and is skipped when nothing changed. A brand-new `class_name` resolves right after it (checked). Use `-Import` to force it.
+- **GUT gotchas.**
+  - GUT 9.7.1 **skips a test script that fails to parse, only warns, and exits 0**. `test.ps1` therefore scans `out/logs/test.log` for `Parse Error`, `Failed to load script` and `Ignoring script`, and fails on them. It also fails when no tests ran, for example when `-Filter` is mistyped.
+  - In GUT 9.7, doubles return the type's default value instead of null (a GUT breaking change made for 4.7).
+- **Window title.** In debug builds (the editor exe we run with), Godot 4.7 itself appends " (DEBUG)" to the main window's title, even after setting `Window.title`. Release exports show plain "Reel to Roll". I didn't hack around it.
+- **Typing rules that `untyped_declaration=error` enforces in 4.7** (checked):
+  - Every var, parameter and return type, including `-> void`.
+  - `for` loop variables, written as `for k: String in ...`.
+  - Lambda parameters and lambda return types.
+  - `:=` inference counts as typed.
+- **Warnings.**
+  - Headless runs never print `unsafe_*` or other warnings. Only errors print, so the "no new warnings" check needs the editor.
+  - Changing warning levels at runtime with `ProjectSettings.set_setting` has no effect.
+  - A root `override.cfg` does work, for example `[debug] gdscript/warnings/unsafe_method_access=2`. Combined with `godot --headless --path . --check-only -s res://file.gd`, which exits 1 on parse errors, it would make a lint tool. Not built. `/override.cfg` is git-ignored.
+- **4.7 settings.** `debug/gdscript/warnings/directory_rules` replaced `exclude_addons`. Its default, `{"res://addons": 0}`, excludes addons, so GUT's untyped code is fine.
+- **`user://` is shared by every worktree**: `%APPDATA%\Godot\app_userdata\Reel to Roll`. Tests that write files (save tests, for example) should use a unique subfolder per run.
+- **Windows and PowerShell 5.1 gotchas** (also in the header of `tools/common.ps1`):
+  - Keep `.ps1` files ASCII-only.
+  - Don't use `2>&1` on native exes.
+  - `Start-Process -PassThru` needs `$p.Handle` touched before `ExitCode` works.
+  - `Start-Process -ArgumentList` doesn't quote arguments, which `ConvertTo-ArgumentString` handles.
+  - Python's `Path.write_text` on Windows writes CRLF. Use `write_bytes` or `newline='\n'`. The repo is LF (`.gitattributes`).
+- **Language.** The editor-side import prints localized text (German on this machine). `--quiet` hides it. Runtime and GUT output is English.
+- **Scene uid.** `src/app/main.tscn` has no `uid=` yet. The editor adds one the first time it saves the scene, which is harmless.
 
 ---
 
