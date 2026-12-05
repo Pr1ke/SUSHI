@@ -1,9 +1,31 @@
 # Godot
+# .godot/ holds the editor and import caches; tools/*.ps1 rebuild it with an
+# import pass. Keep committing the *.import and *.uid files that sit next to
+# assets and scripts: Godot 4 needs them and they are not caches.
 .godot/
 *.translation
+# A project-settings override file. Only ever used locally (for example to
+# promote warnings to errors for a lint run); never commit it.
+/override.cfg
+# Export output
+/build/
 
-# Generated output (screens, balance, bench, API docs)
+# Generated output (screens, balance, bench, logs, API docs)
 out/
 
 # Local machine paths
 tools/paths.local.ps1
+
+# Blender backups and Python caches (asset_src/)
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
+
+# OS and editor clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.tmp
