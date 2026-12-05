@@ -49,7 +49,7 @@ const KEYS: Array[Dictionary] = [
 		if is_node_ready():
 			_update_dof()
 ## Distance from the camera to the point of focus, for the tilt-shift bands.
-@export var focus_distance: float = 60.0:
+@export var focus_distance: float = 30.0:
 	set(value):
 		focus_distance = value
 		if is_node_ready():
@@ -61,7 +61,7 @@ const KEYS: Array[Dictionary] = [
 		if is_node_ready():
 			_update_dof()
 ## Covers the shadow range: set it to the camera distance plus the scene depth.
-@export var shadow_distance: float = 110.0
+@export var shadow_distance: float = 50.0
 
 var environment: Environment
 var sun: DirectionalLight3D

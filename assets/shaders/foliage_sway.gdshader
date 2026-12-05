@@ -32,7 +32,8 @@ void fragment() {
 	toon_surface(UV, FRAGCOORD.xy, NORMAL, VIEW, TIME, albedo, emission);
 	ALBEDO = albedo;
 	EMISSION = emission;
-	ROUGHNESS = 1.0;
+	// 0.6 = "soft outline" mask for the outline pass (outline_post.gdshader).
+	ROUGHNESS = 0.6;
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
 }

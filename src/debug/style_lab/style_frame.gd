@@ -23,7 +23,7 @@ const PRESETS: Dictionary = {
 ## ART §2: pitch −30°.
 const PITCH_DEG: float = -30.0
 ## Camera distance from its target (orthographic, so it only affects clipping and DOF).
-const CAMERA_DISTANCE: float = 60.0
+const CAMERA_DISTANCE: float = 30.0
 
 @onready var camera: Camera3D = $Camera3D
 @onready var rig: TimeOfDayRig = $TimeOfDayRig

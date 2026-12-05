@@ -160,7 +160,7 @@ func _land_tile(t: Vector2i, kind: String) -> void:
 	var z0: float = float(t.y)
 	var top: String = _grass_swatch(t)
 	if kind == PATH:
-		top = "sand_dark" if (t.x + t.y) % 3 != 0 else "sand_dark:0"
+		top = "sand_light:2"
 	var y: float = GRASS_Y
 	_quad(Vector3(x0, y, z0), Vector3(x0 + 1, y, z0), Vector3(x0 + 1, y, z0 + 1), Vector3(x0, y, z0 + 1), top)
 	# Turf lip toward lower neighbours (beach or water).
@@ -269,12 +269,9 @@ func _box(bottom_center: Vector3, size: Vector3, top: String, side: String) -> v
 	_quad(m01, b01, b00, m00, side)
 
 
-func _grass_swatch(t: Vector2i) -> String:
-	var n: float = _noise.get_noise_2d(float(t.x), float(t.y))
-	if n > 0.28:
-		return "grass_light:2"
-	if n < -0.3:
-		return "grass_mid:2"
+func _grass_swatch(_t: Vector2i) -> String:
+	# One flat green: per-tile tone patches exposed the grid (style lab v0).
+	# Variety comes from scattered tufts, flowers and bushes instead.
 	return "grass_mid"
 
 

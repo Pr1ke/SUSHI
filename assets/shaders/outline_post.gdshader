@@ -27,6 +27,10 @@ uniform float depth_threshold : hint_range(0.005, 1.0) = 0.06;
 uniform float normal_threshold : hint_range(0.01, 1.0) = 0.32;
 // Crease lines are lighter than silhouettes.
 uniform float crease_strength : hint_range(0.0, 1.0) = 0.6;
+// Outline mask: surfaces that write ROUGHNESS below 0.8 (foliage, grass, thin
+// parts) get only this much of a silhouette line and no crease lines. Toon
+// surfaces write ROUGHNESS 1.0. The toon light() ignores roughness.
+uniform float soft_line_strength : hint_range(0.0, 1.0) = 0.45;
 uniform float opacity : hint_range(0.0, 1.0) = 0.9;
 // How much of the underlying surface colour tints the line (0 = flat plum).
 uniform float surface_tint : hint_range(0.0, 1.0) = 0.35;
@@ -69,7 +73,9 @@ void fragment() {
 	float ndiff = max(max(1.0 - dot(nc, nr), 1.0 - dot(nc, nd)), max(1.0 - dot(nc, nl), 1.0 - dot(nc, nu)));
 	float crease = smoothstep(normal_threshold, normal_threshold + 0.2, ndiff) * crease_strength;
 	// Ignore creases across big depth gaps (handled by depth) and on the far plane.
-	float edge = max(depth_edge, crease);
+	float rough = texture(normal_tex, uv).w;
+	float full = smoothstep(0.7, 0.9, rough);
+	float edge = max(depth_edge * mix(soft_line_strength, 1.0, full), crease * full);
 	if (dc > 900.0) {
 		edge = 0.0;
 	}

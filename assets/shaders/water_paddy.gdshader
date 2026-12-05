@@ -9,9 +9,9 @@ render_mode blend_mix, depth_draw_opaque, cull_back, specular_disabled;
 uniform vec4 water_color : source_color = vec4(0.561, 0.827, 0.780, 1.0); // paddy_water
 uniform vec4 sky_color : source_color = vec4(1.0, 0.953, 0.863, 1.0);
 uniform vec4 highlight_color : source_color = vec4(0.910, 1.0, 0.973, 1.0);
-uniform float base_alpha : hint_range(0.0, 1.0) = 0.62;
-uniform float reflect_strength : hint_range(0.0, 1.0) = 0.25;
-uniform float shimmer_strength : hint_range(0.0, 1.0) = 0.35;
+uniform float base_alpha : hint_range(0.0, 1.0) = 0.74;
+uniform float reflect_strength : hint_range(0.0, 1.0) = 0.18;
+uniform float shimmer_strength : hint_range(0.0, 1.0) = 0.14;
 // 0 = dry weather, 1 = heavy rain (ripple rings).
 uniform float rain : hint_range(0.0, 1.0) = 0.0;
 uniform float band_mid_level : hint_range(0.0, 1.0) = 0.75;

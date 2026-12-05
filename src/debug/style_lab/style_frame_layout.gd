@@ -33,7 +33,25 @@ func build(root: Node3D) -> void:
 	root.add_child(ground)
 	_add_sea()
 	_add_paddy_water()
+	_add_tank()
 	_add_nature()
+
+
+## The round tank (tiles x −4..−2, z −3..−1) with a salmon school and caustics.
+func _add_tank() -> void:
+	var tank: Node3D = place("tank_round", -3.0, -2.0, 0.0)
+	if tank == null:
+		return
+	var floor_part: Node3D = ModelLibrary.find_part(tank, "floor")
+	for mi: MeshInstance3D in ModelLibrary.mesh_instances(floor_part):
+		mi.set_instance_shader_parameter(&"caustics", 1.0)
+	var school: FishSchool = FishSchool.new()
+	school.name = "SalmonSchool"
+	school.count = 14
+	school.seed_value = 3
+	tank.add_child(school)
+	for i: int in 240:
+		school.simulate(1.0 / 30.0)
 
 
 func _map_rows() -> PackedStringArray:
