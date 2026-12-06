@@ -67,12 +67,12 @@ func test_meta_records_reason_time_and_playtime() -> void:
 	_manager.advance_time(30.0)
 	assert_eq(_manager.save_slot("farm"), OK)
 	var meta: Dictionary = _manager.store.read_meta("farm")
-	assert_eq(meta["reason"], "manual")
-	assert_eq(meta["saved_at_utc"], _now)
-	assert_eq(meta["playtime_sec"], 30.0)
+	assert_eq(str(meta.get("reason")), "manual")
+	assert_eq(DataRead.as_float(meta.get("saved_at_utc")), _now)
+	assert_eq(DataRead.as_float(meta.get("playtime_sec")), 30.0)
 	assert_eq(DataRead.as_int(meta.get("tick")), 100)
-	assert_eq(meta["thumbnail"], null, "no thumbnail without a viewport")
-	assert_eq(meta["game_version"], str(ProjectSettings.get_setting("application/config/version")))
+	assert_true(meta.has("thumbnail") and meta.get("thumbnail") == null, "no thumbnail without a viewport")
+	assert_eq(str(meta.get("game_version")), str(ProjectSettings.get_setting("application/config/version")))
 
 
 func test_autosave_names_are_reserved_for_autosaves() -> void:
@@ -91,7 +91,7 @@ func test_autosaves_rotate_through_three_slots() -> void:
 		written.append(slot)
 	assert_eq(written, ["autosave_1", "autosave_2", "autosave_3", "autosave_1"] as Array[String])
 	assert_eq(_manager.latest_slot(), "autosave_1")
-	assert_eq(_manager.store.read_meta("autosave_1")["reason"], "focus_lost")
+	assert_eq(str(_manager.store.read_meta("autosave_1").get("reason")), "focus_lost")
 	assert_eq(DataRead.as_int(_manager.store.read_meta("autosave_1").get("tick")), 200)
 	assert_eq(_manager.list_slots().size(), 3)
 
@@ -117,7 +117,7 @@ func test_interval_autosave_every_five_real_minutes() -> void:
 	assert_false(_manager.has_slot("autosave_1"), "not yet at 299 s")
 	_manager.advance_time(1.0)
 	assert_true(_manager.has_slot("autosave_1"), "saved at 300 s")
-	assert_eq(_manager.store.read_meta("autosave_1")["reason"], "interval")
+	assert_eq(str(_manager.store.read_meta("autosave_1").get("reason")), "interval")
 	assert_almost_eq(_manager.seconds_until_autosave(), 300.0, 0.001, "timer restarted")
 	_play(10)
 	_manager.advance_time(150.0)

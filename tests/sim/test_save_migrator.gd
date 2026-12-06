@@ -36,17 +36,17 @@ func test_steps_run_in_order_up_to_the_target() -> void:
 	var doc: SaveDocument = _doc(1)
 	assert_true(migrator.migrate(doc), doc.error)
 	assert_eq(doc.schema(), 4)
-	assert_eq(doc.data["trail"], [1, 2, 3])
+	assert_eq(DataRead.as_array(doc.data.get("trail")), [1, 2, 3])
 	var later: SaveDocument = _doc(3)
 	assert_true(migrator.migrate(later))
-	assert_eq(later.data["trail"], [3], "only the steps it needs")
+	assert_eq(DataRead.as_array(later.data.get("trail")), [3], "only the steps it needs")
 
 
 func test_a_current_document_is_left_alone() -> void:
 	var migrator: SaveMigrator = SaveMigrator.new([TrailStep.new(1)], 2)
 	var doc: SaveDocument = _doc(2)
 	assert_true(migrator.migrate(doc))
-	assert_eq(doc.data["trail"], [])
+	assert_eq(DataRead.as_array(doc.data.get("trail")), [])
 
 
 func test_a_newer_save_is_refused() -> void:

@@ -38,11 +38,11 @@ func _load(slot: String, store: SaveStore = _store) -> SimWorld:
 	return store.load_world(slot, SaveTestSupport.counter_factory())
 
 
-## Copies fixture slot [param name] into the test folder (reads may tidy a slot,
+## Copies fixture slot [param fixture] into the test folder (reads may tidy a slot,
 ## so the repository copy is never opened by the store).
-func _copy_fixture(name: String) -> void:
-	var from: String = FIXTURES.path_join(name)
-	var to: String = _root.path_join(name)
+func _copy_fixture(fixture: String) -> void:
+	var from: String = FIXTURES.path_join(fixture)
+	var to: String = _root.path_join(fixture)
 	DirAccess.make_dir_recursive_absolute(to)
 	for file: String in DirAccess.get_files_at(from):
 		assert_eq(DirAccess.copy_absolute(from.path_join(file), to.path_join(file)), OK)
@@ -123,12 +123,12 @@ func test_without_the_migration_the_old_field_is_lost() -> void:
 func test_every_fixture_schema_loads_with_the_game_migrator() -> void:
 	var names: PackedStringArray = DirAccess.get_directories_at(FIXTURES)
 	assert_gt(names.size(), 0)
-	for name: String in names:
-		assert_true(name.begins_with("schema_"), name)
-		_copy_fixture(name)
-		var doc: SaveDocument = _store.read_document(name)
-		assert_true(doc.is_ok(), "%s: %s" % [name, doc.error])
-		assert_eq(doc.schema(), SaveFormat.CURRENT_SCHEMA, name)
+	for fixture: String in names:
+		assert_true(fixture.begins_with("schema_"), fixture)
+		_copy_fixture(fixture)
+		var doc: SaveDocument = _store.read_document(fixture)
+		assert_true(doc.is_ok(), "%s: %s" % [fixture, doc.error])
+		assert_eq(doc.schema(), SaveFormat.CURRENT_SCHEMA, fixture)
 
 
 func test_a_save_from_a_newer_version_is_refused() -> void:
@@ -224,7 +224,7 @@ func test_a_truncated_world_file_is_reported() -> void:
 	assert_eq(_save(world, "farm"), OK)
 	var path: String = _store.slot_dir("farm").path_join(SaveFormat.WORLD_FILE)
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
-	_replace_world_file("farm", bytes.slice(0, bytes.size() / 2))
+	_replace_world_file("farm", bytes.slice(0, bytes.size() >> 1))
 	assert_null(_load("farm"))
 	assert_string_contains(_store.last_error, "is damaged")
 	assert_engine_error("Decompression failed")   # the engine also logs the cut stream
@@ -261,8 +261,8 @@ func test_slots_are_listed_newest_first_with_their_meta() -> void:
 	var slots: Array[String] = []
 	for entry: Dictionary in _store.list_slots():
 		slots.append(str(entry["slot"]))
-		assert_eq(entry["thumbnail_path"], "")
-		assert_eq(entry["reason"], "manual")
+		assert_eq(str(entry.get("thumbnail_path")), "")
+		assert_eq(str(entry.get("reason")), "manual")
 	assert_eq(slots, ["new", "mid", "old"] as Array[String])
 	assert_eq(_store.latest_slot(), "new")
 	assert_eq(_store.delete_slot("new"), OK)
@@ -293,7 +293,7 @@ func test_a_thumbnail_is_written_when_given() -> void:
 	image.fill(Color(0.2, 0.6, 0.8))
 	assert_eq(_store.write("pic", SaveDocument.from_world(world), _meta(world, "pic"), image), OK)
 	var meta: Dictionary = _store.read_meta("pic")
-	assert_eq(meta["thumbnail"], SaveFormat.THUMB_FILE)
+	assert_eq(str(meta.get("thumbnail")), SaveFormat.THUMB_FILE)
 	var entry: Dictionary = _store.list_slots()[0]
 	var loaded: Image = Image.load_from_file(str(entry["thumbnail_path"]))
 	assert_eq(loaded.get_size(), Vector2i(32, 18))
