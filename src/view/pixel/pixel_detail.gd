@@ -49,6 +49,9 @@ static func enable(on: bool, dither: float = DEFAULT_DITHER) -> void:
 	ToonMaterials.set_toon_param(&"detail_map", detail_map())
 	ToonMaterials.set_toon_param(&"pixel_detail", 1.0 if on else 0.0)
 	ToonMaterials.set_toon_param(&"band_dither", dither if on else 0.0)
+	# The water shaders switch to hard, dithered bands and one-pixel lines.
+	for path: String in [ToonMaterials.WATER_SEA, ToonMaterials.WATER_TANK, ToonMaterials.WATER_PADDY]:
+		(ToonMaterials.get_material(path) as ShaderMaterial).set_shader_parameter(&"pixel_detail", 1.0 if on else 0.0)
 
 
 ## The 64 × 16 rule texture: one texel per palette tone column

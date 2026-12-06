@@ -9,6 +9,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_disabled, unshaded;
 
 #include "res://assets/shaders/water_common.gdshaderinc"
+#include "res://assets/shaders/pixel_detail.gdshaderinc"
 
 uniform vec4 water_color : source_color = vec4(0.184, 0.639, 0.710, 1.0);  // sea_mid
 uniform vec4 deep_color : source_color = vec4(0.106, 0.431, 0.541, 1.0);   // sea_deep
@@ -45,6 +46,10 @@ void fragment() {
 		float n1 = water_noise(wpos.xz * ripple_scale + vec2(t * ripple_speed, t * ripple_speed * 0.7));
 		float n2 = water_noise(wpos.xz * ripple_scale * 1.9 - vec2(t * ripple_speed * 0.6, -t * ripple_speed));
 		float lines = 1.0 - smoothstep(0.0, 0.06, abs(n1 + n2 * 0.5));
+		if (pixel_detail > 0.5) {
+			// One-pixel ripple lines (ART section 4a).
+			lines = step(abs(n1 + n2 * 0.5), 0.035);
+		}
 		col = mix(surface_color.rgb, base, 0.35);
 		col = mix(col, highlight_color.rgb, lines * 0.55);
 		a = max(surface_alpha, a * 0.85) + lines * 0.25;
@@ -52,6 +57,9 @@ void fragment() {
 		// Side: a soft vertical gradient (lighter near the top).
 		col = mix(col, surface_color.rgb, 0.0);
 		float glint = smoothstep(0.55, 0.62, water_noise(wpos.xz * 4.0 + vec2(wpos.y * 3.0 - t * 0.5, t * 0.3)));
+		if (pixel_detail > 0.5) {
+			glint = step(0.6, water_noise(wpos.xz * 4.0 + vec2(wpos.y * 3.0 - t * 0.5, t * 0.3)));
+		}
 		col += highlight_color.rgb * glint * 0.12;
 	}
 	ALBEDO = col * light_level;
