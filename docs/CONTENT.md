@@ -111,6 +111,8 @@ Containers:
 
 Pipes cost 20 per tile. Belts cost 30 per tile at tier 1 and 80 at tier 2.
 
+Footprints (set in M0-05, see `data/buildings.json`): round tank 3 × 3, well pump 1 × 1, sea intake 1 × 1 (on shallow tiles), the shack facade 6 × 5. A land plot (32 × 32) costs 5,000 and must border land you own. Painting fields and paddies is free for now (tune in M1-03 if needed).
+
 ## 5. Restaurant kitchen, serving and logistics pieces
 Kitchen pieces sit on a restaurant's interior map (GDD §9.3). Every processing piece has belt ports (D8). A **station** needs a cook (Op = yes); its automatic **machine** version replaces it later and keeps the same ports and footprint. Times are in game minutes.
 
@@ -321,7 +323,7 @@ Times are in **real play time** at 1×, assuming competent but unhurried play.
   - a 6 × 6 field (unplanted)
   - a well pump
   - 1 empty round tank, connected by a short pipe to a sea intake that is stubbed but unbuilt
-  - an export dock linked to the shack, and the shack's facade at the town edge
+  - an export dock linked to the shack, and the shack's facade at the town edge (a farm structure carrying `interior_map: "shack"`)
 - **The shack (interior map, 16 × 12):** the import hatch, a 4-tile belt from the hatch, a rice cooker, a nigiri station, a maki station, a pass, a wash station, a waste bin, a 4-seat counter and one table for 2, and a fridge
 - **The Owner**, 20,000 c, and full supplier access.
 - Notebook goals 1–3: "Stock your first tank", "Plant rice", "Serve your first plate".

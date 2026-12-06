@@ -123,7 +123,7 @@ func load_state(data: Dictionary) -> void
   - an `occupant_id` per layer: ground, building, pipe, belt
   - land plot ownership (the farm only; an interior's size grows by expansion purchases)
 - **Placement** is checked against a footprint, rotation, layer, terrain rules, ownership and cost.
-- **Multi-layer:** pipes and belts can sit under or over certain buildings, as each definition specifies.
+- **Multi-layer:** pipes and belts can sit under or over certain buildings, as each definition specifies. Two structures on different layers can share a tile only if **both** definitions list the other's layer in `stacks_with`. Structures on one layer never overlap.
 
 ### 4.2 Water networks
 - When pipes or devices are placed or removed, recompute connected components with union-find. It's dirty-flagged and runs once per tick at most.

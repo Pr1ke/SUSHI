@@ -142,7 +142,7 @@ The game has **two kinds of map** (D4). Every map simulates all the time in one 
 
   | Container | Size | Notes |
   |---|---|---|
-  | Round tank | 2 × 2 | |
+  | Round tank | 3 × 3 | |
   | Raceway | 2 × 6 | For freshwater species with flowing water |
   | Dug pond | 4 × 4 and up | Cheap. Takes on air temperature and rain |
   | Sea pen | 6 × 6, on sea tiles | Uses the surrounding sea water directly. Exposed to weather |

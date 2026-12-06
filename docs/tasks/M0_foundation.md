@@ -545,6 +545,7 @@ Build:
 - Command-line argument parsing in a `src/app/boot.gd`: `--scenario`, `--camera`, `--time`, `--shot`, `--quit`, `--headless-run=<days>`.
 - `tools/balance.ps1` skeleton: a headless run that writes per-hour CSV rows from a metrics provider. It has few metrics for now; later tasks register more.
 - Create the `empty` and `style_frame` scenarios. `style_frame` uses placeholder structures until M0-09.
+- Orchestrator note (M0-05): scenarios start from `NewGame.create_world(seed)` (both start maps, coins), not `SimWorld.create_default`. Systems that track structures must read the grid on their first tick and after a load, since starting structures emit no events.
 
 Acceptance:
 - [ ] `tools/balance.ps1 -Scenario empty -Days 1` writes a CSV with 24 rows and a markdown summary.
