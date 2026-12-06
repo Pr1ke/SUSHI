@@ -13,6 +13,8 @@ extends Node
 ##   ([code]--shot[/code] itself is the [code]ShotCapture[/code] autoload's.)
 ## - [code]--headless-run=<days>[/code]: runs [BalanceRun], writes its CSV and
 ##   markdown, and exits.
+## - [code]--bench=<seconds>[/code]: adds a [BenchProbe] that measures the running
+##   game (after a warm-up), writes [code]out/bench/<scenario>.md[/code] and exits.
 ## Problems are printed as errors. In a scripted run ([method BootArgs.is_scripted])
 ## the game then exits with code 1; otherwise it keeps running the new game.
 ## No [code]class_name[/code]: it would clash with the autoload name.
@@ -44,6 +46,9 @@ func _ready() -> void:
 	if args.has_time():
 		_apply_time()
 	_pick_camera()
+	if args.bench_seconds > 0.0 and not _quitting:
+		_start_bench()
+		return
 	if args.quit and args.shot.is_empty() and not _quitting:
 		print("%s setup done; quitting (--quit)" % LOG)
 		_quit(0)
@@ -114,6 +119,19 @@ func _run_balance() -> void:
 	print("%s csv: %s" % [LOG, run.csv_path])
 	print("%s summary: %s" % [LOG, run.md_path])
 	_quit(0 if run.is_ok() else 1)
+
+
+func _start_bench() -> void:
+	var probe: BenchProbe = BenchProbe.new()
+	probe.scenario_name = scenario.name if scenario != null else "new_game"
+	probe.duration_seconds = args.bench_seconds
+	probe.warmup_seconds = args.bench_warmup
+	var out: String = args.bench_out
+	if out.is_empty():
+		out = BootArgs.DEFAULT_BENCH_DIR.path_join(probe.scenario_name + ".md")
+	probe.out_path = BootArgs.resolve_path(out)
+	SaveManager.autosave_enabled = false
+	add_child(probe)
 
 
 ## Reports [param message]; a scripted run then exits with code 1.
