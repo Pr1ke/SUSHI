@@ -133,8 +133,10 @@ func test_advance_applies_queued_commands() -> void:
 	assert_eq(WalletSystem.balance(world), 77)
 
 
-func test_debug_speeds_are_not_throttled_by_the_player_cap() -> void:
-	for speed: float in [16.0, 64.0]:
+func test_speed_16_fits_under_the_tick_cap_at_60_fps() -> void:
+	# 160 ticks/s is 2.7 per frame at 60 fps, well under the cap of 8 (TECH 3.6).
+	# 64x needs 10.7 per frame at 60 fps, so it runs at most 48x there (sim_behind).
+	for speed: float in [2.0, 16.0]:
 		var acc: TickAccumulator = TickAccumulator.new()
 		var ticks: int = 0
 		for i: int in 60:
