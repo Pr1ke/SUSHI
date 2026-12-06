@@ -46,7 +46,8 @@ func test_world_renders_inside_a_pixel_viewport_at_scale_3() -> void:
 func test_pixel_mode_is_on_and_the_ui_stays_full_resolution() -> void:
 	assert_true(_world_view().post_fx.pixel_mode, "1 px outlines")
 	var toon: ShaderMaterial = ToonMaterials.get_material(ToonMaterials.TOON) as ShaderMaterial
-	assert_eq(float(toon.get_shader_parameter(&"pixel_detail")), 1.0, "pixel texture detail")
+	var detail: float = toon.get_shader_parameter(&"pixel_detail")
+	assert_eq(detail, 1.0, "pixel texture detail")
 	assert_eq(_pixel_view().sub_viewport.msaa_3d, Viewport.MSAA_DISABLED)
 	var ui: CanvasLayer = _main.get_node(^"UI") as CanvasLayer
 	assert_not_null(ui)
@@ -57,7 +58,8 @@ func test_pixel_scale_1_turns_the_pixel_look_off() -> void:
 	_main.call(&"set_pixel_scale", 1)
 	assert_false(_world_view().post_fx.pixel_mode)
 	var toon: ShaderMaterial = ToonMaterials.get_material(ToonMaterials.TOON) as ShaderMaterial
-	assert_eq(float(toon.get_shader_parameter(&"pixel_detail")), 0.0)
+	var detail: float = toon.get_shader_parameter(&"pixel_detail")
+	assert_eq(detail, 0.0)
 
 
 func test_light_rig_follows_the_sim_clock() -> void:

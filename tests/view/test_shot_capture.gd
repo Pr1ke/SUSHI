@@ -11,6 +11,11 @@ func after_each() -> void:
 	focus.call(&"set_focused", true)
 
 
+func _state(focus: Node) -> int:
+	var s: int = focus.get(&"state")
+	return s
+
+
 func test_parse_size() -> void:
 	assert_eq(ShotCaptureScript.parse_size("1920x1080"), Vector2i(1920, 1080))
 	assert_eq(ShotCaptureScript.parse_size("1280X720"), Vector2i(1280, 720))
@@ -28,11 +33,11 @@ func test_capture_pins_the_focus_state_to_active() -> void:
 	var focus: Node = get_node(^"/root/FocusManager")
 	var shot: Node = get_node(^"/root/ShotCapture")
 	focus.call(&"set_focused", false)
-	assert_eq(focus.get(&"state"), FocusPolicy.State.UNFOCUSED, "another window has focus")
+	assert_eq(_state(focus), FocusPolicy.State.UNFOCUSED, "another window has focus")
 	shot.call(&"_pin_focus_state")
-	assert_eq(focus.get(&"state"), FocusPolicy.State.ACTIVE, "pinned for the capture")
+	assert_eq(_state(focus), FocusPolicy.State.ACTIVE, "pinned for the capture")
 	focus.call(&"set_minimized", true)
-	assert_eq(focus.get(&"state"), FocusPolicy.State.ACTIVE, "still pinned")
+	assert_eq(_state(focus), FocusPolicy.State.ACTIVE, "still pinned")
 	focus.call(&"set_minimized", false)
 	shot.call(&"_unpin_focus_state")
-	assert_eq(focus.get(&"state"), FocusPolicy.State.UNFOCUSED, "back to the real state after")
+	assert_eq(_state(focus), FocusPolicy.State.UNFOCUSED, "back to the real state after")
