@@ -95,7 +95,7 @@ func _dining() -> void:
 		var plate: Node3D = ModelLibrary.instantiate("dish_salmon_nigiri")
 		plate.position = BeanAnimator.CARRY_PLATE_POS
 		body.add_child(plate)
-	_put(server, Vector3(2.85, FLOOR_Y, 0.75), 135.0, BeanAnimator.State.CARRY_PLATE, 5)
+	_put(server, Vector3(2.85, FLOOR_Y, 0.75), 155.0, BeanAnimator.State.CARRY_PLATE, 5)
 
 
 func _decor() -> void:
