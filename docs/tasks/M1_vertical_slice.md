@@ -149,7 +149,7 @@ Notes for next agent: —
 ---
 
 ### M1-07 · Bean characters (view)
-Status: todo · Branch: — · Workstream: VIEW + ART · Depends on: M0-09, M1-06 (stub the data if needed)
+Status: in-progress · Branch: task/M1-07-bean-characters · Workstream: VIEW + ART · Depends on: M0-09, M1-06 (stub the data if needed)
 Read: ART §6, §8
 
 Build:
