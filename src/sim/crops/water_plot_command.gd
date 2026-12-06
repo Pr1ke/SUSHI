@@ -5,19 +5,21 @@ extends SimCommand
 ## M2-03 irrigation; M1-06 turns it into an Owner job). Paddies are flooded with
 ## [FloodPaddyCommand] instead, and a field a well pump keeps moist needs none.
 ## [codeblock]
-## SimDriver.push_command(WaterPlotCommand.new(&"farm", field_id))
+## SimDriver.push_command(WaterPlotCommand.new(&"farm", Vector2i(68, 124)))
 ## [/codeblock]
 
 ## Map id.
 var map_id: StringName = &""
-## Entity id of the painted plot.
-var plot_id: int = EntityStore.NONE
+## Any tile of the plot (the UI passes the clicked tile; jobs the plot's
+## [member CropPlot.rect] position). Plots are found by tile, not by entity id,
+## so command logs and scenarios stay valid when other structures are added.
+var cell: Vector2i = Vector2i.ZERO
 
 
-## Waters plot [param p_plot] of map [param p_map].
-func _init(p_map: StringName = &"", p_plot: int = EntityStore.NONE) -> void:
+## Waters the plot at [param p_cell] of map [param p_map].
+func _init(p_map: StringName = &"", p_cell: Vector2i = Vector2i.ZERO) -> void:
 	map_id = p_map
-	plot_id = p_plot
+	cell = p_cell
 
 
 ## See [method SimCommand.type_id].
@@ -25,15 +27,20 @@ func type_id() -> StringName:
 	return &"water_plot"
 
 
+## Entity id of the plot at [member cell], or [constant EntityStore.NONE].
+func plot_id(world: SimWorld) -> int:
+	return CropSites.plot_id_at(world, map_id, cell)
+
+
 ## See [method SimCommand.validate].
 func validate(world: SimWorld) -> String:
-	var reason: String = CropSites.check_plot(world, map_id, plot_id)
+	var reason: String = CropSites.check_plot(world, map_id, plot_id(world))
 	if not reason.is_empty():
 		return reason
-	var plot_type: StringName = CropSites.plot_type_of(world, map_id, plot_id)
+	var plot_type: StringName = CropSites.plot_type_of(world, map_id, plot_id(world))
 	if plot_type == CropPlot.PADDY:
 		return "Paddies are flooded, not watered"
-	var rect: Rect2i = world.map(map_id).structure(plot_id).rect()
+	var rect: Rect2i = world.map(map_id).structure(plot_id(world)).rect()
 	if CropSites.well_feeds(world, map_id, rect, plot_type):
 		return "The well already keeps this field moist"
 	return ""
@@ -41,15 +48,15 @@ func validate(world: SimWorld) -> String:
 
 ## See [method SimCommand.apply].
 func apply(world: SimWorld) -> void:
-	CropSystem.of(world).fill_water(world, map_id, plot_id)
+	CropSystem.of(world).fill_water(world, map_id, plot_id(world))
 
 
 ## See [method SimCommand.args_to_dict].
 func args_to_dict() -> Dictionary:
-	return {"map": String(map_id), "plot": plot_id}
+	return {"map": String(map_id), "x": cell.x, "y": cell.y}
 
 
 ## See [method SimCommand.args_from_dict].
 func args_from_dict(args: Dictionary) -> void:
 	map_id = DataRead.as_string_name(args.get("map"))
-	plot_id = DataRead.as_int(args.get("plot"))
+	cell = Vector2i(DataRead.as_int(args.get("x")), DataRead.as_int(args.get("y")))

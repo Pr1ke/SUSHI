@@ -58,3 +58,12 @@ static func wells(world: SimWorld, grid: WorldGrid) -> Array[Rect2i]:
 		if is_well(world, s.def_id):
 			out.append(s.rect())
 	return out
+
+
+## The entity id of the plot covering [param cell] on [param map_id] (any
+## ground-layer structure there), or [constant EntityStore.NONE].
+static func plot_id_at(world: SimWorld, map_id: StringName, cell: Vector2i) -> int:
+	var grid: WorldGrid = world.map(map_id)
+	if grid == null or not grid.in_bounds(cell.x, cell.y):
+		return EntityStore.NONE
+	return grid.occupant(WorldGrid.Layer.GROUND, cell.x, cell.y)
