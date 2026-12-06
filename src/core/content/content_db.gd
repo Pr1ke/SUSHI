@@ -61,11 +61,11 @@ static var _shared: ContentDB = null
 func _init(p_tables: Dictionary[StringName, Dictionary] = {}, p_balance: BalanceDef = null) -> void:
 	_tables = p_tables
 	_balance = p_balance if p_balance != null else BalanceDef.new()
-	for machine: MachineDef in all_machines():
-		if not machine.recipe_group.is_empty():
-			_index(_machines_by_group, machine.recipe_group, machine)
-	for recipe: RecipeDef in all_recipes():
-		_index(_recipes_by_group, recipe.group, recipe)
+	for m: MachineDef in all_machines():
+		if not m.recipe_group.is_empty():
+			_index(_machines_by_group, m.recipe_group, m)
+	for r: RecipeDef in all_recipes():
+		_index(_recipes_by_group, r.group, r)
 
 
 # --- loading ------------------------------------------------------------------

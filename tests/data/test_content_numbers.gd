@@ -96,7 +96,8 @@ func test_machines_content_4_and_5() -> void:
 	}
 	for id: String in rows:
 		var m: MachineDef = db.machine(StringName(id))
-		assert_eq([m.size, m.minutes, m.needs_operator, m.running_cost_per_hour, m.cost], rows[id], id)
+		var expected: Array = rows[id]
+		assert_eq([m.size, m.minutes, m.needs_operator, m.running_cost_per_hour, m.cost], expected, id)
 	assert_eq(db.machine(&"fillet_station").recipe_group, &"fillet")
 	assert_eq(db.machine(&"rice_mill").recipe_group, &"rice_mill")
 	assert_eq(db.item(&"shari").hold_hours, 3.0, "sushi rice holds 3 game hours")
@@ -130,7 +131,8 @@ func test_customers_content_8() -> void:
 	}
 	for id: String in rows:
 		var c: CustomerDef = db.customer(StringName(id))
-		assert_eq([c.group_min, c.group_max, c.budget_per_person, c.patience_minutes], rows[id], id)
+		var expected: Array = rows[id]
+		assert_eq([c.group_min, c.group_max, c.budget_per_person, c.patience_minutes], expected, id)
 	var office: CustomerDef = db.customer(&"office")
 	assert_eq([office.arrivals[0].start_minute, office.arrivals[0].end_minute], [11 * 60 + 30, 13 * 60 + 30])
 	assert_eq([office.arrivals[1].start_minute, office.arrivals[1].end_minute], [18 * 60, 20 * 60])
@@ -153,7 +155,8 @@ func test_styles_content_9() -> void:
 		"traditional": 0.15, "seaside": 0.0, "modern": 0.10, "neon_night": 0.05, "kawaii": -0.05,
 	}
 	for id: String in tolerance:
-		assert_almost_eq(db.style(StringName(id)).price_tolerance, float(tolerance[id]), 0.0001, id)
+		var expected: float = tolerance[id]
+		assert_almost_eq(db.style(StringName(id)).price_tolerance, expected, 0.0001, id)
 
 
 func test_supplier_content_11() -> void:
@@ -163,7 +166,8 @@ func test_supplier_content_11() -> void:
 	}
 	assert_eq(db.all_supplier_offers().size(), prices.size())
 	for id: String in prices:
-		assert_eq(db.supplier_price(StringName(id)), prices[id], id)
+		var expected: int = prices[id]
+		assert_eq(db.supplier_price(StringName(id)), expected, id)
 	assert_eq(db.supplier_price(&"salmon"), -1, "whole fish are not sold")
 	assert_eq(db.balance().seed_price_per_tile, 5, "seeds 5 per tile")
 
