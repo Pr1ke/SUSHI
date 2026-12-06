@@ -6,6 +6,7 @@ extends Node
 ## - [code]--scenario[/code]: builds the scenario's world ([ScenarioRun]) and
 ##   installs it with [code]SimDriver.set_world[/code]. Autosaves are turned
 ##   off for it, so a scenario never writes over the player's autosaves.
+## - [code]--warmup-ticks[/code]: simulates that many ticks after setup.
 ## - [code]--time[/code]: moves the clock forward to that time of day.
 ## - [code]--camera[/code]: picks a preset into [member camera]; the
 ##   [code]WorldView[/code] applies it when it starts.
@@ -43,6 +44,8 @@ func _ready() -> void:
 		return
 	if not args.scenario.is_empty() and not _load_scenario():
 		return
+	if args.warmup_ticks > 0:
+		_warm_up(args.warmup_ticks)
 	if args.has_time():
 		_apply_time()
 	_pick_camera()
@@ -73,6 +76,15 @@ func _load_scenario() -> bool:
 	for line: String in run.errors:
 		_fail(line)
 	return not _quitting
+
+
+## Simulates [param ticks] ticks of the current world before the main scene
+## is built (the views then read the warmed-up state).
+func _warm_up(ticks: int) -> void:
+	var w: SimWorld = SimDriver.world
+	for i: int in ticks:
+		w.step()
+	print("%s warmed up %d tick(s), now day %d %s (tick %d)" % [LOG, ticks, w.clock.day(), w.clock.time_string(), w.tick])
 
 
 func _apply_time() -> void:

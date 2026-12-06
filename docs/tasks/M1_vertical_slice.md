@@ -87,6 +87,7 @@ Build:
 - A ripening sparkle on mature crops, and a pop with an item arc on harvest.
 - Painting plots: a drag-rectangle preview with the cost shown.
 
+- Orchestrator note (M0-10): the in-game coast steps tile by tile with small lit corner "teeth" and the shallows lack surf bands. Smooth the coast corners like `StyleLabShore` does in the style lab and match `docs/art/g1`. Also find and fix the small pale diamond that shows on the farm map in every overview screenshot since M0-05 (it isn't the tile cursor). `PlaceholderTiles.build_mesh`/`build_material` are unused now; delete them.
 Acceptance:
 - [ ] Screenshot: a 6 × 6 paddy with mixed stages and a 4 × 4 cucumber field, at noon and at golden hour.
 - [ ] Every stage is readable at the default zoom. The agent checks this.

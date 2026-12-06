@@ -186,6 +186,7 @@ func load_state(data: Dictionary) -> void
   - **Belt items and kaiten plates:** a MultiMesh per item mesh.
   - **Characters:** a Node3D each (at most about 300), with procedural animation (ART §6). If profiling demands it, move to MultiMesh with shader animation.
 - **Chunking:** split the map into 32 × 32 chunks for culling and batch rebuilds.
+- **Terrain (M0-10):** `ToonTiles` builds palette-coloured toon blocks per tile (grass, sand, path, stone, seabed) with a bank and underwater slope at the shore, under a `water_sea` plane. The whole world renders inside `PixelViewport` (scale 3) in `main.tscn`; UI is a sibling CanvasLayer at full resolution.
 - **Maps in the view:** a `MapView` root per map; only the active map's views are in the tree and rendering. Switching map frees or hides the old views and builds the new ones from sim state (the sim never notices). Events for other maps still drive alerts and sounds-at-a-distance (a soft chime), never visuals.
 - **Interior walls:** in interior maps, the two walls facing the camera (relative to its rotation) render as 0.5 m stubs, so the floor is always visible. Outdoor farm buildings are single placeables with roofs, not enterable.
 - **Status icons:** billboard sprites, pooled. Hidden when zoomed out unless the status is critical.
@@ -308,7 +309,7 @@ No ticks were dropped in any run. The largest frame gap was 109 ms (UNFOCUSED) a
   - They're built from an empty world by commands, so they stay valid when the save format changes.
   - A `ScenarioRecorder` debug tool exports the current session as a scenario.
 - **Required scenarios:** `empty`, `style_frame`, `slice`, `mid_game`, `late_game`, `stress_belts`, `stress_customers`.
-- **Screenshot runs:** `godot --path . -- --scenario=X --camera=Y --time=HH:MM --shot=out/screens/X_Y.png --quit`. This needs a real window, not `--headless`. Fixed resolution 1920 × 1080. It warms up 200 ticks first so things look alive.
+- **Screenshot runs:** `godot --path . -- --scenario=X --camera=Y --time=HH:MM --shot=out/screens/X_Y.png --quit`. This needs a real window, not `--headless`. Fixed resolution 1920 × 1080. It warms up 200 ticks first so things look alive. Use `tools/screenshot.ps1` (M0-10): it runs with `--fixed-fps 60` so repeat runs are pixel-identical, warms up with `--warmup-ticks`, checks the size with `--shot-size`, supports `--shot-sequence`/`--shot-interval`, pins FocusManager to ACTIVE during capture, and hides the tile cursor.
 - **Headless runs:** tests and balance runs use `godot --headless`.
 - **Dev console** (backtick key, debug builds): `coins <n>`, `time <hh:mm>`, `speed <n>` (up to 64× in debug), `ff <dur>`, `unlock all`, `spawn customer <segment>`, `scenario save <name>`.
 - **Debug overlay** (F3): fps, tick ms, ticks behind, entity counts per kind, the current focus state.

@@ -128,7 +128,7 @@ func _update_hover() -> void:
 	if camera != null and terrain != null:
 		var screen_pos: Vector2 = fixed_screen_pos
 		if not screen_pos.is_finite():
-			screen_pos = get_viewport().get_mouse_position()
+			screen_pos = _pointer_position()
 		if get_viewport().get_visible_rect().has_point(screen_pos):
 			var ground: Vector3 = camera.screen_to_ground(screen_pos)
 			if ground.is_finite():
@@ -138,6 +138,16 @@ func _update_hover() -> void:
 		hover_tile = tile
 		has_hover = on_map
 		hover_changed.emit(hover_tile, has_hover)
+
+
+## The mouse in this viewport's pixels. Inside a PixelViewport, the
+## container converts the window position itself (exact for the unsnapped
+## camera, which is what IsoCamera holds while this node picks).
+func _pointer_position() -> Vector2:
+	var pixel_view: PixelViewport = get_viewport().get_parent() as PixelViewport
+	if pixel_view != null:
+		return pixel_view.pointer_position()
+	return get_viewport().get_mouse_position()
 
 
 func _refresh() -> void:
