@@ -68,7 +68,7 @@ Build:
 Acceptance:
 - [ ] Tests:
   - rice matures in 2 days when flooded, and not at all when dry
-  - cucumber regrows 3 times
+  - cucumber gives 3 harvests in total, then the tile is empty (CONTENT §3 "yes (3 harvests)")
   - fertility drops 6 for rice and 10 for others
   - yield falls to 60% below 30 fertility
 
