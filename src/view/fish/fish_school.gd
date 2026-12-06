@@ -14,12 +14,12 @@ extends MultiMeshInstance3D
 
 ## Visual school styles (ART §7: salmon cruise, mackerel school tightly, octopus creep).
 const STYLES: Dictionary = {
-	"cruise": {"speed": 0.42, "current": 0.7, "cohesion": 0.5, "alignment": 0.9, "separation": 1.4,
-		"sep_dist": 0.22, "turn": 2.2, "depth_band": 0.6},
+	"cruise": {"speed": 0.42, "current": 0.7, "cohesion": 0.12, "alignment": 0.7, "separation": 1.6,
+		"sep_dist": 0.26, "turn": 2.2, "depth_band": 0.6, "orbit": 1.4},
 	"tight": {"speed": 0.55, "current": 0.5, "cohesion": 1.4, "alignment": 1.6, "separation": 1.2,
-		"sep_dist": 0.14, "turn": 3.5, "depth_band": 0.35},
+		"sep_dist": 0.14, "turn": 3.5, "depth_band": 0.35, "orbit": 0.3},
 	"creep": {"speed": 0.08, "current": 0.0, "cohesion": 0.0, "alignment": 0.0, "separation": 0.8,
-		"sep_dist": 0.3, "turn": 0.8, "depth_band": 0.1},
+		"sep_dist": 0.3, "turn": 0.8, "depth_band": 0.1, "orbit": 0.0},
 }
 ## Most fish drawn per school (TECH §5).
 const MAX_FISH: int = 40
@@ -52,6 +52,9 @@ var _pos: PackedVector3Array = PackedVector3Array()
 var _vel: PackedVector3Array = PackedVector3Array()
 var _phase: PackedFloat32Array = PackedFloat32Array()
 var _size: PackedFloat32Array = PackedFloat32Array()
+## Each fish's preferred distance from the tank centre, so a cruising school
+## spreads round the whole tank instead of bunching on one side.
+var _orbit: PackedFloat32Array = PackedFloat32Array()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -106,6 +109,8 @@ func simulate(dt: float) -> void:
 		if r > 0.001:
 			var tangent: Vector3 = Vector3(-p.z, 0.0, p.x) / r
 			steer += tangent * float(s["current"])
+			var orbit: float = s.get("orbit", 0.0)
+			steer -= radial / r * (r - _orbit[i]) * orbit
 		# Soft cylinder walls and depth band.
 		if r > radius * 0.75:
 			steer -= radial / maxf(r, 0.001) * (r - radius * 0.75) * 9.0
@@ -143,13 +148,16 @@ func _rebuild() -> void:
 	_vel.resize(count)
 	_phase.resize(count)
 	_size.resize(count)
+	_orbit.resize(count)
 	for i: int in count:
-		var a: float = _rng.randf() * TAU
+		# Evenly spread round the tank, with a little jitter.
+		var a: float = (float(i) + _rng.randf_range(-0.3, 0.3)) / float(maxi(count, 1)) * TAU
 		var r: float = _rng.randf_range(0.2, radius)
 		_pos[i] = Vector3(cos(a) * r, _rng.randf_range(y_min, y_max), sin(a) * r)
 		_vel[i] = Vector3(-sin(a), 0.0, cos(a)) * 0.3
 		_phase[i] = _rng.randf()
 		_size[i] = _rng.randf_range(0.85, 1.1)
+		_orbit[i] = lerpf(radius * 0.35, radius * 0.9, fmod(float(i) * 0.618, 1.0))
 	_write()
 
 

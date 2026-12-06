@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_disabled;
 
 #include "res://assets/shaders/water_common.gdshaderinc"
+#include "res://assets/shaders/pixel_detail.gdshaderinc"
 
 uniform vec4 water_color : source_color = vec4(0.561, 0.827, 0.780, 1.0); // paddy_water
 uniform vec4 sky_color : source_color = vec4(1.0, 0.953, 0.863, 1.0);
@@ -36,18 +37,26 @@ void fragment() {
 	float depth = max(v_world.y - scene.y, 0.0);
 	float t = TIME;
 	vec3 col = water_color.rgb;
+	bool px = pixel_detail > 0.5;
+	ivec2 p = ivec2(floor(pd_pixel(v_world, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE)));
+	float bay = px ? pd_bayer(p) - 0.5 : 0.0;
 	// Sky reflection band drifting slowly across the surface.
 	float refl = water_noise(v_world.xz * 0.35 + vec2(t * 0.03, 0.0)) * 0.5 + 0.5;
-	col = mix(col, sky_color.rgb, smoothstep(0.45, 0.75, refl) * reflect_strength);
+	float refl_band = px ? step(0.6 + bay * 0.25, refl) * 1.6 : smoothstep(0.45, 0.75, refl);
+	col = mix(col, sky_color.rgb, refl_band * reflect_strength);
 	// Fine shimmer lines.
 	float sh = water_noise(v_world.xz * vec2(2.0, 5.0) + vec2(t * 0.25, t * 0.1));
-	col = mix(col, highlight_color.rgb, (1.0 - smoothstep(0.0, 0.05, abs(sh))) * shimmer_strength);
+	float sh_line = px ? step(abs(sh), 0.02) * 2.5 : 1.0 - smoothstep(0.0, 0.05, abs(sh));
+	col = mix(col, highlight_color.rgb, sh_line * shimmer_strength);
 	if (rain > 0.0) {
 		float rr = rain_rings(v_world.xz * 2.5, t) + rain_rings(v_world.xz * 2.5 + 7.3, t * 1.1);
 		col = mix(col, highlight_color.rgb, clamp(rr, 0.0, 1.0) * rain);
 	}
 	// Thin bright edge where the water meets stems and bunds.
 	float edge = 1.0 - smoothstep(0.0, 0.025, depth);
+	if (px) {
+		edge = step(depth, 0.02);
+	}
 	col = mix(col, highlight_color.rgb, edge * 0.6);
 	ALBEDO = col;
 	ALPHA = clamp(base_alpha + smoothstep(0.0, 0.25, depth) * 0.15 + edge * 0.3, 0.0, 1.0);

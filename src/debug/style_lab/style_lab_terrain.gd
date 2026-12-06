@@ -66,14 +66,18 @@ func build_mesh() -> ArrayMesh:
 	_compute_corner_heights()
 	_st = SurfaceTool.new()
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shore: StyleLabShore = StyleLabShore.new(self)
+	var beach: Array[Vector2i] = []
 	for t: Vector2i in _tiles.keys():
 		var k: String = _tiles[t]
 		if k == GRASS or k == PATH:
-			_land_tile(t, k)
+			shore.land_tile(t, "sand_light:2" if k == PATH else _grass_swatch(t))
 		elif k == PADDY:
 			_paddy_tile(t)
 		else:
 			_slope_tile(t)
+			beach.append(t)
+	shore.concave_fills(beach)
 	_paddy_bunds()
 	_st.generate_normals()
 	return _st.commit()
@@ -153,47 +157,6 @@ func _beach_profile(d: float) -> float:
 	if d <= 2.2:
 		return lerpf(-0.2, -0.46, (d - 1.0) / 1.2)
 	return maxf(-0.46 - (d - 2.2) * 0.42, -1.9)
-
-
-func _land_tile(t: Vector2i, kind: String) -> void:
-	var x0: float = float(t.x)
-	var z0: float = float(t.y)
-	var top: String = _grass_swatch(t)
-	if kind == PATH:
-		top = "sand_light:2"
-	var y: float = GRASS_Y
-	_quad(Vector3(x0, y, z0), Vector3(x0 + 1, y, z0), Vector3(x0 + 1, y, z0 + 1), Vector3(x0, y, z0 + 1), top)
-	# Turf lip toward lower neighbours (beach or water).
-	for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-		var n: Vector2i = t + d
-		if is_land(n):
-			continue
-		var a: Vector2i
-		var b: Vector2i
-		if d == Vector2i.RIGHT:
-			a = t + Vector2i(1, 1)
-			b = t + Vector2i(1, 0)
-		elif d == Vector2i.LEFT:
-			a = t
-			b = t + Vector2i(0, 1)
-		elif d == Vector2i.DOWN:
-			a = t + Vector2i(0, 1)
-			b = t + Vector2i(1, 1)
-		else:
-			a = t + Vector2i(1, 0)
-			b = t
-		_lip(a, b, y, _corner_h.get(a, SAND_TOP), _corner_h.get(b, SAND_TOP))
-
-
-func _lip(a: Vector2i, b: Vector2i, top_y: float, ha: float, hb: float) -> void:
-	var pa: Vector3 = Vector3(float(a.x), top_y, float(a.y))
-	var pb: Vector3 = Vector3(float(b.x), top_y, float(b.y))
-	var mid: float = top_y - 0.045
-	var qa: Vector3 = Vector3(pa.x, mid, pa.z)
-	var qb: Vector3 = Vector3(pb.x, mid, pb.z)
-	# a is on the left and b on the right, seen from outside: TL, TR, BR, BL.
-	_quad(pa, pb, qb, qa, "grass_dark")
-	_quad(qa, qb, Vector3(pb.x, minf(hb, mid), pb.z), Vector3(pa.x, minf(ha, mid), pa.z), "soil")
 
 
 func _slope_tile(t: Vector2i) -> void:
@@ -282,6 +245,28 @@ func _sand_swatch(a: Vector3, b: Vector3, c: Vector3) -> String:
 	if y > SEA_LEVEL - 0.25:
 		return "sand_dark"
 	return "sand_dark:2"
+
+
+## Emits an upward-facing triangle (any winding). For StyleLabShore.
+func tri_up(a: Vector3, b: Vector3, c: Vector3, swatch: String) -> void:
+	if (b - a).cross(c - a).y > 0.0:
+		_tri(a, c, b, swatch)
+	else:
+		_tri(a, b, c, swatch)
+
+
+## Emits a vertical band along a–b (ground positions) from height y0 down to
+## y1, facing `outward` (ground direction). For StyleLabShore.
+func wall(a: Vector2, b: Vector2, y0: float, y1: float, outward: Vector2, swatch: String) -> void:
+	var p0: Vector3 = Vector3(a.x, y0, a.y)
+	var p1: Vector3 = Vector3(b.x, y0, b.y)
+	var p2: Vector3 = Vector3(b.x, y1, b.y)
+	var p3: Vector3 = Vector3(a.x, y1, a.y)
+	# Front faces have (p1 - p0) x (p2 - p0) pointing away from the viewer.
+	if (p1 - p0).cross(p2 - p0).dot(Vector3(outward.x, 0.0, outward.y)) > 0.0:
+		_quad(p1, p0, p3, p2, swatch)
+	else:
+		_quad(p0, p1, p2, p3, swatch)
 
 
 ## Quad a-b-c-d, counter-clockwise seen from the side it faces.

@@ -16,6 +16,8 @@ const PADDY_RECT: Rect2i = Rect2i(-8, 0, 3, 2)
 const RICE_STAGES: Array[int] = [3, 2, 1, 3, 3, 2]
 
 var terrain: StyleLabTerrain
+## Lantern lights; their energy follows the time of day (set_glow).
+var lantern_lights: Array[OmniLight3D] = []
 var _root: Node3D
 var _rng: RandomNumberGenerator
 
@@ -36,8 +38,16 @@ func build(root: Node3D) -> void:
 	_add_tank()
 	_add_water_network()
 	_add_rice()
-	StyleFrameRestaurant.new(root, self).build()
+	StyleFrameRestaurant.new(self).build()
+	StyleFrameYard.new(root, self).build()
 	_add_nature()
+
+
+## Scales the lantern lights with the rig's glow level (0.2 noon .. 2.6 night):
+## a faint pool at golden hour, a clear one at night.
+func set_glow(glow: float) -> void:
+	for light: OmniLight3D in lantern_lights:
+		light.light_energy = 0.32 * glow
 
 
 ## The round tank (tiles x −4..−2, z −3..−1) with a salmon school and caustics.
@@ -110,37 +120,23 @@ func _tile_kind(x: int, z: int) -> String:
 	return StyleLabTerrain.GRASS
 
 
-## Western coast line (sea at −X, screen upper left).
+## Western coast line (sea at −X, screen upper left). A rounded sine, so it
+## steps at most one tile at a time and the terrain's corner cuts turn the
+## steps into soft diagonals (G1 review: "the coastline is blocky").
 func _coast_x(z: int) -> int:
-	if z < -4:
-		return -10
-	if z < 3:
-		return -11
-	if z < 9:
-		return -12
-	return -11
+	return roundi(-11.0 + 1.1 * sin(float(z) * 0.38 + 1.0))
 
 
 ## Northern coast line (sea at −Z, screen upper right).
 func _coast_z(x: int) -> int:
-	if x < -8:
-		return -7
-	if x < -4:
-		return -8
-	if x < 0:
-		return -7
-	if x < 7:
-		return -6
-	return -7
+	return roundi(-7.0 + 1.2 * sin(float(x) * 0.33 - 0.4))
 
 
 func _is_path(x: int, z: int) -> bool:
-	# From the shack door south, then west toward the tank and pump.
+	# From the shack door south, with a branch west past the dock to the paddy.
 	if x == 1 and z >= -1 and z <= 9:
 		return true
-	if z == 2 and x >= -3 and x <= 1:
-		return true
-	if x == -3 and z >= 0 and z <= 2:
+	if z == 5 and x >= -4 and x <= 1:
 		return true
 	return false
 
@@ -205,9 +201,9 @@ func _add_nature() -> void:
 	place("nature_bush_b", 5.7, -1.0, 200.0)
 	place("nature_bush_a", 3.6, 3.2, 120.0, INF, 1.1)
 	place("nature_bush_b", -9.6, 3.4, 90.0)
-	place("nature_bush_a", -1.2, 5.4, 10.0)
-	place("nature_bush_a", 0.4, 8.6, 40.0, INF, 1.5)
-	place("nature_bush_b", 1.2, 9.4, 150.0, INF, 1.2)
+	place("nature_bush_a", -2.1, 6.2, 10.0)
+	place("nature_bush_a", 2.9, 8.4, 40.0, INF, 1.5)
+	place("nature_bush_b", 3.8, 9.3, 150.0, INF, 1.2)
 	place("nature_bush_a", 7.4, 0.8, 210.0, INF, 1.4)
 	place("nature_bush_b", 8.0, 2.0, 15.0, INF, 1.2)
 	place("nature_rock_b", 6.4, 2.2, 30.0, INF, 1.1)
@@ -228,6 +224,8 @@ func _reserved(x: float, z: float) -> bool:
 		Rect2(-8.4, -3.4, 4.0, 1.8),   # pump + pipe
 		Rect2(-6.4, -2.0, 0.9, 2.2),   # pipe branch to the paddy
 		Rect2(-0.4, -5.4, 5.8, 4.6),   # shack
+		Rect2(-2.2, 0.7, 3.4, 2.5),    # export dock
+		Rect2(-1.1, 3.0, 1.2, 7.0),    # belt
 	]
 	for r: Rect2 in areas:
 		if r.has_point(Vector2(x, z)):
