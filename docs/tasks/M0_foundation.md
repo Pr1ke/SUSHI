@@ -784,7 +784,7 @@ Notes for next agent:
 ---
 
 ### M0-10 · Screenshot harness
-Status: todo · Branch: — · Workstream: VIEW · Depends on: M0-06, M0-08
+Status: in-progress · Branch: task/M0-10-screenshot-harness · Workstream: VIEW · Depends on: M0-06, M0-08
 
 Build:
 - `tools/screenshot.ps1 -Scenario -Camera -Time [-Size 1920x1080]`. It launches windowed, warms up 200 ticks, waits for shaders to compile (a fixed number of frames), saves the PNG and quits.
