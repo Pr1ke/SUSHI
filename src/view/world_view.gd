@@ -1,7 +1,11 @@
 class_name WorldView
 extends Node3D
-## The 3D world as the player sees it: terrain, the isometric camera, the tile
-## cursor, and a placeholder light rig and ocean (M0-09 replaces the look).
+## The 3D world as the player sees it: terrain, the sea, the isometric camera,
+## the tile cursor, the time-of-day light rig and the outline pass (ART §4).
+##
+## In the game it renders inside a PixelViewport (main.tscn, ART §4a); call
+## set_pixel_mode(true) there for 1 px outlines and pixel texture detail. The
+## light rig follows the sim clock (`--time=HH:MM` picks the hour).
 ##
 ## Terrain comes from a TerrainSource: the farm map of SimDriver.world through
 ## WorldGridTerrainSource (M0-05), rebuilt when the world is replaced. A world
@@ -16,6 +20,8 @@ extends Node3D
 ## - `--cam-yaw-step=N`: rotation step 0 to 3.
 ## - `--cam-size=S`: ortho size (8 to 60).
 ## - `--cursor=center`: pick at the screen centre instead of the mouse.
+## - `--cursor=none`: no hover frame (the default in `--shot` runs, so a
+##   screenshot never depends on where the mouse is).
 ## - `--ghost`: show the demo placement ghost.
 
 ## Where the camera starts when the map has no start_focus: Grandma's farmyard,
@@ -25,16 +31,26 @@ const START_FOCUS: Vector2 = Vector2(52.0, 122.0)
 const MAP_ID: StringName = &"farm"
 ## Definition the demo ghost (B, --ghost) dry-runs until the M1 build menu.
 const DEMO_DEF: StringName = &"round_tank"
+## Edge length (m) of the sea plane and the open-sea floor around the map.
+const SEA_SIZE: float = 4096.0
 
 @onready var terrain_view: TerrainView = $Terrain
 @onready var camera: IsoCamera = $Camera
 @onready var cursor: TileCursor = $Cursor
-@onready var ocean: MeshInstance3D = $Ocean
+@onready var rig: TimeOfDayRig = $TimeOfDayRig
+@onready var post_fx: ScreenPostFx = $ScreenPostFx
+
+## The sea surface (water_sea), one plane at PlaceholderTiles.WATER_Y.
+var sea: MeshInstance3D = null
 
 var _source: TerrainSource = null
+var _ocean_floor: MeshInstance3D = null
+var _shown_minute: int = -1
+var _shadow_for_size: float = -1.0
 
 
 func _ready() -> void:
+	_build_sea()
 	cursor.camera = camera
 	cursor.validity_check = _can_place
 	_show_world(SimDriver.world)
@@ -59,7 +75,9 @@ func set_terrain_source(source: TerrainSource) -> void:
 	cursor.terrain = source
 	var map_size: Vector2 = Vector2(source.get_size())
 	camera.bounds = Rect2(Vector2.ZERO, map_size)
-	ocean.position = Vector3(map_size.x * 0.5, PlaceholderTiles.WATER_Y - 0.02, map_size.y * 0.5)
+	var centre: Vector3 = Vector3(map_size.x * 0.5, 0.0, map_size.y * 0.5)
+	sea.position = centre + Vector3(0.0, PlaceholderTiles.WATER_Y, 0.0)
+	_ocean_floor.position = centre
 
 
 ## Ghost validity: a dry run of PlaceStructureCommand for DEMO_DEF at the ghost's
@@ -110,8 +128,14 @@ func _apply_debug_args() -> void:
 	if size_text.is_valid_float():
 		ortho = size_text.to_float()
 	camera.snap_to(focus_xz, step, ortho)
-	if UserArgs.get_value("cursor") == "center":
-		cursor.fixed_screen_pos = get_viewport().get_visible_rect().size * 0.5
+	var cursor_mode: String = UserArgs.get_value("cursor", "none" if UserArgs.has_flag("shot") else "")
+	if cursor_mode == "none":
+		# Screenshots must not depend on where the mouse happens to be.
+		cursor.visible = false
+		cursor.process_mode = Node.PROCESS_MODE_DISABLED
+	elif cursor_mode == "center":
+		# Deferred: a PixelViewport parent sizes our viewport after this _ready.
+		_center_cursor.call_deferred()
 	if UserArgs.has_flag("ghost"):
 		cursor.begin_placement(cursor.demo_footprint)
 
@@ -124,3 +148,63 @@ func _boot_camera() -> ScenarioCamera:
 		return null
 	var preset: Object = boot.get(&"camera")
 	return preset as ScenarioCamera
+
+
+## Pixel-art rendering on or off (ART §4a): 1 px outlines, pixel texture
+## detail and dithered toon bands on the shared materials. Call it when this
+## view renders inside a PixelViewport (main.gd does).
+func set_pixel_mode(on: bool) -> void:
+	post_fx.pixel_mode = on
+	PixelDetail.enable(on)
+
+
+func _process(_delta: float) -> void:
+	_follow_clock()
+	_fit_shadows()
+
+
+## Sets the light rig's hour from the sim clock, once per game minute.
+func _follow_clock() -> void:
+	var world: SimWorld = SimDriver.world
+	if world == null:
+		return
+	var minute: int = world.clock.minute_of_day_whole()
+	if minute == _shown_minute:
+		return
+	_shown_minute = minute
+	rig.hour = float(minute) / 60.0
+
+
+## Keeps the whole visible ground inside the sun's shadow range. The camera
+## sits IsoCamera.DISTANCE back along its view axis, and the visible ground
+## reaches about one ortho size nearer and farther than the focus.
+func _fit_shadows() -> void:
+	var cam_size: float = snappedf(camera.size, 1.0)
+	if cam_size == _shadow_for_size or rig.sun == null:
+		return
+	_shadow_for_size = cam_size
+	rig.sun.directional_shadow_max_distance = IsoCamera.DISTANCE + cam_size * 1.2
+	rig.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+
+
+## Builds the sea surface (water_sea, which colours itself by the depth to
+## the seabed blocks below) and the open-sea floor past the map edge.
+func _build_sea() -> void:
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(SEA_SIZE, SEA_SIZE)
+	sea = MeshInstance3D.new()
+	sea.name = "Sea"
+	sea.mesh = plane
+	sea.material_override = ToonMaterials.get_material(ToonMaterials.WATER_SEA)
+	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sea)
+	_ocean_floor = MeshInstance3D.new()
+	_ocean_floor.name = "OceanFloor"
+	_ocean_floor.mesh = ToonTiles.build_ocean_floor(SEA_SIZE)
+	_ocean_floor.material_override = ToonTiles.material()
+	_ocean_floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_ocean_floor)
+
+
+func _center_cursor() -> void:
+	cursor.fixed_screen_pos = get_viewport().get_visible_rect().size * 0.5

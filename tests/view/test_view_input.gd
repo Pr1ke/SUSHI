@@ -80,10 +80,20 @@ func test_q_and_e_rotate_the_camera() -> void:
 func test_wheel_zooms_in_and_out() -> void:
 	var centre: Vector2 = Vector2(VIEWPORT) * 0.5
 	_press(_button(MOUSE_BUTTON_WHEEL_UP, true, centre))
-	assert_lt(_cam.target_size, IsoCamera.DEFAULT_SIZE)
+	assert_almost_eq(_cam.target_size, 17.0, 1e-4, "one notch in: the next zoom level")
 	_press(_button(MOUSE_BUTTON_WHEEL_DOWN, true, centre))
 	_press(_button(MOUSE_BUTTON_WHEEL_DOWN, true, centre))
-	assert_gt(_cam.target_size, IsoCamera.DEFAULT_SIZE)
+	assert_almost_eq(_cam.target_size, 28.0, 1e-4, "two notches out")
+
+
+func test_fractional_wheel_notches_add_up_to_one_level() -> void:
+	var centre: Vector2 = Vector2(VIEWPORT) * 0.5
+	var half: InputEventMouseButton = _button(MOUSE_BUTTON_WHEEL_UP, true, centre)
+	half.factor = 0.5
+	_press(half)
+	assert_almost_eq(_cam.target_size, IsoCamera.DEFAULT_SIZE, 1e-4, "half a notch: no step yet")
+	_press(half)
+	assert_almost_eq(_cam.target_size, 17.0, 1e-4, "two halves: one level")
 
 
 func test_middle_drag_pans_only_while_held() -> void:

@@ -105,6 +105,22 @@ func internal_to_screen(internal_pos: Vector2) -> Vector2:
 	return internal_pos * float(pixel_scale) + position
 
 
+## Converts a window position to SubViewport pixels for picking with the
+## camera's own, *unsnapped* transform (what IsoCamera holds during the
+## frame, before this node snaps it): the shown image is the unsnapped view
+## drawn at the base position, so the sub-pixel image offset is left out.
+## Use screen_to_internal() with the snapped camera instead.
+func screen_to_pick(screen_pos: Vector2) -> Vector2:
+	return (screen_pos - _base_position()) / float(pixel_scale)
+
+
+## The mouse position for picking (screen_to_pick() of the window's mouse).
+## TileCursor uses it every frame, so a still mouse stays exact while the
+## camera pans.
+func pointer_position() -> Vector2:
+	return screen_to_pick(get_viewport().get_mouse_position())
+
+
 func _process(_delta: float) -> void:
 	_offset = Vector2.ZERO
 	var cam: Camera3D = sub_viewport.get_camera_3d()

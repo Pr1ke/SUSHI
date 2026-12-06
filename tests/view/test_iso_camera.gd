@@ -120,3 +120,36 @@ func test_pan_moves_against_the_drag_and_respects_bounds() -> void:
 	cam.pan_by_screen_delta(Vector2(-100000, 0))
 	assert_between(cam.target_focus.x, 0.0, 50.0)
 	assert_between(cam.target_focus.z, 0.0, 70.0)
+
+
+func test_zoom_steps_walk_the_discrete_levels() -> void:
+	var cam: IsoCamera = _make_camera()
+	var centre: Vector2 = Vector2(VIEWPORT) * 0.5
+	cam.zoom_step_at(centre, 1)
+	assert_almost_eq(cam.target_size, 28.0, 1e-4, "one level out from 22")
+	cam.zoom_step_at(centre, -2)
+	assert_almost_eq(cam.target_size, 17.0, 1e-4, "two levels in")
+	cam.zoom_step_at(centre, -10)
+	assert_almost_eq(cam.target_size, IsoCamera.MIN_SIZE, 1e-4, "stops at the closest level")
+	cam.zoom_step_at(centre, 20)
+	assert_almost_eq(cam.target_size, IsoCamera.MAX_SIZE, 1e-4, "stops at the farthest level")
+
+
+func test_a_preset_size_between_levels_steps_to_its_neighbours() -> void:
+	var cam: IsoCamera = _make_camera()
+	cam.snap_to(FOCUS_XZ, 0, 40.0)
+	assert_almost_eq(cam.target_size, 40.0, 1e-4, "snap_to keeps any size")
+	cam.zoom_step_at(Vector2(VIEWPORT) * 0.5, -1)
+	assert_almost_eq(cam.target_size, 36.0, 1e-4)
+	cam.snap_to(FOCUS_XZ, 0, 40.0)
+	cam.zoom_step_at(Vector2(VIEWPORT) * 0.5, 1)
+	assert_almost_eq(cam.target_size, 46.0, 1e-4)
+
+
+func test_zoom_steps_are_sorted_and_span_the_art_range() -> void:
+	var steps: PackedFloat32Array = IsoCamera.ZOOM_STEPS
+	assert_almost_eq(steps[0], IsoCamera.MIN_SIZE, 1e-4)
+	assert_almost_eq(steps[steps.size() - 1], IsoCamera.MAX_SIZE, 1e-4)
+	assert_true(steps.has(IsoCamera.DEFAULT_SIZE), "the default size is a level")
+	for i: int in range(1, steps.size()):
+		assert_gt(steps[i], steps[i - 1])
