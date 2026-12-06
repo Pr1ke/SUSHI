@@ -230,7 +230,7 @@ Terrain tiles, paddy bunds, pipes and belts are built in code from small modular
 - **Outlines:** exactly **1 pixel** at the internal resolution, in the plum outline color. Interior creases stay optional.
 - **Removed:** tilt-shift depth of field (it fights the pixel look). Glow, if kept, also renders at the low resolution.
 - **UI:** stays at full resolution, so text stays readable. The pixel-style UI theme is decided in M1-13 (OFL pixel fonts are fine).
-- **Zoom:** the internal resolution stays fixed, so screen pixels stay the same size at every zoom. Zoom steps should keep the pixel density pleasing; prefer discrete steps.
+- **Zoom:** the internal resolution stays fixed, so screen pixels stay the same size at every zoom. Zoom steps should keep the pixel density pleasing; prefer discrete steps. As built (M0-10): `IsoCamera.ZOOM_STEPS` = 8, 10, 13, 17, 22, 28, 36, 46, 60 (orthographic size in metres), one step per wheel notch.
 
 ## 13. Style frame (gate G1)
 Produced by M0-09 at 1920 × 1080 using the `style_frame` scenario. **Revised at G1 (2026-12-06):** M0-09b produces two pixel-rendered frames, a farm exterior (below, with the shack facade instead of a cutaway, plus a carrier drone over the export dock) and a kitchen interior (import hatch, a short belt, rice cooker, nigiri station, the pass, a server bean carrying a plate to 2 customers). The original single frame showed, at golden hour:
