@@ -260,7 +260,7 @@ Notes for next agent:
 ---
 
 ### M0-07 · Background runtime spike (FocusManager)
-Status: todo · Branch: — · Workstream: VIEW · Depends on: M0-02
+Status: review · Branch: task/M0-07-background-spike · Workstream: VIEW · Depends on: M0-02
 Read: TECH §6 · GDD §4
 
 Build:
@@ -272,11 +272,60 @@ Build:
 - Write the findings into TECH §6 as a dated "Measured" subsection.
 
 Acceptance:
-- [ ] Game-time drift ≤ 1% after 10 minutes minimized and after 10 minutes unfocused.
-- [ ] Measured CPU use is within the TECH §6 budgets, or the gap is documented with a plan.
-- [ ] Focus returning restores full fps within 1 s.
+- [ ] Game-time drift ≤ 1% after 10 minutes minimized and after 10 minutes unfocused. Minimized: +0.0012% (met). UNFOCUSED policy: −0.0083%, but measured as `forced-unfocused`, because the screen was locked (see Evidence). Left unticked until a real 10-minute `-Mode unfocused` run is done.
+- [x] Measured CPU use is within the TECH §6 budgets, or the gap is documented with a plan. CPU is far inside both budgets. The UNFOCUSED GPU is borderline (10.2% against ≤ 10%), and occlusion and a locked screen keep ACTIVE cost. Both gaps have a plan in TECH §6.1.
+- [x] Focus returning restores full fps within 1 s. 0.26 s after a restore from minimized; 0.25 s from the UNFOCUSED cap.
 
-Notes for next agent: —
+Evidence (2026-12-06, TECH §6.1 has the method):
+- `tools/test.ps1`: all pass (+20 tests in `tests/integration/test_focus_policy.gd` and `test_focus_manager.gd`). Every new file is clean under a temporary all-warnings-as-errors `override.cfg` (with `return_value_discarded` left off, as the project sets it).
+- 10-minute runs, `tools/bg_probe.ps1 -Mode <m> -Seconds 600`, Ryzen 5 3600 (12 threads), RTX 3080, 180 Hz:
+
+  | Mode | Drift | fps (process / drawn) | CPU % of all 12 threads | GPU 3D avg / max |
+  |---|---|---|---|---|
+  | active (baseline) | −0.0000% | 180 / 180 | 1.32% | 18.2% / 45% |
+  | forced-unfocused | −0.0083% | 20 / 20 | 0.49% | 10.2% / 90% |
+  | minimized | +0.0012% | 10 / 0 | 0.05% | 0.0% / 0% |
+
+- **`_process` keeps running while minimized**, so there is no threaded fallback (decision below).
+- **Locked session.** The Windows session was locked (`LockApp` in the foreground) for every long run, so no process could take focus. My focus-holder window was refused, and `-Mode unfocused` failed with "state UNFOCUSED never came" (exit 2).
+  - The real focus-out notification path was observed in the minimized runs: `ACTIVE -> UNFOCUSED (focus_out)` and `autosave requested (focus_lost)`. Restoring brought `focus_in` / ACTIVE back.
+  - **Still to do, with the screen unlocked:** `tools/bg_probe.ps1 -Mode unfocused -Seconds 600`, plus a short `-Mode covered` run.
+
+Notes for next agent:
+- **What exists.**
+  - `src/app/focus_policy.gd` (`FocusPolicy`, pure): `State` enum `{ACTIVE, UNFOCUSED, MINIMIZED, WATCH}`, `decide(focused, minimized, watch)`, and per state `fps_cap()`, `renders()`, `is_background()`, `max_ticks_per_frame()`, `max_backlog_ticks()`, `state_name()`.
+  - `src/app/autosave_throttle.gd` (`AutosaveThrottle`, pure, 60 s).
+  - `src/app/focus_manager.gd`: the `FocusManager` autoload, registered after `ShotCapture`.
+  - `src/debug/bg_probe.gd` (`BgProbe`) and `tools/bg_probe.ps1`.
+- **FocusManager API.**
+  - `state`; `state_changed(new_state: FocusPolicy.State, old_state: FocusPolicy.State)`.
+  - `autosave_requested(reason: String)`, where the reason is `"focus_lost"` or `"minimized"` (`REASON_*` constants). It fires at most once per 60 s, immediately on the first loss. **Not wired yet:** connect it to `SaveManager.autosave(reason)` (M0-04).
+  - `is_rendering()` is false while minimized. Views can skip cosmetic work then, but must still consume sim events.
+  - `is_background()`, `is_focused()`, `is_minimized()`, `seconds_in_state()`.
+  - `request_attention()` flashes the taskbar when not ACTIVE.
+  - `set_watch_mode(bool)` is the WATCH stub: a 30 fps cap and nothing else.
+  - `policy.*` holds the settings, then call `reapply()`.
+  - Test and debug hooks: `set_focused(bool)`, `set_minimized(bool)`, `force_state(s)`, `clear_forced_state()`.
+- **How it decides.**
+  - Focus comes from `NOTIFICATION_APPLICATION_FOCUS_IN/OUT`, plus a per-frame `DisplayServer.window_is_focused()` backup poll. Minimizing comes from a per-frame `window_get_mode()` poll; there is no notification for it.
+  - Minimized wins over watch, and watch wins over focus.
+  - Each state change prints one `[focus] A -> B (reason)` line.
+- **What each state applies.** `Engine.max_fps` (ACTIVE keeps the project's value, 0; UNFOCUSED 20; MINIMIZED 10; WATCH 30), `RenderingServer.render_loop_enabled` (off only when MINIMIZED), and the SimDriver tick budget:
+  - ACTIVE keeps 8 ticks/frame and a backlog of 8 (TECH §3.6).
+  - Every other state catches up a 2 s stall at 4× (backlog 80 ticks), and raises ticks/frame when a low fps cap needs it.
+  - It writes `SimDriver.stepper` fields only; `sim_driver.gd` is unchanged.
+- **Headless runs** (tests, balance) never touch the engine (`engine_control == false`) and stay ACTIVE.
+- **Probe usage.** `tools/bg_probe.ps1 -Mode active|unfocused|covered|minimized|forced-unfocused -Seconds 600 [-GameArgs '--sim-speed=4']` writes `out/bg_probe/<stamp>_<mode>.{log,csv,md}`. The raw game form is `-- --bg-probe=<s> --bg-mode=<m>`. M4-04 can reuse it for the real-content re-measure.
+- **Decisions.**
+  - **No threaded SimDriver.** Minimized keeps `_process` at the 10 fps cap with exact time.
+  - The MINIMIZED loop is capped at 10 fps, because otherwise the engine spins at about 145 Hz (its 6.9 ms low-processor sleep).
+  - Autosave fires on the leading edge (save the moment the player looks away), not trailing.
+  - WATCH has no key binding yet; `watch_mode` is left for M4.
+- **Gotchas.**
+  - The harness launches the GUI exe (not `_console.exe`, which is a wrapper with a child process), so the PID is the game. It reads `--log-file` live; Godot flushes it per line.
+  - Windows' foreground lock refuses `SetForegroundWindow` from a background script. A newly started process may activate its first window, so the focus holder is a separate PowerShell process. When the session is locked nothing can take focus.
+  - Godot doesn't know about occlusion, or a locked screen: it rendered 180 fps behind the lock screen. A window started while the session was locked can report itself focused. A suggested M4-04 idle rule is in TECH §6.1 (not built: it changes the TECH §6 state table).
+  - TECH §6 says "M0-08 is a spike" and "Measured in M0-08". It means M0-07.
 
 ---
 
