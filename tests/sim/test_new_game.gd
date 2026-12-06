@@ -94,9 +94,9 @@ func test_the_zones_follow_gdd_7() -> void:
 		for tx: int in range(owned.position.x, owned.end.x):
 			var t: int = farm.terrain_at(tx, ty)
 			counts[t] = counts.get(t, 0) + 1
-	assert_gt(counts.get(WorldGrid.Terrain.SHALLOW, 0), 0, "the coast is in the starting land")
-	assert_gt(counts.get(WorldGrid.Terrain.SAND, 0), 0)
-	assert_gt(counts.get(WorldGrid.Terrain.LAND, 0), 2000, "mostly buildable land")
+	assert_gt(DataRead.as_int(counts.get(WorldGrid.Terrain.SHALLOW, 0)), 0, "the coast is in the starting land")
+	assert_gt(DataRead.as_int(counts.get(WorldGrid.Terrain.SAND, 0)), 0)
+	assert_gt(DataRead.as_int(counts.get(WorldGrid.Terrain.LAND, 0)), 2000, "mostly buildable land")
 	assert_eq(farm.terrain_at(0, 128), WorldGrid.Terrain.SEA, "sea to the west")
 	assert_gt(_count_in(def.zones[&"hills"], WorldGrid.Terrain.ROCK), 200, "rocky hills")
 	assert_eq(_count_in(def.zones[&"lowlands"], WorldGrid.Terrain.ROCK), 0, "clear lowlands for fields")
