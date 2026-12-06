@@ -30,7 +30,7 @@ These scripts are created during M0 (`docs/tasks/M0_foundation.md`). The last co
 
 | What | Command | Added in |
 |---|---|---|
-| Run the game | `tools/run.ps1 [-Scenario <name>] [-QuitAfter <frames>]` | M0-01 |
+| Run the game | `tools/run.ps1 [-Scenario <name>] [-QuitAfter <frames>]` (extra args pass through, e.g. `--camera=<preset> --time=HH:MM`) | M0-01 |
 | Quick screenshot of the running game | `tools/run.ps1 -Shot out/screens/x.png [-ShotDelayFrames N]` (needs a real window, not headless) | M0-06 |
 | Unit and integration tests (headless) | `tools/test.ps1 [-Filter <script>] [-Test <test>]` | M0-01 |
 | Screenshot of a scenario | `tools/screenshot.ps1 -Scenario <name> [-Camera <preset>] [-Time 17:30]` → `out/screens/*.png` | M0-10 |

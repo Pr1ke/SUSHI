@@ -304,7 +304,7 @@ No ticks were dropped in any run. The largest frame gap was 109 ms (UNFOCUSED) a
 | Visual | `tools/screenshot.ps1` | Renders a scenario to PNG. The agent opens and checks the image |
 | Performance | `tools/bench.ps1` | ms per tick (average and p99), fps, entity counts, written to `out/bench/` |
 
-- **Scenarios** live in `scenarios/<name>.json`: `{ "seed", "commands": [...], "advance_minutes": N, "camera_presets": {...} }`.
+- **Scenarios** live in `scenarios/<name>.json`: `{ "description", "seed", "time": "HH:MM" (start time), "commands": [{ "type", "args" }], "advance_minutes": N, "camera_presets": { name: { "map", "focus": [x, z], "yaw_step", "size" } }, "default_camera" }`. Keys starting with `_` are comments. Commands use the `SimCommand.to_dict()` form, so `args` carries the map id. A run is `NewGame.create_world(seed)`, then the clock set to `time`, then every command on tick 0, then `advance_minutes` of ticks (`ScenarioRun`, M0-08).
   - They're built from an empty world by commands, so they stay valid when the save format changes.
   - A `ScenarioRecorder` debug tool exports the current session as a scenario.
 - **Required scenarios:** `empty`, `style_frame`, `slice`, `mid_game`, `late_game`, `stress_belts`, `stress_customers`.
@@ -329,14 +329,14 @@ project.godot  CLAUDE.md  .gitignore  .gitattributes
 addons/gut/
 data/                       # JSON content (§9)
 src/
-  core/                     # SimWorld, SimSystem, SimCommand, EventQueue, GameClock, RNG, EntityStore, save/, content/
+  core/                     # SimWorld, SimSystem, SimCommand, EventQueue, GameClock, RNG, EntityStore, save/, content/, scenario/
   sim/
     world/  water/  livestock/  crops/  production/  logistics/  staff/
     restaurant/  economy/  rules/  alerts/  stats/  fastforward/
   view/                     # domain views, camera, map switching, overlays, director camera
   ui/                       # HUD, panels, theme, watch mode
   app/                      # autoloads: SimDriver, FocusManager, SaveManager, AudioDirector, Settings
-  debug/                    # console, overlay, scenario recorder, screenshot runner
+  debug/                    # console, overlay, scenario recorder, screenshot runner, metrics/ (MetricSource registry), balance/ (BalanceRun)
 assets/
   models/  textures/  shaders/  audio/{music,sfx,ambience}/  fonts/  icons/{ui,generated}/  LICENSES.md
 asset_src/
