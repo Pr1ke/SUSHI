@@ -52,9 +52,9 @@ func _add_lantern(hook: Vector3) -> void:
 	var light: OmniLight3D = OmniLight3D.new()
 	light.name = "LanternLight"
 	light.light_color = Palette.color("lantern_glow")
-	light.omni_range = 2.6
+	light.omni_range = 2.4
 	light.omni_attenuation = 1.4
 	light.shadow_enabled = false
-	light.position = Vector3(0.0, -0.45, -0.3)
+	light.position = Vector3(0.0, -0.7, 0.45)
 	lantern.add_child(light)
 	_layout.lantern_lights.append(light)

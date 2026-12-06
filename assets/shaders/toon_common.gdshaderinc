@@ -186,6 +186,8 @@ void light() {
 			float bd = toon_bayer4(floor(v_pix)) - 0.5;
 			stepped = step(0.07 + bd * 0.08, att) * 0.45 + step(0.32 + bd * 0.14, att) * 0.55;
 		}
-		DIFFUSE_LIGHT += lc * toon_band(ndl * 0.5 + 0.5, floor(v_pix)) * stepped;
+		// Plain N.L (not half-lambert): surfaces facing away from a lamp, like
+		// a roof above a hanging lantern, stay unlit.
+		DIFFUSE_LIGHT += lc * toon_band(ndl, floor(v_pix)) * stepped;
 	}
 }

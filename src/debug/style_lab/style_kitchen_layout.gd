@@ -69,7 +69,7 @@ func _pass_and_cook() -> void:
 		place("dish_salmon_nigiri", PASS.x - 0.05, PASS.z + z + 0.6, z * 70.0, FLOOR_Y + PASS_TOP)
 	var cook: Node3D = BeanLook.build({"role": "chef", "hair": "short", "skin": "skin_light",
 			"outfit": "noren_indigo", "hair_color": "ui_ink", "accent": "paper"})
-	_put(cook, Vector3(2.15, FLOOR_Y, -1.55), 20.0, BeanAnimator.State.WORK, 11)
+	_put(cook, Vector3(1.3, FLOOR_Y, -1.6), -25.0, BeanAnimator.State.WORK, 11)
 
 
 func _dining() -> void:

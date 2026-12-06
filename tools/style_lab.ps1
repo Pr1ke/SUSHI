@@ -37,6 +37,8 @@ param(
     [string]$Camera = 'overview',
     # Output file name without extension, under out/screens/. Default: style_<Scene>_<Camera>.
     [string]$Name = '',
+    # Folder for the PNG (absolute, or relative to the repo). Default: out/screens.
+    [string]$ShotDir = 'out/screens',
     # Game hour, 0-24. 17.5 is golden hour.
     [double]$Hour = 17.5,
     # Orthographic size override (0 = use the preset).
@@ -58,7 +60,7 @@ Update-GodotImport
 $scenePath = 'res://src/debug/style_lab/style_frame.tscn'
 if ($Scene -eq 'kitchen') { $scenePath = 'res://src/debug/style_lab/style_kitchen.tscn' }
 if ($Name -eq '') { $Name = "style_${Scene}_$Camera" }
-$shot = "out/screens/$Name.png"
+$shot = ($ShotDir.TrimEnd('/', '\') + "/$Name.png").Replace('\', '/')
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
 $userArgs = @("--camera=$Camera", ('--hour=' + $Hour.ToString($inv)), "--pixel-scale=$PixelScale")
 if ($Zoom -gt 0) { $userArgs += ('--zoom=' + $Zoom.ToString($inv)) }
@@ -69,7 +71,8 @@ $runArgs = @($scenePath, '--') + $userArgs
 Write-Host "[style_lab] $($runArgs -join ' ')"
 $code = Invoke-Godot -Arguments $runArgs -TimeoutSec 180
 if (-not $Interactive) {
-    $full = Join-Path $RepoRoot $shot
+    $full = $shot
+    if (-not [System.IO.Path]::IsPathRooted($shot)) { $full = Join-Path $RepoRoot $shot }
     if ($code -eq 0 -and (Test-Path -LiteralPath $full)) {
         Write-Host "[style_lab] wrote $full"
     } else {

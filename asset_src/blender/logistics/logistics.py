@@ -8,7 +8,7 @@
                          mouth, a teal canopy and a status lamp. Belts feed its
                          front (-Z) edge; crates slide into the chute at the back.
   drone_carrier          small four-rotor carrier drone with a face screen and
-                         a crate clamp underneath; the `rotors` part spins
+                         a crate clamp underneath; parts rotor_0..3 spin in place
   kitchen_import_hatch   the fixed hatch in a restaurant's back wall: steel
                          frame, roller shutter, outlet lip with rollers on the
                          front (-Z) side, a status lamp and the return chute slot
@@ -130,10 +130,10 @@ def drone(m):
     for sx in (-1, 1):
         body.box((0.04, 0.12, 0.04), at=(sx * 0.17, -0.1, 0), paint="steel_dark", bevel=0.0)
         body.box((0.08, 0.03, 0.04), at=(sx * 0.15, -0.12, 0), paint="steel_dark", bevel=0.0)
-    rotors = m.part("rotors", parent="body")
     for i in range(4):
         a = math.pi * 0.25 + i * math.pi * 0.5
         x, z = math.cos(a) * 0.34, math.sin(a) * 0.34
+        rotors = m.part("rotor_%d" % i, origin=(x, 0.21, z), parent="body")
         rotors.box((0.2, 0.012, 0.035), at=(x, 0.21, z), rot=(0, 30 + i * 40, 0), paint="paper:2", bevel=0.0)
 
 

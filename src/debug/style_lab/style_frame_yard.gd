@@ -54,13 +54,14 @@ func _add_drone(pos: Vector3, yaw: float) -> void:
 	crate.scale = Vector3.ONE / DRONE_SCALE
 	crate.position = Vector3(0.0, -0.12 - 0.36 / DRONE_SCALE, 0.0)
 	drone.add_child(crate)
-	var rotors: Node3D = ModelLibrary.find_part(drone, "rotors")
-	if rotors != null:
-		var spin: StyleLabSpin = StyleLabSpin.new()
-		spin.target = rotors
-		spin.axis = Vector3.UP
-		spin.speed = 3.0
-		drone.add_child(spin)
+	for i: int in 4:
+		var rotor: Node3D = ModelLibrary.find_part(drone, "rotor_%d" % i)
+		if rotor != null:
+			var spin: StyleLabSpin = StyleLabSpin.new()
+			spin.target = rotor
+			spin.axis = Vector3.UP
+			spin.speed = 9.0 if i % 2 == 0 else -9.0
+			drone.add_child(spin)
 
 
 func _add_props() -> void:
