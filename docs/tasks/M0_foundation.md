@@ -556,7 +556,7 @@ Notes for next agent: —
 ---
 
 ### M0-09 · Art pipeline proof and style frame — **GATE G1**
-Status: review · Branch: task/M0-09-art-pipeline · Workstream: ART + VIEW · Depends on: M0-06 (M0-10 for the screenshot)
+Status: done (G1 approved 2026-12-06, superseded by M0-09b) · Branch: task/M0-09-art-pipeline · Workstream: ART + VIEW · Depends on: M0-06 (M0-10 for the screenshot)
 Read: ART (all of it)
 
 Build:
@@ -662,7 +662,7 @@ Notes for next agent:
     - There is no steam from the rice cooker and no fireflies (night).
 
 ### M0-09b · Pixel-art style pass — part of **GATE G1**
-Status: review · Branch: task/M0-09b-pixel-look · Workstream: ART + VIEW · Depends on: M0-09
+Status: done (G1 approved by the user 2026-12-06 at px3) · Branch: task/M0-09b-pixel-look · Workstream: ART + VIEW · Depends on: M0-09
 Read: ART §1–7, §4a, §13 (revised at G1), GDD §7, §9.3, §9.4
 
 Build (orchestrator brief, 2026-12-06, after the G1 note "closer to a pixel look"):
@@ -761,6 +761,7 @@ Build:
 - `tools/screenshot.ps1 -Scenario -Camera -Time [-Size 1920x1080]`. It launches windowed, warms up 200 ticks, waits for shaders to compile (a fixed number of frames), saves the PNG and quits.
 - Camera presets per scenario (position, yaw step, zoom).
 - A `-Sequence` option that saves 5 frames 0.5 s apart, for checking animation.
+- Orchestrator note (G1): wire the approved pixel pipeline into the game. In `main.tscn`, put `WorldView` (camera, light rig, `ScreenPostFx`) under `PixelViewport/SubViewport` at `pixel_scale = 3`, keep the UI CanvasLayer outside it at full resolution, call `PixelDetail.enable(true)` and set `ScreenPostFx.pixel_mode = true`. Make camera zoom use discrete steps. Screenshots from the harness must come out pixel-rendered. See the M0-09b card notes.
 
 Acceptance:
 - [ ] Running it twice in a row produces PNGs at the same size, with the same framing.

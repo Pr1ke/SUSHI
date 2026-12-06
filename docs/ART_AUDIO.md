@@ -23,7 +23,7 @@
   | Doors | 1.0 × 2.0 m |
   | Walls | 2.5 m (0.5 m stub when cut away) |
   | Round tank | 2 × 2 m, 1.2 m tall |
-- **Default composition:** the horizon is never visible. The sea fills the background on the coast side. A tilt-shift depth of field (blurring the near and far bands) sells the "diorama" feel; there's an option to turn it off.
+- **Default composition:** the horizon is never visible. The sea fills the background on the coast side. (Tilt-shift depth of field was dropped at G1, see §4a.)
 
 ## 3. Palette (initial; tune at the style-frame gate)
 All model colors come from a **256 × 256 palette atlas** (`assets/textures/palette.png`): 16 × 16 swatches, each with a light-to-dark ramp. Models UV-map faces to swatches, so there's **one shared material** and batching works.
@@ -68,7 +68,7 @@ All model colors come from a **256 × 256 palette atlas** (`assets/textures/pale
   | Glow | Subtle, on emissive surfaces only |
   | SSAO | Low intensity |
   | Color grading | A LUT with lifted shadows, slightly warm |
-  | Tilt-shift depth of field | Optional |
+  | Tilt-shift depth of field | Removed at G1 (§4a) |
   | Vignette | Light |
 
 ## 5. Modeling rules
@@ -220,7 +220,7 @@ Terrain tiles, paddy bunds, pipes and belts are built in code from small modular
   - In watch mode, only the music, the ambience and occasional highlights play.
 
 ## 4a. Pixel rendering (added at G1)
-- **Low internal resolution.** The 3D scene renders into a SubViewport at a fixed fraction of the window (the pixel scale; candidates are 1/2, 1/3 and 1/4 of 1080p, picked by the user at G1). It is scaled up with **nearest-neighbour** filtering. No smoothing, no MSAA, and no FXAA on the pixel layer.
+- **Low internal resolution.** The 3D scene renders into a SubViewport at a fixed fraction of the window (the pixel scale: **px3, one third of the window, so 640 × 360 at 1080p; chosen by the user at G1 on 2026-12-06**; px2 and px4 stay available as settings). It is scaled up with **nearest-neighbour** filtering. No smoothing, no MSAA, and no FXAA on the pixel layer.
 - **Stable pixels.** The camera position snaps to the texel grid in view space, so static objects never shimmer while panning. Smooth scrolling comes from offsetting the upscaled image by the sub-pixel remainder (the standard "pixel-perfect 3D" technique). Movement of objects may stay unsnapped.
 - **Pixel-level texture detail:**
   - Surfaces get pixel-art detail in world space, at the same density as the screen pixels: two- or three-tone noise or pattern variation per palette swatch (grass blades, sand speckle, wood planks, roof tiles, water sparkle).
@@ -241,3 +241,5 @@ Produced by M0-09 at 1920 × 1080 using the `style_frame` scenario. **Revised at
 - a few bushes and rocks
 
 The user approves it, or gives notes, **before any M1 art production starts**.
+
+**Approved 2026-12-06 at px3.** The reference frames are in `docs/art/g1/` (farm day and night, kitchen day and night). Match new art against them.
