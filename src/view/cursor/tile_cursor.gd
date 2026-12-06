@@ -47,6 +47,9 @@ var has_hover: bool = false
 var ghost_active: bool = false
 ## Footprint of the ghost before rotation.
 var ghost_footprint: Vector2i = DEMO_FOOTPRINT
+## Footprint `build_menu` (B) toggles until the M1 build menu exists. WorldView
+## sets it to its demo definition's size.
+var demo_footprint: Vector2i = DEMO_FOOTPRINT
 ## Quarter turns applied to the ghost, 0 to 3.
 var ghost_rotation: int = 0
 ## Result of the last validity check.
@@ -103,7 +106,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if ghost_active:
 			end_placement()
 		else:
-			begin_placement(DEMO_FOOTPRINT)
+			begin_placement(demo_footprint)
 	elif ghost_active and event.is_action_pressed("place_rotate"):
 		ghost_rotation = posmod(ghost_rotation + 1, 4)
 		_refresh()

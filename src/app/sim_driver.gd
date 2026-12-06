@@ -60,7 +60,7 @@ func _ready() -> void:
 	process_priority = -1000
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if world == null:
-		set_world(SimWorld.create_default(DEFAULT_SEED))
+		set_world(NewGame.create_world(DEFAULT_SEED))
 	_apply_debug_args(OS.get_cmdline_user_args())
 
 

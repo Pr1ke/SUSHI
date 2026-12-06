@@ -3,9 +3,11 @@ extends Node3D
 ## The 3D world as the player sees it: terrain, the isometric camera, the tile
 ## cursor, and a placeholder light rig and ocean (M0-09 replaces the look).
 ##
-## Terrain comes from a TerrainSource. Until M0-05 lands it's the generated
-## StubTerrainSource; afterwards call set_terrain_source() with an adapter over
-## WorldGrid.
+## Terrain comes from a TerrainSource: the farm map of SimDriver.world through
+## WorldGridTerrainSource (M0-05), rebuilt when the world is replaced. A world
+## without that map (bare test worlds) falls back to the StubTerrainSource.
+## The placement ghost is green when PlaceStructureCommand.validate passes for
+## DEMO_DEF (a dry run; nothing is placed), until the M1 build menu exists.
 ##
 ## Interim debug arguments (after `--`), until M0-08/M0-10 add scenario camera
 ## presets:
@@ -15,8 +17,13 @@ extends Node3D
 ## - `--cursor=center`: pick at the screen centre instead of the mouse.
 ## - `--ghost`: show the demo placement ghost.
 
-## Where the camera starts: Grandma's farmyard, with the coast and sea behind.
+## Where the camera starts when the map has no start_focus: Grandma's farmyard,
+## with the coast and sea behind.
 const START_FOCUS: Vector2 = Vector2(52.0, 122.0)
+## The map shown (map switching comes with M1-09).
+const MAP_ID: StringName = &"farm"
+## Definition the demo ghost (B, --ghost) dry-runs until the M1 build menu.
+const DEMO_DEF: StringName = &"round_tank"
 
 @onready var terrain_view: TerrainView = $Terrain
 @onready var camera: IsoCamera = $Camera
@@ -28,9 +35,20 @@ var _source: TerrainSource = null
 
 func _ready() -> void:
 	cursor.camera = camera
-	cursor.validity_check = _stub_can_place
-	set_terrain_source(StubTerrainSource.new())
+	cursor.validity_check = _can_place
+	_show_world(SimDriver.world)
+	SimDriver.world_changed.connect(_show_world)
 	_apply_debug_args()
+
+
+## Shows the farm map of [param world], or the stub island when it has none.
+func _show_world(world: SimWorld) -> void:
+	if world != null and world.map(MAP_ID) != null:
+		set_terrain_source(WorldGridTerrainSource.new(world, MAP_ID))
+	else:
+		set_terrain_source(StubTerrainSource.new())
+	var demo: PlaceableDef = world.content.placeable(DEMO_DEF) if world != null else null
+	cursor.demo_footprint = demo.size if demo != null else TileCursor.DEMO_FOOTPRINT
 
 
 ## Shows a different terrain source (M0-05: an adapter over WorldGrid).
@@ -43,8 +61,19 @@ func set_terrain_source(source: TerrainSource) -> void:
 	ocean.position = Vector3(map_size.x * 0.5, PlaceholderTiles.WATER_Y - 0.02, map_size.y * 0.5)
 
 
-## Stub placement rule until M0-05's PlaceStructure validation: every tile of
-## the footprint must be on the map and be dry, open ground (sand or land).
+## Ghost validity: a dry run of PlaceStructureCommand for DEMO_DEF at the ghost's
+## origin and rotation (terrain, layers, ownership and cost). Worlds without the
+## map use the stub rule.
+func _can_place(origin: Vector2i, size: Vector2i) -> bool:
+	var world: SimWorld = SimDriver.world
+	if world == null or world.map(MAP_ID) == null:
+		return _stub_can_place(origin, size)
+	var dry_run: PlaceStructureCommand = PlaceStructureCommand.new(MAP_ID, DEMO_DEF, origin, cursor.ghost_rotation)
+	return dry_run.validate(world).is_empty()
+
+
+## Stub placement rule for worlds without a farm map: every tile of the
+## footprint must be on the map and be dry, open ground (sand or land).
 func _stub_can_place(origin: Vector2i, size: Vector2i) -> bool:
 	for y: int in range(origin.y, origin.y + size.y):
 		for x: int in range(origin.x, origin.x + size.x):
@@ -58,7 +87,11 @@ func _stub_can_place(origin: Vector2i, size: Vector2i) -> bool:
 
 ## Places the camera at the start view, or where the debug arguments say.
 func _apply_debug_args() -> void:
-	var focus_xz: Vector2 = UserArgs.parse_vector2(UserArgs.get_value("cam-focus"), START_FOCUS)
+	var start: Vector2 = START_FOCUS
+	var map_def: MapDef = SimDriver.world.content.map_def(MAP_ID) if SimDriver.world != null else null
+	if map_def != null:
+		start = Vector2(map_def.start_focus) + Vector2(0.5, 0.5)
+	var focus_xz: Vector2 = UserArgs.parse_vector2(UserArgs.get_value("cam-focus"), start)
 	var step: int = UserArgs.get_int("cam-yaw-step", 0)
 	var ortho: float = IsoCamera.DEFAULT_SIZE
 	var size_text: String = UserArgs.get_value("cam-size")
@@ -68,4 +101,4 @@ func _apply_debug_args() -> void:
 	if UserArgs.get_value("cursor") == "center":
 		cursor.fixed_screen_pos = get_viewport().get_visible_rect().size * 0.5
 	if UserArgs.has_flag("ghost"):
-		cursor.begin_placement(TileCursor.DEMO_FOOTPRINT)
+		cursor.begin_placement(cursor.demo_footprint)

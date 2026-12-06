@@ -186,7 +186,7 @@ func to_dict() -> Dictionary:
 	var system_states: Dictionary = {}
 	for s: SimSystem in systems:
 		system_states[String(s.system_id())] = s.save_state()
-	return {
+	var out: Dictionary = {
 		"seed": str(world_seed),
 		"tick": tick,
 		"clock": clock.to_dict(),
@@ -195,6 +195,14 @@ func to_dict() -> Dictionary:
 		"commands": commands.to_dict(),
 		"systems": system_states,
 	}
+	# Only worlds with maps write the key, so map-less worlds (and saves made
+	# before maps existed) keep their hash.
+	if not maps.is_empty():
+		var map_list: Array = []
+		for id: StringName in map_ids():
+			map_list.append(maps[id].to_dict())
+		out["maps"] = map_list
+	return out
 
 
 ## Loads [method to_dict] output into this world, which must already have its
@@ -209,6 +217,9 @@ func load_dict(data: Dictionary) -> void:
 	rng_streams = RngStreams.from_dict(world_seed, DataRead.as_dict(data.get("rng")))
 	commands = CommandQueue.from_dict(DataRead.as_dict(data.get("commands")))
 	events = EventQueue.new()
+	maps = {}
+	for entry: Variant in DataRead.as_array(data.get("maps")):
+		add_map(WorldGrid.from_dict(DataRead.as_dict(entry)))
 	var system_states: Dictionary = DataRead.as_dict(data.get("systems"))
 	for key: Variant in system_states:
 		var id: StringName = StringName(str(key))

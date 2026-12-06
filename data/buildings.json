@@ -53,6 +53,6 @@
   {
     "id": "shack", "name": "Old shack", "kind": "restaurant", "category": "restaurant", "size": [6, 5],
     "unlock": "start",
-    "_note": "CONTENT 13: the starting restaurant, a closed building on the farm map. Its interior is its own map (M1-09). 6 x 5 as in the G1 style frame. Not for sale."
+    "_note": "CONTENT 13: the shack's facade at the town edge of the farm map. Its interior is its own map (D4, M1-09); the structure links it with interior_map. 6 x 5 as in the G1 style frame. Not for sale."
   }
 ]

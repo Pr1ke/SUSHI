@@ -21,17 +21,19 @@ extends RefCounted
 ## [RemoveStructureCommand], [PaintAreaCommand], [BuyLandPlotCommand]); the
 ## mutators here do no validation (see [Placement]).
 
-## Terrain types. Values are saved: append new ones at the end, never reorder.
-enum Terrain { SEA, SHALLOW, SAND, LAND, ROCK, ROAD }
+## Terrain types (TECH §4.1): the farm uses SEA..ROAD, interiors FLOOR and WALL.
+## Values are saved: append new ones at the end, never reorder.
+enum Terrain { SEA, SHALLOW, SAND, LAND, ROCK, ROAD, FLOOR, WALL }
 ## Names of [enum Terrain] used in data and messages, in value order.
-const TERRAIN_NAMES: Array[StringName] = [&"sea", &"shallow", &"sand", &"land", &"rock", &"road"]
+const TERRAIN_NAMES: Array[StringName] = [&"sea", &"shallow", &"sand", &"land", &"rock", &"road", &"floor", &"wall"]
 ## Occupancy layers (TECH §4.1). A tile holds at most one structure per layer.
 enum Layer { GROUND, BUILDING, PIPE, BELT }
 ## Names of [enum Layer] used in data and saves, in value order.
 const LAYER_NAMES: Array[StringName] = [&"ground", &"building", &"pipe", &"belt"]
 ## An open-air map, sold in land plots (the farm).
 const KIND_OUTDOOR: StringName = &"outdoor"
-## A closed interior map (a restaurant). Hook only: M1-09 adds its expandable
+## A closed interior map (a restaurant, D4): floor and wall terrain, no land
+## plots. Hook only: M1-09 adds its expandable
 ## room bounds; until then every tile of an interior counts as owned.
 const KIND_INTERIOR: StringName = &"interior"
 ## Allowed values of [member kind].
