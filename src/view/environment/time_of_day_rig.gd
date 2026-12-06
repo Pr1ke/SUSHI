@@ -82,21 +82,21 @@ func _ready() -> void:
 func apply_hour(h: float) -> void:
 	var k: Dictionary = sample_keys(h)
 	_glow = k["glow"]
-	var elev: float = deg_to_rad(float(k["elev"]))
-	var az: float = deg_to_rad(float(k["az"]))
+	var elev: float = deg_to_rad(DataRead.as_float(k["elev"]))
+	var az: float = deg_to_rad(DataRead.as_float(k["az"]))
 	var from_dir: Vector3 = Vector3(sin(az) * cos(elev), sin(elev), cos(az) * cos(elev)).normalized()
 	sun.basis = Basis.looking_at(-from_dir, Vector3.UP if absf(from_dir.y) < 0.99 else Vector3.FORWARD)
 	sun.light_color = k["sun"]
-	sun.light_energy = float(k["sun_e"])
+	sun.light_energy = DataRead.as_float(k["sun_e"])
 	environment.ambient_light_color = k["amb"]
-	environment.ambient_light_energy = float(k["amb_e"])
+	environment.ambient_light_energy = DataRead.as_float(k["amb_e"])
 	_sky_material.set_shader_parameter(&"top_color", k["top"])
 	_sky_material.set_shader_parameter(&"horizon_color", k["hor"])
 	var top: Color = k["top"]
 	var hor: Color = k["hor"]
 	ToonMaterials.set_toon_param(&"rim_color", top.lerp(hor, 0.5).lerp(Color.WHITE, 0.35))
-	ToonMaterials.set_toon_param(&"glow_energy", float(k["glow"]))
-	var water: float = float(k["water"])
+	ToonMaterials.set_toon_param(&"glow_energy", DataRead.as_float(k["glow"]))
+	var water: float = DataRead.as_float(k["water"])
 	for path: String in [ToonMaterials.WATER_TANK, ToonMaterials.GLASS]:
 		(ToonMaterials.get_material(path) as ShaderMaterial).set_shader_parameter(&"light_level", water)
 
@@ -197,19 +197,19 @@ static func sample_keys(h: float) -> Dictionary:
 	var a: Dictionary = KEYS[0]
 	var b: Dictionary = KEYS[KEYS.size() - 1]
 	for i: int in range(KEYS.size() - 1):
-		if h >= float(KEYS[i]["hour"]) and h <= float(KEYS[i + 1]["hour"]):
+		if h >= DataRead.as_float(KEYS[i]["hour"]) and h <= DataRead.as_float(KEYS[i + 1]["hour"]):
 			a = KEYS[i]
 			b = KEYS[i + 1]
 			break
-	var span: float = float(b["hour"]) - float(a["hour"])
-	var t: float = 0.0 if span <= 0.0 else (h - float(a["hour"])) / span
+	var span: float = DataRead.as_float(b["hour"]) - DataRead.as_float(a["hour"])
+	var t: float = 0.0 if span <= 0.0 else (h - DataRead.as_float(a["hour"])) / span
 	t = t * t * (3.0 - 2.0 * t)
 	var out: Dictionary = {}
 	for key: String in a.keys():
 		var va: Variant = a[key]
 		var vb: Variant = b[key]
 		if va is String:
-			out[key] = Color.html(va as String).lerp(Color.html(vb as String), t)
+			out[key] = Color.html(DataRead.as_string(va)).lerp(Color.html(DataRead.as_string(vb)), t)
 		else:
-			out[key] = lerpf(float(va), float(vb), t)
+			out[key] = lerpf(DataRead.as_float(va), DataRead.as_float(vb), t)
 	return out

@@ -45,9 +45,10 @@ static func uv(swatch: String, tone: int = BASE_TONE) -> Vector2:
 	if not _swatches.has(swatch):
 		push_error("Palette: unknown swatch '%s'" % swatch)
 		return Vector2.ZERO
-	var cell: Array = (_swatches[swatch] as Dictionary)["cell"]
-	var px: float = float(cell[0]) * _cell + float(tone) * _tone_width + _tone_width * 0.5
-	var py: float = float(cell[1]) * _cell + _cell * 0.5
+	var entry: Dictionary = _swatches[swatch]
+	var cell: Array = entry["cell"]
+	var px: float = DataRead.as_float(cell[0]) * _cell + float(tone) * _tone_width + _tone_width * 0.5
+	var py: float = DataRead.as_float(cell[1]) * _cell + _cell * 0.5
 	return Vector2(px / _atlas_size, py / _atlas_size)
 
 
@@ -90,7 +91,7 @@ static func _ensure_loaded() -> void:
 		push_error("Palette: could not parse %s" % MAP_PATH)
 		return
 	var root: Dictionary = parsed
-	_atlas_size = float(root.get("atlas_size", 256))
-	_cell = float(root.get("cell", 16))
-	_tone_width = float(root.get("tone_width", 4))
+	_atlas_size = DataRead.as_float(root.get("atlas_size", 256))
+	_cell = DataRead.as_float(root.get("cell", 16))
+	_tone_width = DataRead.as_float(root.get("tone_width", 4))
 	_swatches = root["swatches"]

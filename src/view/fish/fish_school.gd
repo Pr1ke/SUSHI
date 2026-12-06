@@ -76,9 +76,18 @@ func simulate(dt: float) -> void:
 	if n == 0 or multimesh == null:
 		return
 	var s: Dictionary = STYLES.get(style, STYLES["cruise"])
-	var speed: float = float(s["speed"]) * lerpf(1.0, 0.35, stress)
+	# Typed copies of the style numbers (reading a Variant into float() is an unsafe call).
+	var s_speed: float = s["speed"]
+	var s_depth_band: float = s["depth_band"]
+	var s_sep_dist: float = s["sep_dist"]
+	var s_cohesion: float = s["cohesion"]
+	var s_alignment: float = s["alignment"]
+	var s_separation: float = s["separation"]
+	var s_current: float = s["current"]
+	var s_turn: float = s["turn"]
+	var speed: float = s_speed * lerpf(1.0, 0.35, stress)
 	var mid_y: float = (y_min + y_max) * 0.5
-	var band: float = (y_max - y_min) * 0.5 * float(s["depth_band"])
+	var band: float = (y_max - y_min) * 0.5 * s_depth_band
 	for i: int in n:
 		var p: Vector3 = _pos[i]
 		var v: Vector3 = _vel[i]
@@ -96,19 +105,19 @@ func simulate(dt: float) -> void:
 			center += q
 			heading += _vel[j]
 			seen += 1
-			if dist < float(s["sep_dist"]) and dist > 0.0001:
+			if dist < s_sep_dist and dist > 0.0001:
 				push += d / (dist * dist)
 		var steer: Vector3 = Vector3.ZERO
 		if seen > 0:
-			steer += (center / float(seen) - p) * float(s["cohesion"])
-			steer += (heading / float(seen) - v) * float(s["alignment"])
-		steer += push * float(s["separation"]) * 0.05
+			steer += (center / float(seen) - p) * s_cohesion
+			steer += (heading / float(seen) - v) * s_alignment
+		steer += push * s_separation * 0.05
 		# Circular current around the tank centre.
 		var radial: Vector3 = Vector3(p.x, 0.0, p.z)
 		var r: float = radial.length()
 		if r > 0.001:
 			var tangent: Vector3 = Vector3(-p.z, 0.0, p.x) / r
-			steer += tangent * float(s["current"])
+			steer += tangent * s_current
 			var orbit: float = s.get("orbit", 0.0)
 			steer -= radial / r * (r - _orbit[i]) * orbit
 		# Soft cylinder walls and depth band.
@@ -116,7 +125,7 @@ func simulate(dt: float) -> void:
 			steer -= radial / maxf(r, 0.001) * (r - radius * 0.75) * 9.0
 		var target_y: float = mid_y + sin(_phase[i] * 6.28 + float(i)) * band
 		steer.y += (target_y - p.y) * 1.6
-		v += steer * float(s["turn"]) * dt
+		v += steer * s_turn * dt
 		var vl: float = v.length()
 		var want: float = speed * lerpf(0.85, 1.15, fmod(_phase[i] * 7.0, 1.0))
 		if vl > 0.0001:
