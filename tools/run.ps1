@@ -4,7 +4,9 @@ Runs the game in a window. Blocks until the window closes and returns Godot's ex
 
 .DESCRIPTION
 Runs the import pass first when .godot/ is missing or stale. -Scenario is passed
-to the game as `-- --scenario=<name>` (the boot code that reads it lands in M0-08).
+to the game as `-- --scenario=<name>`; the Boot autoload (src/app/boot.gd) builds
+scenarios/<name>.json and starts its default camera preset. Pick another preset
+with `--camera=<preset>` and a time of day with `--time=HH:MM`.
 Any extra arguments are passed to the game after `--` too.
 
 -Shot saves one screenshot of the main viewport and quits. The game side is
@@ -15,6 +17,8 @@ src/debug/shot_capture.gd (the ShotCapture autoload), which reads
 tools/run.ps1
 .EXAMPLE
 tools/run.ps1 -Scenario style_frame
+.EXAMPLE
+tools/run.ps1 -Scenario style_frame -Shot out/screens/style_frame_tank.png --camera=tank
 .EXAMPLE
 tools/run.ps1 -QuitAfter 300
 Opens the window, runs 300 frames and quits. Useful for smoke checks by agents.
