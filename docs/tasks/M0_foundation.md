@@ -801,7 +801,7 @@ Notes for next agent: —
 ---
 
 ### M0-11 · Debug console and overlay
-Status: todo · Branch: — · Workstream: CORE · Depends on: M0-02, M0-08
+Status: in-progress · Branch: task/M0-11-debug-tools · Workstream: CORE · Depends on: M0-02, M0-08
 Read: TECH §10
 
 Build:
