@@ -1,0 +1,12 @@
+{
+  "_note": "The new-game start (CONTENT 13) with nothing added: the baseline for balance runs, benchmarks and screenshots.",
+  "description": "New-game start: the farmyard as the player first sees it.",
+  "seed": 1,
+  "commands": [],
+  "advance_minutes": 0,
+  "camera_presets": {
+    "default": {"map": "farm", "focus": [64.5, 124.5], "yaw_step": 0, "size": 22},
+    "overview": {"map": "farm", "focus": [64, 128], "yaw_step": 0, "size": 48}
+  },
+  "default_camera": "default"
+}
