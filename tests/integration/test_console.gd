@@ -45,8 +45,8 @@ func test_format_duration() -> void:
 
 func test_shared_registry_finds_every_tech_10_command() -> void:
 	var names: PackedStringArray = ConsoleRegistry.shared().names()
-	for name: String in EXPECTED:
-		assert_true(names.has(name), "'%s' is registered" % name)
+	for cmd_name: String in EXPECTED:
+		assert_true(names.has(cmd_name), "'%s' is registered" % cmd_name)
 	assert_false(names.has("echo"), "test-only commands under res://tests/ are not discovered")
 	var sorted: PackedStringArray = names.duplicate()
 	sorted.sort()
@@ -93,8 +93,8 @@ func test_help_lists_every_command_and_explains_one() -> void:
 	var ctx: ConsoleContext = _ctx()
 	var reply: ConsoleReply = _exec(ctx, "help")
 	assert_true(reply.success)
-	for name: String in EXPECTED:
-		assert_string_contains(reply.text, name)
+	for cmd_name: String in EXPECTED:
+		assert_string_contains(reply.text, cmd_name)
 	var one: ConsoleReply = _exec(ctx, "help ff")
 	assert_true(one.success)
 	assert_string_contains(one.text, "live")
