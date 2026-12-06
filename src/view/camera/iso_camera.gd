@@ -3,7 +3,9 @@ extends Camera3D
 ## The game camera (ART §2): orthographic, pitch -30°, yaw 45° plus 90° steps.
 ##
 ## - Pan: `cam_pan_*` actions (WASD, arrow keys) and `cam_pan_drag` (middle mouse).
-## - Zoom: `cam_zoom_in` / `cam_zoom_out` (mouse wheel), ortho size 8 to 60, toward the cursor.
+## - Zoom: `cam_zoom_in` / `cam_zoom_out` (mouse wheel), toward the cursor, in the
+##   discrete ZOOM_STEPS from 8 to 60 (ART §4a prefers a few fixed pixel
+##   densities over a continuous zoom). snap_to() and zoom_at() take any size.
 ## - Rotate: `cam_rotate_cw` (E) / `cam_rotate_ccw` (Q), tweened over 0.35 s.
 ##   "cw" means the camera orbits clockwise seen from above, so the world
 ##   appears to turn counter-clockwise on screen.
@@ -27,11 +29,12 @@ const ROTATE_SECONDS: float = 0.35
 ## Distance from the focus point back to the camera, along the view axis. Only
 ## affects clipping and shadows: an orthographic image doesn't change with it.
 const DISTANCE: float = 80.0
+## Zoom levels (ortho sizes) the wheel steps through, about 1.3× apart. 22 is
+## the default view (ART §2).
+const ZOOM_STEPS: PackedFloat32Array = [8.0, 10.0, 13.0, 17.0, 22.0, 28.0, 36.0, 46.0, 60.0]
 
 ## Keyboard pan speed, in screen heights per second.
 @export var pan_speed: float = 0.9
-## Ortho size factor per wheel notch.
-@export var zoom_factor: float = 1.15
 ## Damping rate (1/s) for focus and zoom. Higher is snappier.
 @export var damping: float = 14.0
 ## The focus point is clamped to this rectangle on the ground (world X, Z).
@@ -50,6 +53,7 @@ var yaw_deg: float = IsoMath.BASE_YAW_DEG
 var _yaw_step: int = 0
 var _rotate_tween: Tween = null
 var _dragging: bool = false
+var _wheel_notches: float = 0.0
 
 
 func _ready() -> void:
@@ -103,6 +107,32 @@ func rotate_step(direction: int) -> void:
 	rotation_started.emit(_yaw_step)
 
 
+## Zooms `steps` ZOOM_STEPS levels (positive zooms out) from the current target
+## size, keeping the ground point under `screen_pos` fixed on screen. A size
+## between two levels (a scenario preset) moves to the next level in that
+## direction.
+func zoom_step_at(screen_pos: Vector2, steps: int) -> void:
+	var new_size: float = target_size
+	for i: int in absi(steps):
+		new_size = next_zoom_step(new_size, signi(steps))
+	if not is_equal_approx(new_size, target_size):
+		zoom_at(screen_pos, new_size / target_size)
+
+
+## The next ZOOM_STEPS level after `from_size` in `direction` (+1 out, -1 in),
+## or the last level when there is none.
+static func next_zoom_step(from_size: float, direction: int) -> float:
+	if direction > 0:
+		for s: float in ZOOM_STEPS:
+			if s > from_size + 0.01:
+				return s
+		return ZOOM_STEPS[ZOOM_STEPS.size() - 1]
+	for i: int in range(ZOOM_STEPS.size() - 1, -1, -1):
+		if ZOOM_STEPS[i] < from_size - 0.01:
+			return ZOOM_STEPS[i]
+	return ZOOM_STEPS[0]
+
+
 ## Zooms by `factor` (above 1 zooms out) keeping the ground point under
 ## `screen_pos` fixed on screen.
 func zoom_at(screen_pos: Vector2, factor: float) -> void:
@@ -140,9 +170,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("cam_rotate_cw"):
 		rotate_step(-1)
 	elif event.is_action_pressed("cam_zoom_in"):
-		zoom_at(_event_position(event), 1.0 / _wheel_factor(event))
+		_wheel(event, -1)
 	elif event.is_action_pressed("cam_zoom_out"):
-		zoom_at(_event_position(event), _wheel_factor(event))
+		_wheel(event, 1)
 	elif event.is_action_pressed("cam_pan_drag"):
 		_dragging = true
 	elif event.is_action_released("cam_pan_drag"):
@@ -190,11 +220,18 @@ func _event_position(event: InputEvent) -> Vector2:
 	return _viewport_size() * 0.5
 
 
-func _wheel_factor(event: InputEvent) -> float:
-	# Precise touchpads send fractional wheel steps in `factor`; 0 means "not set".
+## One wheel event: whole notches step the zoom; precise touchpads send
+## fractional notches in `factor` (0 means "not set"), which add up first.
+func _wheel(event: InputEvent, direction: int) -> void:
 	var notches: float = 1.0
 	if event is InputEventMouseButton:
 		var f: float = (event as InputEventMouseButton).factor
 		if f > 0.0:
 			notches = f
-	return pow(zoom_factor, notches)
+	if _wheel_notches * float(direction) < 0.0:
+		_wheel_notches = 0.0
+	_wheel_notches += notches * float(direction)
+	var steps: int = int(_wheel_notches)
+	if steps != 0:
+		_wheel_notches -= float(steps)
+		zoom_step_at(_event_position(event), steps)
