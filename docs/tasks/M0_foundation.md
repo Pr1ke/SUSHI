@@ -163,7 +163,7 @@ Notes for next agent: —
 ---
 
 ### M0-04 · Save and load
-Status: in-progress · Branch: task/M0-04-save-load · Workstream: CORE · Depends on: M0-02
+Status: review · Branch: task/M0-04-save-load · Workstream: CORE · Depends on: M0-02
 Read: TECH §8
 
 Build:
@@ -176,11 +176,50 @@ Build:
 - Autosave every 5 real minutes (the focus-loss trigger comes in M0-07).
 
 Acceptance:
-- [ ] Round trip: save, then load, gives an equal `state_hash`, both right after creation and after 5,000 ticks with commands.
-- [ ] A fixture save at schema 1 loads through a dummy migration to schema 2 in a test.
-- [ ] Killing the process mid-save (simulated) leaves the previous save intact.
+- [x] Round trip: save, then load, gives an equal `state_hash`, both right after creation and after 5,000 ticks with commands.
+- [x] A fixture save at schema 1 loads through a dummy migration to schema 2 in a test.
+- [x] Killing the process mid-save (simulated) leaves the previous save intact.
 
-Notes for next agent: —
+Evidence (2026-12-06):
+- `tools/test.ps1`: 22 scripts, 191 tests, 1,827 asserts, all pass. The four new save scripts add 50 tests. `user://` is left empty afterwards.
+- Round trip (`tests/integration/test_save.gd`): a fresh counter world, a fresh `SimWorld.create_default` world, and a counter world after 5,000 ticks with commands plus one still-queued command (hash 3201540445867267443) all load with an equal `state_hash`. The 5,000-tick pair then runs 2,000 more ticks with the same commands and still matches.
+- Migration: `tests/fixtures/saves/schema_1/` is a frozen save in which the counter's `value` is stored as `count`. Through the test-only `DummySaveMigration` (1 → 2, renames it back) it loads at schema 2 with the hash of the world it was made from (-8905388533837115499). Without the step the value is lost, which proves the step ran.
+- Interrupted saves: `SaveStore.crash_at` stops a save at each of the 4 points (`writing`, `staged`, `swapping`, `swapped`) and leaves the disk as a killed process would. A fresh store over the same folder then loads the previous save (or the new one once the commit rename happened), never a mix, tidies `.tmp`/`.old`, and saves normally again.
+- Warnings: every M0-04 file is clean with a root `override.cfg` raising all GDScript warnings to errors (only the 9 known ones in M0-01's `test_project_settings.gd` remain). The override was removed.
+- Real window: a scratch run saved through `SaveManager` with the main scene up, giving a 320 × 180 `thumb.png` of the stub island (checked by eye). `world.json.gz` opens with plain `gzip -dc`.
+
+Notes for next agent:
+- **What exists.**
+  - `src/core/save/` (pure): `SaveFormat` (`CURRENT_SCHEMA = 1`, file names, `build_meta`), `SaveDocument` (world ⇄ JSON text), `SaveMigration` (abstract step), `SaveMigrator` (chains steps), `migrations/` (empty: schema 1 is the first).
+  - `src/app/save_store.gd`: `SaveStore`, the slots on disk. Atomic writes, recovery, listing, rotation.
+  - `src/app/save_manager.gd`: the `SaveManager` autoload (after `ShotCapture` in `project.godot`).
+  - Tests: `tests/sim/test_save_{document,migrator}.gd`, `tests/integration/test_save{,_manager}.gd`, `tests/support/save_test_support.gd` (unique `user://test_saves/...` folders, counter world factory), `tests/support/save_migrations/dummy_save_migration.gd`, `tests/fixtures/saves/schema_1/`.
+- **SaveManager API.** Every call returns an `Error`; `SaveManager.store.last_error` holds a sentence for the player.
+  - `save_slot(name)`: manual save. Names are 1–40 chars of `a-z 0-9 _ -`; `autosave_*` is reserved.
+  - `autosave(reason: String)`: writes the next of `autosave_1..3` (an empty one, else the oldest). Returns `ERR_SKIP` when the world hasn't changed since the last save or load (same world, same tick, same queued-command count), `ERR_UNAVAILABLE` when autosaves are off.
+  - `load_slot(name)`: reads, migrates, builds the world and calls `SimDriver.set_world`. On failure the running world stays. `load_latest()`: newest save that loads, falling back to older ones ("Continue").
+  - `list_slots()` (metas, newest first, plus `slot` and `thumbnail_path`), `latest_slot()`, `has_slot()`, `delete_slot()`, `has_unsaved_changes()`, `seconds_until_autosave()`, `playtime_sec`.
+  - Signals: `saved(slot, meta)`, `save_failed(slot, message)`, `loaded(slot, meta)`, `load_failed(slot, message)`. `loaded`'s meta carries `saved_at_utc` for offline catch-up (M4, TECH §7).
+  - Autosave triggers built in: every 300 real seconds (`autosave_interval_sec`) and on `NOTIFICATION_WM_CLOSE_REQUEST` (reason `quit`). Any successful save restarts the 5-minute timer.
+  - **For M0-07:** wire the debounced focus-loss signal with `FocusManager.<signal>.connect(SaveManager.autosave.bind("focus_lost"))` (drop the `bind` if the signal already passes a reason String). Nothing is wired yet, as agreed.
+  - Nothing loads a save at startup yet: `SimDriver` still makes a fresh world. The boot or menu flow (M0-08 / M1) should call `load_latest()`.
+- **Adding a migration.** Before changing the shape of anything `to_dict()` / `save_state()` writes: (1) copy a save made by the current build into `tests/fixtures/saves/schema_<N>/`; (2) bump `SaveFormat.CURRENT_SCHEMA` to N+1; (3) add `src/core/save/migrations/m<N+1 as 4 digits>.gd` with a `class_name` extending `SaveMigration`, `from_schema()` returning N and `migrate(data) -> String` rewriting the plain JSON dict in place ("" = OK). It is found automatically; the migrator writes the new schema number itself. `test_the_game_migrator_is_complete` fails if a step is missing, and `test_every_fixture_schema_loads_with_the_game_migrator` loads every fixture.
+- **Making system state saveable.** Nothing to register: `save_state()` and `load_state()` on the system (M0-02 contract) are the whole job. Return JSON-safe data only; write 64-bit values as decimal strings; read everything back through `DataRead` (numbers come back as floats). Floats round-trip exactly and dictionary key order is kept (keys are not sorted), but prefer arrays for ordered data. Add a round-trip test like `test_round_trip_after_5000_ticks_with_commands` that also runs both worlds on afterwards.
+- **Gotchas.**
+  - `FileAccess.open_compressed` does **not** write gzip: it writes Godot's own block container (starts with `GCPF`). The store writes real gzip (`PackedByteArray.compress(COMPRESSION_GZIP)`) and reads both.
+  - `JSON.stringify` defaults lose float precision (15 digits) and sort keys. `SaveDocument.to_json()` passes `sort_keys = false, full_precision = true`.
+  - Directory renames onto an existing directory fail on Windows, and file renames replace. The swap therefore moves the old slot aside first; renames are retried 5 × 40 ms in case antivirus briefly holds a new file.
+  - `PackedByteArray.decompress_dynamic` logs an engine error ("Decompression failed.") on a cut gzip stream. The store still returns a clean error; tests must `assert_engine_error` it.
+  - The atomic swap survives a killed process, not a power cut: Godot can't fsync.
+  - `user://` is shared. Tests must use `SaveTestSupport.unique_root()` and `remove_root()`. The `SaveManager` autoload turns autosaves and thumbnails off in headless runs (tests, balance runs) and with `--no-autosave`, so it never writes into the player's saves there.
+  - Saving is synchronous on the main thread between ticks (about 10–40 ms for tiny worlds). If M0-07 moves stepping to a thread, `world.to_dict()` must run under its lock.
+  - The schema 1 fixture and `DummySaveMigration` use the test-only `CounterSystem`. When that is deleted, rebase both on a real system.
+- **Decisions** (small gaps, decided here).
+  - **Dummy migration is test-only.** Production stays at schema 1 with no migration steps, so shipped saves never carry a fake bump. The migrator takes its step list and target schema as arguments; the test builds one with `DummySaveMigration` and target 2. The same folder-based discovery the game uses finds the dummy under `tests/support/save_migrations/` (tested).
+  - **Atomic at the slot level, not per file.** The whole slot folder is staged and swapped, so `world.json.gz`, `meta.json` and `thumb.png` always match. Every staged file is read back and compared before the swap.
+  - **Real gzip** instead of `open_compressed`, so `.json.gz` is honest and saves open with any tool (TECH §8 names `open_compressed`; see the report).
+  - **meta.json** holds `schema`, `game_version`, `slot`, `reason`, `saved_at_utc` (float Unix seconds), `playtime_sec`, `tick`, `day`, `time`, `coins` and `stars` (null until those systems exist) and `thumbnail` (`"thumb.png"` or null).
+  - **Autosaves are skipped when nothing changed** and are also made on window close. Playtime counts real seconds with a world loaded (paused included), resets on a new world and comes back from `meta.json` on load.
 
 ---
 
