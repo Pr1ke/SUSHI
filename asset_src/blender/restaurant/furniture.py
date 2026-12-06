@@ -30,9 +30,9 @@ def counter(m):
     # Glass neta case on the chef side with fillets inside.
     case_z = 0.18
     p.box((L - 0.6, 0.04, 0.32), at=(0, 0.85, case_z), paint="steel", top="steel:0", bevel=0.0)
-    p.box((L - 0.6, 0.22, 0.3), at=(0, 0.89, case_z), paint="glass_tint", mat="mat_glass",
+    p.box((L - 0.6, 0.15, 0.3), at=(0, 0.89, case_z), paint="glass_tint", mat="mat_glass",
           bevel=0.0, taper=(1.0, 0.55))
-    p.box((L - 0.56, 0.03, 0.2), at=(0, 1.11, case_z + 0.05), paint="steel", bevel=0.0)
+    p.box((L - 0.56, 0.03, 0.2), at=(0, 1.04, case_z + 0.05), paint="steel", bevel=0.0)
     fills = ["salmon", "tuna_red", "hamachi_cream", "salmon", "otoro_pink", "tamago", "salmon"]
     for i, f in enumerate(fills):
         x = -L * 0.5 + 0.45 + i * 0.45

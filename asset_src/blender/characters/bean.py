@@ -160,7 +160,19 @@ def acc_cap(m):
             bevel=0.015)
 
 
-K.main({
+# Squat, friendly proportions (style lab v2: the narrow bean read as a bottle).
+# Applied to the base and every hair and hat, so they keep fitting together.
+BEAN_SCALE = (1.15, 0.92, 1.15)
+
+
+def _scaled(fn):
+    def build(m):
+        m.scale = BEAN_SCALE
+        fn(m)
+    return build
+
+
+K.main({name: (_scaled(fn), kind) for name, (fn, kind) in {
     "char_bean": (bean, "character"),
     "char_hair_short": (hair_short, "character"),
     "char_hair_bun": (hair_bun, "character"),
@@ -170,4 +182,4 @@ K.main({
     "char_acc_apron": (acc_apron, "character"),
     "char_acc_straw_hat": (acc_straw_hat, "character"),
     "char_acc_cap": (acc_cap, "character"),
-})
+}.items()})

@@ -85,14 +85,16 @@ def bush_b(m):
 
 
 def grass_tuft(m):
-    # Three-blade tuft, scattered by the terrain view for texture.
+    # Chunky, short tuft of five rounded cones, lighter than the ground so it
+    # reads as texture, not as dark scribbles (style lab v1 note).
     p = m.part("tuft")
-    blades = [((-0.06, 0, 0.0), (0, 0, 14), 0.26), ((0.05, 0, 0.03), (0, 40, -12), 0.32),
-              ((0.0, 0, -0.06), (8, 80, 4), 0.22), ((0.08, 0, -0.04), (-10, 130, -18), 0.2)]
-    for at, rot, h in blades:
-        p.prism([(-0.035, 0.0), (0.035, 0.0), (0.0, h)], 0.03, at=at, rot=rot, plane="xy",
-                paint="grass_light", fn=lambda c, n: "grass_light" if c.y > 0.12 else "grass_mid",
-                mat="mat_foliage")
+    cones = [((0.0, 0.0, 0.0), (0, 0, 0), 0.2), ((-0.07, 0.0, 0.03), (8, 0, 22), 0.15),
+             ((0.07, 0.0, 0.02), (-6, 0, -24), 0.16), ((0.01, 0.0, -0.07), (-22, 0, 4), 0.14),
+             ((0.0, 0.0, 0.08), (20, 0, -6), 0.13)]
+    for at, rot, h in cones:
+        p.cylinder(0.045, h, at=at, rot=rot, segments=5, radius_top=0.0, paint="grass_light",
+                   fn=lambda c, n: "grass_light:0" if c.y > 0.09 else "grass_light",
+                   mat="mat_foliage", bevel=0.0, smooth=True)
 
 
 K.main({

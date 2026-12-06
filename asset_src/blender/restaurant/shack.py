@@ -25,8 +25,9 @@ FLOOR_Y = 0.18
 WALL_H = 2.5
 STUB_H = 0.5
 T = 0.12          # wall thickness
-DOOR_X0 = -1.85   # door gap on the front wall
-DOOR_X1 = -0.85
+DOOR_X0 = 0.5     # door gap on the front wall (the +X end, so in the default
+                  # view it stands beside the interior, not in front of it)
+DOOR_X1 = 1.5
 DOOR_H = 2.0
 PLANK = 0.31
 
@@ -112,6 +113,10 @@ def shack(m):
               top="stone:0", bevel=0.03)
 
     kitchen = m.part("kitchen")
+    # Raised duckboard behind the counter, so the chef stands tall enough to
+    # be seen over the neta case (style lab v2).
+    kitchen.box((4.6, 0.5, 0.74), at=(0.0, FLOOR_Y - 0.01, 0.9), paint="wood_light:2",
+                top="wood_light:0", bevel=0.02)
     kz = HZ - T - 0.32
     kitchen.box((3.6, 0.8, 0.6), at=(0.3, FLOOR_Y, kz), paint="wood_mid:2", top="wood_light",
                 bevel=0.03)
