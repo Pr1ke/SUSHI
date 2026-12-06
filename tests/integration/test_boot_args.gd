@@ -74,3 +74,15 @@ func test_the_boot_autoload_is_registered_last_and_idle_in_tests() -> void:
 	var preset: Object = boot.get(&"camera")
 	assert_null(loaded, "no scenario in a test run")
 	assert_null(preset)
+
+
+func test_warmup_ticks() -> void:
+	assert_eq(_parse([]).warmup_ticks, 0)
+	var b: BootArgs = _parse(["--scenario=style_frame", "--warmup-ticks=200"])
+	assert_eq(b.errors, PackedStringArray())
+	assert_eq(b.warmup_ticks, 200)
+	for bad: String in ["--warmup-ticks=-1", "--warmup-ticks=lots"]:
+		var e: BootArgs = _parse([bad])
+		assert_eq(e.errors.size(), 1, bad)
+		if e.errors.size() == 1:
+			assert_string_contains(e.errors[0], "--warmup-ticks")
