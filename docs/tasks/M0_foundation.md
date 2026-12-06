@@ -537,7 +537,7 @@ Notes for next agent:
 ---
 
 ### M0-08 · Scenario format and runner
-Status: todo · Branch: — · Workstream: CORE · Depends on: M0-02, M0-05
+Status: in-progress · Branch: task/M0-08-scenarios · Workstream: CORE · Depends on: M0-02, M0-05
 Read: TECH §10
 
 Build:
