@@ -1,0 +1,4 @@
+[
+  {"id": "a1", "name": "Mixed stocking", "branch": "aquaculture", "tier": 1, "know_how": 30}
+  {"id": "a2", "name": "Sea pens", "branch": "aquaculture", "tier": 2, "know_how": 60}
+]

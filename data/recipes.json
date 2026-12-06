@@ -1,0 +1,22 @@
+[
+  {
+    "id": "fillet_salmon", "name": "Fillet salmon", "group": "fillet",
+    "inputs": [{"item": "salmon", "qty": 1}],
+    "outputs": [
+      {"item": "salmon_portion", "qty": 12},
+      {"item": "fish_scraps", "qty": 2},
+      {"item": "salmon_roe", "qty": 3, "chance": 0.3}
+    ],
+    "_note": "CONTENT 2 salmon row: 12 portions per fish; 2 scraps; 30% of fish give 3 roe."
+  },
+  {
+    "id": "mill_rice", "name": "Mill rice", "group": "rice_mill",
+    "inputs": [{"item": "paddy_rice", "qty": 10}],
+    "outputs": [{"item": "rice", "qty": 8}, {"item": "rice_bran", "qty": 2}]
+  },
+  {
+    "id": "cook_shari", "name": "Cook sushi rice", "group": "rice_cooker",
+    "inputs": [{"item": "rice", "qty": 2}, {"item": "rice_vinegar", "qty": 1}],
+    "outputs": [{"item": "shari", "qty": 10}]
+  }
+]

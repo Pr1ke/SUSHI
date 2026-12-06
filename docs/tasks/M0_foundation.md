@@ -144,7 +144,7 @@ Notes for next agent:
 ---
 
 ### M0-03 · Content database and validation
-Status: todo · Branch: — · Workstream: CORE · Depends on: M0-02
+Status: review · Branch: task/M0-03-content-db · Workstream: CORE · Depends on: M0-02
 Read: TECH §9 · CONTENT (all of it, for the shapes)
 
 Build:
@@ -155,10 +155,101 @@ Build:
 - In debug builds, a startup error panel when validation fails.
 
 Acceptance:
-- [ ] `tests/data/test_content_valid.gd` passes on the real data and fails on 5 broken fixtures, each with a clear message.
-- [ ] Every number in the seeded data matches CONTENT.md.
+- [x] `tests/data/test_content_valid.gd` passes on the real data and fails on 5 broken fixtures, each with a clear message.
+- [x] Every number in the seeded data matches CONTENT.md.
 
-Notes for next agent: —
+Evidence (2026-12-06):
+- `tools/test.ps1`: 22 scripts, 180 tests, 1,724 asserts, all pass.
+- `tests/data/test_content_valid.gd`: `data/` loads with 0 errors. There are 7 broken fixtures (`tests/fixtures/content_broken/*`), each overlaid on the valid base `tests/fixtures/content_min/`. Each one produces exactly one asserted line:
+  - `species.json [salmon] grow_days: missing required field`
+  - `crops.json [rice] yield_per_tile: expected a whole number, got "6"`
+  - `dishes.json [salmon_nigiri] base_price: must be >= 0, got -240`
+  - `dishes.json [salmon_nigiri] ingredients[0].item: unknown item "tuna_portion"`
+  - `items.json [rice]: duplicate id (first defined at entry #5)`
+  - `items.json [wasabi]: unreachable: no species, crop, recipe or supplier offer provides it`
+  - `research.json: invalid JSON at line 3: Expected ','`
+- `tests/data/test_content_numbers.gd` checks every number in the seeded data against CONTENT §1–3, §5–8, §11 and §13. That includes the key ones: salmon 3 d, 20 per tank, 12 portions; rice 2 d; salmon nigiri 240; 20,000 starting coins. It also pins the id list, so the data is exactly the M1 subset.
+- `tests/data/test_content_db.gd` covers the rest:
+  - 7 errors from a single entry are all reported
+  - nested field paths
+  - file-level problems
+  - balance sections
+  - recipe groups without a machine
+  - reachability through recipe chains
+  - accessors and the fingerprint
+  - `world.content` is shared and is neither hashed nor saved
+- `tests/integration/test_content_debug.gd` covers the startup panel, F5 bound to `debug_reload_content`, a failed reload (the old content is kept), and a good reload (content installed, panel hidden, state hash unchanged).
+- Screenshot `out/screens/m0-03_content_errors.png`: run `tools/run.ps1 -Shot out/screens/m0-03_content_errors.png --content-overlay=res://tests/fixtures/content_broken/wrong_type`. I checked the image: the panel is readable at the top and the game is visible underneath.
+- Warnings lint: I ran every `debug/gdscript/warnings/*` at 2 through a temporary root `override.cfg`, except `return_value_discarded`, which the project turns off. No file of this task warns. Only M0-01's 9 known warnings in `test_project_settings.gd` remain. I removed the override afterwards.
+
+Notes for next agent:
+- **What exists.**
+  - `src/core/content/`:
+    - `ContentDB`: accessors and loading.
+    - `ContentLoader`: reads the files, parses them, catches duplicate ids.
+    - `ContentValidator`: references, recipe groups, reachability.
+    - `ContentEntryReader`, on top of `ContentValueChecks`: typed field reads that collect errors.
+    - `ContentText`: id format and message formatting.
+    - `ContentError`, `ContentRef`.
+    - `defs/`: one class per table, plus `ItemAmount`, `TimeWindow`, `ArrivalWindow` and `BalanceDef`.
+  - `data/*.json`: the M1 subset. `decor.json` and `research.json` are empty arrays.
+  - `src/debug/content_debug.gd`: the `ContentDebug` autoload. `src/debug/content_error_panel.gd`.
+  - `project.godot` gains the autoload line and the `debug_reload_content` action (F5).
+- **How systems read content.** Use `world.content` (a `ContentDB`). Never cache definitions across ticks: the F5 hot reload swaps `world.content`, and live entities pick up the new numbers on the next tick.
+  - Typed lookups: `content.species(&"salmon")`, `crop`, `item`, `machine`, `recipe`, `building`, `dish`, `customer`, `style`, `decor`, `research`, `supplier_offer(item)`. Each returns null for an unknown id.
+  - Lists, sorted by id: `all_species()`, `all_items()`, and the matching `all_*` for every other table.
+  - `content.balance()` returns `BalanceDef` and is never null.
+  - Derived lookups: `machines_for_group(g)`, `recipes_in_group(g)`, `recipes_making(item)`, `recipes_using(item)`, `dishes_at_station(s)`, `supplier_price(item)` (-1 when the supplier doesn't sell it).
+  - Generic access: `def(table, id)`, `defs(table)`, `ids(table)`.
+  - Definitions are read-only. Never modify one.
+- **How worlds get content.** `SimWorld._init` sets `content = ContentDB.shared()`, which loads `res://data` once, caches it, and reports a `push_error` if it is invalid. `SimWorld.create_default(seed, content)` takes other content (tests, tools). Content is not in `to_dict()` or `state_hash()`. `content.fingerprint`, 12 hex digits of the loaded JSON, is available for diagnostics. M0-04 can write it to `meta.json` if useful. I didn't put it in the state.
+- **Loading API.**
+  - `ContentDB.load_all(dir := "res://data", overlay_dir := "")`: files in the overlay replace same-named files.
+  - `ContentDB.from_texts({file: json})` and `ContentLoader.read_dir(dir)`.
+  - `db.is_valid()`, `db.errors` (`Array[ContentError]` with `file`, `entry`, `field`, `message`), and `db.error_lines()` (`file [entry] field: message`).
+  - Loading never stops early.
+- **Adding a field.**
+  - Add a typed `var` with a `##` doc to the def.
+  - Read it in the def's `static func read(r)` with the reader: `req_/opt_string|int|float|bool|enum|ref|key`, `enum_list`, `tag_list`, `ref_list`, `ref_int_map`, `opt_size`, `req_unlock`, `object(s)`, `ItemAmount.read_list`, `TimeWindow.read_list`.
+  - Put it in the JSON.
+  - Unknown keys are errors, which catches typos. Keys starting with `_` are comments (`"_note"`).
+  - References made with `req_ref` / `opt_ref` / `ref_list` are checked automatically once everything has loaded.
+  - Add any cross-field check in `read()` with `r.error(field, msg)`, and any cross-table check in `ContentValidator`.
+- **Adding a table.**
+  1. Add a `[table, "file.json", "noun"]` row to `ContentDB.TABLES`.
+  2. Write a def class `extends ContentDef` with `static func read(r)`.
+  3. Add a `match` branch in `ContentLoader._read_def`.
+  4. Add a typed accessor pair to `ContentDB`.
+  5. Add the file to `data/` and to `tests/fixtures/content_min/`, where `[]` is fine.
+- **Adding a balance constant.** Add a field to `BalanceDef`, read it in its section's branch of `read_section`, and put it in that section of `balance.json` with a CONTENT note.
+- **Data model decisions** (small gaps, decided here).
+  - **Fillet output is a recipe.** Portions and by-products live in `recipes.json` (`fillet_salmon`, group `fillet`), not on the species, so there is one place per number. A species links to it through `harvest_item` (`content.recipes_using(species.harvest_item)`).
+  - **Time per batch is on the machine** (`MachineDef.minutes`), because CONTENT gives one time per machine. The pickling station, for example, has 3 recipes and a single time of 120. Dishes are made by machines whose `recipe_group` equals the dish's `station` (`nigiri`, `maki`).
+  - **Supplier entries are keyed by item id** (`{"id": "rice", "price": 12}`). Fry cost `SpeciesDef.fry_cost` each. Seeds cost `balance.seed_price_per_tile` (5).
+  - **Styles.** `styles.json` holds all 5 styles from CONTENT §9 so that the segments' `style_affinity` resolves. "+" is stored as 1 and "++" as 2.
+  - **Values CONTENT doesn't give** are left out rather than invented:
+    - Kitchen station, counter and fridge sizes default to 1 × 1.
+    - Counter and fridge have no `cost`, so `cost = -1` and `has_cost()` is false.
+    - Kitchen stations have no running cost, so it is 0.
+    - Fridge capacity is missing.
+    - M1-09 and M1-12 should add these values to CONTENT and the data together.
+  - **Item decay classes.** Whole salmon, roe and fish scraps are `seafood`. Egg is `produce`. Rice, bran, paddy rice, vinegar, nori, sugar, pellets and shari are `none`. Shari has `hold_hours: 3`. M1-05 may revise this.
+  - **Customers.** The office evening peak (18–20, "light") is weekdays only, like the lunch peak. Unmarked peaks are `normal` strength. Turning strengths into numbers is M1-10's job. `likes` are free-form tags. "Kid-friendly" became `kid`, to match the dish tags.
+  - **Cucumber.** CONTENT says "yes (3 harvests)", so `max_harvests: 3`. The M1-03 card says "regrows 3 times". M1-03 should settle which one is meant. Shiso "regrows" with no limit (`max_harvests` 0).
+  - **Unlocks.** `unlock` is `"start"` or a research id. Research ids are the CONTENT codes in lower case (`a1`, `ag1`, `k1`). Compound unlocks ("A1 + K1", "4★") need an extension in M3.
+  - **Not seeded,** because they are outside the card's list: round tank, well pump, sea intake, storage shelf, cold storage, compost, plot types. M0-05, M1-01 and M1-05 add them, and compost needs a reachability source such as a balance `spoiled_item`. Machine tiers ("rice mill tier 2 no operator") are not modelled.
+- **Debug.**
+  - At startup, debug builds show the panel if the shared content is invalid.
+  - F5 reloads `data/`. Valid content goes into `ContentDB.shared()` and `SimDriver.world.content`, and the autoload emits `content_reloaded(db)`. Invalid content is not installed, and the panel lists the errors.
+  - Game args `--content-dir=<res path>` and `--content-overlay=<res path>` load other content even when it is invalid. Use them to view a broken fixture.
+  - Tests can set `target_world` on their own instance of the script.
+- **Gotchas.**
+  - `JSON.get_error_line()` is 0-based in 4.7. The loader adds 1.
+  - `str(-1.0)` is `"-1.0"`. Use `ContentText.format_number`.
+  - JSON numbers are floats. The reader's int reads reject 2.5 but accept 2.0.
+  - `ContentDB.shared()` is a static cache. Tests that call `set_shared` must restore it (see `test_content_debug.gd`).
+  - An export build must include `data/*.json` in the export filter (M6).
+  - In a list, shape errors (`inputs[1]: expected an object`) are reported before the errors inside its items.
 
 ---
 

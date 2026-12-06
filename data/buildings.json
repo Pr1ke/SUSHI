@@ -1,0 +1,12 @@
+[
+  {
+    "id": "counter", "name": "Sushi counter", "kind": "seating", "category": "restaurant",
+    "seats": 4, "unlock": "start",
+    "_note": "The shack's 4-seat counter (CONTENT 13). CONTENT gives no price or size yet: not buildable."
+  },
+  {
+    "id": "fridge", "name": "Pantry fridge", "kind": "storage", "category": "restaurant",
+    "storage": "cold", "unlock": "start",
+    "_note": "The shack's fridge (CONTENT 13), a cold storage subtype. CONTENT gives no price, size or capacity yet."
+  }
+]

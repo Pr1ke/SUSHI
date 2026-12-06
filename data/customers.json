@@ -1,0 +1,32 @@
+[
+  {
+    "id": "family", "name": "Families",
+    "arrivals": [
+      {"days": "weekends", "from": "12:00", "to": "14:00"},
+      {"days": "weekends", "from": "17:00", "to": "20:00"}
+    ],
+    "group_min": 3, "group_max": 4, "budget_per_person": 1000, "patience_minutes": 20,
+    "likes": ["cooked", "kid"], "seats": ["table"],
+    "style_affinity": {"seaside": 1, "kawaii": 1}
+  },
+  {
+    "id": "local", "name": "Fishermen and locals",
+    "arrivals": [
+      {"days": "all", "from": "11:00", "to": "14:00"},
+      {"days": "all", "from": "17:00", "to": "19:00"}
+    ],
+    "group_min": 1, "group_max": 2, "budget_per_person": 900, "patience_minutes": 20,
+    "likes": ["saba", "madai", "traditional", "freshness"], "seats": ["counter"],
+    "style_affinity": {"seaside": 2, "traditional": 1}
+  },
+  {
+    "id": "office", "name": "Office workers",
+    "arrivals": [
+      {"days": "weekdays", "from": "11:30", "to": "13:30", "strength": "strong"},
+      {"days": "weekdays", "from": "18:00", "to": "20:00", "strength": "light"}
+    ],
+    "group_min": 1, "group_max": 2, "budget_per_person": 1200, "patience_minutes": 12,
+    "likes": ["fast", "salmon", "sets"], "seats": ["belt", "counter"],
+    "style_affinity": {"modern": 1, "neon_night": 1}
+  }
+]

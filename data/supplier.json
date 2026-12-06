@@ -1,0 +1,10 @@
+[
+  {"id": "cucumber", "price": 15},
+  {"id": "egg", "price": 10},
+  {"id": "feed_pellet", "price": 6},
+  {"id": "nori_sheet", "price": 10},
+  {"id": "rice", "price": 12},
+  {"id": "rice_vinegar", "price": 8},
+  {"id": "salmon_portion", "price": 90, "_note": "1.6 x the target homegrown cost (CONTENT 11)."},
+  {"id": "sugar", "price": 4}
+]

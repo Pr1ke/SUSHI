@@ -1,0 +1,6 @@
+[
+  {"id": "office", "name": "Office workers",
+   "arrivals": [{"days": "weekdays", "from": "11:30", "to": "13:30", "strength": "strong"}],
+   "group_min": 1, "group_max": 2, "budget_per_person": 1200, "patience_minutes": 12,
+   "likes": ["fast", "salmon"], "seats": ["counter"], "style_affinity": {"modern": 1}}
+]

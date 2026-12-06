@@ -1,0 +1,42 @@
+[
+  {
+    "id": "economy",
+    "starting_coins": 20000,
+    "seed_price_per_tile": 5,
+    "_note": "CONTENT 1 (starting coins) and 11 (seeds)."
+  },
+  {
+    "id": "restaurant",
+    "opening_hours": [{"from": "11:00", "to": "14:30"}, {"from": "17:00", "to": "22:00"}],
+    "arrival_groups_per_hour": 6,
+    "_note": "CONTENT 1 (opening hours) and 8 (starter shack arrival base rate)."
+  },
+  {
+    "id": "freshness",
+    "freshness_hours_ambient": 24,
+    "freshness_hours_cold": 96,
+    "produce_decay_factor": 0.5,
+    "freshness_full_grade_min": 70,
+    "freshness_raw_min": 40,
+    "_note": "CONTENT 6."
+  },
+  {
+    "id": "quality",
+    "grade_multipliers": {"C": 0.8, "B": 1.0, "A": 1.15, "S": 1.35},
+    "_note": "CONTENT 6."
+  },
+  {
+    "id": "crops",
+    "fertility_per_fertilizer": 25,
+    "fertility_irrigation_per_day": 2,
+    "fertility_low_threshold": 30,
+    "fertility_low_yield": 0.6,
+    "_note": "CONTENT 3 (Fertility). The per-harvest cost is CropDef.fertility_cost."
+  },
+  {
+    "id": "livestock",
+    "temp_tolerance": 5,
+    "temp_tolerance_condition": 0.4,
+    "_note": "CONTENT 2 (Need tolerances). Oxygen and nutrient limits are per species."
+  }
+]

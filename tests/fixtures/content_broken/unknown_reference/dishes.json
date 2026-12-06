@@ -1,0 +1,5 @@
+[
+  {"id": "salmon_nigiri", "name": "Salmon nigiri",
+   "ingredients": [{"item": "tuna_portion", "qty": 1}, {"item": "shari", "qty": 1}],
+   "station": "nigiri", "base_price": 240, "tags": ["raw", "kid"], "unlock": "start"}
+]

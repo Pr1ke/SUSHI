@@ -1,0 +1,31 @@
+[
+  {
+    "id": "fillet_station", "name": "Fillet station", "category": "farm", "size": [2, 1],
+    "recipe_group": "fillet", "minutes": 10, "needs_operator": true,
+    "running_cost_per_hour": 0, "cost": 1500, "unlock": "start"
+  },
+  {
+    "id": "rice_mill", "name": "Rice mill", "category": "farm", "size": [2, 2],
+    "recipe_group": "rice_mill", "minutes": 30, "needs_operator": true,
+    "running_cost_per_hour": 20, "cost": 3000, "unlock": "start",
+    "_note": "CONTENT 4: 'yes (tier 2 no)'. Machine tiers are not modelled yet."
+  },
+  {
+    "id": "rice_cooker", "name": "Rice cooker and warmer", "category": "restaurant",
+    "recipe_group": "rice_cooker", "minutes": 40, "needs_operator": true,
+    "cost": 2000, "unlock": "start",
+    "_note": "CONTENT 5. The 3 game hour hold is shari.hold_hours in items.json. No size in CONTENT yet."
+  },
+  {
+    "id": "nigiri_station", "name": "Nigiri station", "category": "restaurant",
+    "recipe_group": "nigiri", "minutes": 1.5, "needs_operator": true,
+    "cost": 2500, "unlock": "start",
+    "_note": "CONTENT 5: 1.5 game minutes per plate. No size in CONTENT yet."
+  },
+  {
+    "id": "maki_station", "name": "Maki station", "category": "restaurant",
+    "recipe_group": "maki", "minutes": 2, "needs_operator": true,
+    "cost": 2500, "unlock": "start",
+    "_note": "CONTENT 5: 2 game minutes per plate. No size in CONTENT yet."
+  }
+]
