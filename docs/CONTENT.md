@@ -12,6 +12,7 @@ Units: time is in **game time**, money in **coins (c)**, and food in **portions*
 | Week | 7 days. Weekends (days 6–7) have different demand curves |
 | Season (M5) | 7 days. A year is 28 days, about 9.3 real hours |
 | Default opening hours | 11:00–14:30 and 17:00–22:00 |
+| Owner map transfer | 2 game minutes through a restaurant door |
 | Speeds | Pause, 1×, 2×, 4× |
 | Starting coins | 20,000 c |
 | Offline catch-up | On; capped at 8 real hours; efficiency factor 0.85 (TECH §7) |
@@ -110,25 +111,44 @@ Containers:
 
 Pipes cost 20 per tile. Belts cost 30 per tile at tier 1 and 80 at tier 2.
 
-## 5. Restaurant stations
-| Station | Recipe or role | Time | Op | Cost | Unlock |
+## 5. Restaurant kitchen, serving and logistics pieces
+Kitchen pieces sit on a restaurant's interior map (GDD §9.3). Every processing piece has belt ports (D8). A **station** needs a cook (Op = yes); its automatic **machine** version replaces it later and keeps the same ports and footprint. Times are in game minutes.
+
+| Piece | Recipe or role | Time | Op | Cost | Unlock |
 |---|---|---|---|---|---|
+| Import hatch | Fixed in the back wall. 20-crate buffer, 1 output port (2 at L4). Return chute built in | — | no | free | start |
+| Pass | 6 plate slots; servers pick up here | — | no | 1,000 | start |
 | Rice cooker and warmer | 2 rice + 1 vinegar → 10 sushi rice (*shari*); holds 3 game hours | 40 | yes (start) | 2,000 | start |
-| Nigiri station | Nigiri and gunkan plates | 1.5 per plate | yes | 2,500 | start |
-| Maki station | Maki and temaki | 2 per plate | yes | 2,500 | start |
-| Sashimi station | Sashimi | 1 per plate | yes | 2,500 | K1 |
+| Nigiri station | Assembles nigiri and gunkan plates from neta + shari (+ nori) | 1.5 per plate | yes | 2,500 | start |
+| Maki station | Assembles maki and temaki | 2 per plate | yes | 2,500 | start |
+| Mixer | 2 egg + 1 sugar → 4 tamago mix | 5 | yes | 2,000 | K1 |
+| Oven | 2 tamago mix → 8 tamago slices (omelet) | 15 | no | 3,000 | K1 |
+| Slicer | Sashimi plates, platters, salads | 1 per plate | yes | 2,500 | K1 |
 | Torch and grill | Aburi, unagi | 3 | yes | 3,000 | K1 |
 | Fryer | Tempura | 3 | yes | 3,500 | K3 |
 | Soup pot | 1 miso + 1 wakame + 1 kelp → 10 bowls | 30 | yes | 2,000 | K2 |
 | Tea urn | 1 tea → 20 cups | 20 | no | 800 | Ag4 |
 | Wasabi grater | 1 wasabi → 8 servings (premium garnish) | 5 | yes | 500 | Ag4 |
-| Rice robot | Shaped rice balls; nigiri stations ×2 speed | — | no | 12,000 | K3 |
-| Maki roller | Automatic maki | 1 per plate | no | 15,000 | K4 |
-| Belt replenisher arm | Places plates by quota | — | no | 18,000 | K4 |
-| Dishwasher | Washes dishes from the return chute | — | no | 6,000 | H2 |
-| Kaiten belt | Per tile; tier 1 runs at 0.08 m/s | — | no | 400 per tile | H1 |
-| Express lane | Per tile; direct to seat | — | no | 600 per tile | H4 |
-| Order tablet | Per seat | — | no | 300 | H2 |
+| Nigiri assembler | Automatic nigiri station | 0.75 per plate | no | 12,000 | K3 |
+| Maki roller | Automatic maki station | 1 per plate | no | 15,000 | K4 |
+| Auto slicer | Automatic slicer | 0.5 per plate | no | 12,000 | K4 |
+| Waste bin | Collects stale prep and leftovers; empties through the return chute | — | no | 200 | start |
+| Wash station | Washes dishes (staffed) | 0.5 per plate | yes | 1,000 | start |
+| Dishwasher | Automatic wash station | — | no | 6,000 | H1 |
+| Serving robot (+ dock) | Carries up to 3 plates pass → table; 1.2 tiles/s | — | no | 8,000 | H1 |
+| Table conveyor | Per tile; ends at a table group | — | no | 400 per tile | H3 |
+| Kaiten loop | Per tile; tier 1 runs at 0.08 m/s; seats along the outside | — | no | 400 per tile | H4 |
+
+Farm logistics pieces (GDD §8.5):
+
+| Piece | Size | Role | Cost | Running cost per hour | Unlock |
+|---|---|---|---|---|---|
+| Export dock | 3 × 2 | 30-crate buffer; sends 4 crates per game minute to its linked import hatch (8 at L4); return bay of 20 | 3,000 (the first one is pre-built) | 5 | start |
+| Drone hub | 2 × 2 | 3 drones; radius 24 tiles; drones fly 3 tiles/s and carry 1 crate | 8,000 | 15 | L3 |
+| Extra drone | — | +1 drone at a hub (max 8) | 1,500 | 2 | L3 |
+| Drone upgrade | — | Speed 5 tiles/s, radius 40 | 6,000 per hub | +5 | L5 |
+
+Restaurant interior: starts at 16 × 12 tiles. Expansions add 4 tiles of depth or width for 5,000 / 10,000 / 20,000 (max 32 × 24).
 
 ## 6. Items and freshness
 - **Raw seafood portions:** freshness starts at 100.
@@ -150,11 +170,12 @@ Pipes cost 20 per tile. Belts cost 30 per tile at tier 1 and 80 at tier 2.
   | 0 | Spoiled → compost |
 - **Produce:** loses 50% as fast as seafood. **Dry goods** (rice, salt, sheets, liquids): no decay.
 - **Sushi rice:** must be used within 3 game hours of cooking, or it is wasted.
-- **Belt plates:** removed after 30 game minutes on the belt (configurable from 15 to 60).
+- **Kaiten plates:** removed after 30 game minutes on the loop (configurable from 15 to 60).
+- **Plates on the pass:** after 15 game minutes the plate drops one freshness step; after 45 it goes to the waste bin.
 - **Grades:** C, B, A, S. Price and satisfaction multipliers are 0.8, 1.0, 1.15 and 1.35.
 
 ## 7. Dishes
-Kaiten **plate tiers**:
+Kaiten **plate tiers** (used once the kaiten loop is built; table and counter orders use the dish's own price):
 
 | Plate color | Price |
 |---|---|
@@ -165,15 +186,15 @@ Kaiten **plate tiers**:
 | Gold | 600 |
 | Black | 900 |
 
-On the belt, a dish's price snaps to the nearest tier. "Base" is the suggested price for one plate (2 pieces of nigiri, or 6 pieces of maki).
+On the kaiten loop, a dish's price snaps to the nearest tier. "Base" is the suggested price for one plate (2 pieces of nigiri, or 6 pieces of maki).
 
 | id | Dish | Ingredients | Station | Base | Tags | Unlock |
 |---|---|---|---|---|---|---|
 | salmon_nigiri | Salmon nigiri | salmon, shari | Nigiri | 240 | raw, popular, kid | start |
 | kappa_maki | Cucumber roll | cucumber, nori, shari | Maki | 120 | veg, cheap, kid | start |
-| salmon_sashimi | Salmon sashimi | 2 salmon, shiso, daikon* | Sashimi | 380 | raw, premium | K1 |
+| salmon_sashimi | Salmon sashimi | 2 salmon, shiso, daikon* | Slicer | 380 | raw, premium | K1 |
 | aburi_salmon | Seared salmon nigiri | salmon, shari | Torch | 280 | seared, popular | K1 |
-| tamago_nigiri | Sweet omelet nigiri | egg†, sugar†, shari | Nigiri | 140 | cooked, kid | start |
+| tamago_nigiri | Sweet omelet nigiri | tamago slice (Mixer → Oven), shari | Nigiri | 140 | cooked, kid | K1 |
 | ebi_nigiri | Shrimp nigiri | shrimp, shari | Nigiri | 180 | cooked, kid | A1 |
 | shime_saba | Cured mackerel nigiri | cured mackerel, shari | Nigiri | 200 | traditional | A1 + K1 |
 | madai_nigiri | Sea bream nigiri | sea bream, shari | Nigiri | 300 | traditional, spring | A2 |
@@ -195,11 +216,11 @@ On the belt, a dish's price snaps to the nearest tier. "Base" is the suggested p
 | chutoro_nigiri | Medium-fatty tuna nigiri | chutoro, shari | Nigiri | 560 | premium | A6 |
 | otoro_nigiri | Fatty tuna nigiri | otoro, shari | Nigiri | 880 | luxury | A6 |
 | negitoro_gunkan | Tuna and scallion gunkan | tuna scraps, scallion, nori, shari | Nigiri | 320 | popular | A6 |
-| moriawase | Sashimi platter (3 kinds) | 6 portions of mixed fish, shiso, daikon | Sashimi | 1,100 | premium, table, counter | K1 |
+| moriawase | Sashimi platter (3 kinds) | 6 portions of mixed fish, shiso, daikon | Slicer | 1,100 | premium, table, counter | K1 |
 | miso_soup | Miso soup | soup bowl | Soup pot | 150 | cooked, side | K2 |
 | edamame | Edamame | soybean | Soup pot | 120 | veg, side, kid | Ag2 |
-| seaweed_salad | Seaweed salad | wakame, sesame, vinegar | Sashimi | 180 | veg, side | Ag3 |
-| oshinko | Pickle plate | pickles | Sashimi | 100 | veg, side, traditional | K1 |
+| seaweed_salad | Seaweed salad | wakame, sesame, vinegar | Slicer | 180 | veg, side | Ag3 |
+| oshinko | Pickle plate | pickles | Slicer | 100 | veg, side, traditional | K1 |
 | green_tea | Green tea | tea cup | Tea urn | 0 | free; satisfaction +5% | Ag4 |
 | omakase | Omakase course (8 pieces) | Chef's choice of the best stock | Counter only | 4,800 (player-set) | luxury, counter | K5 + chef skill 4 |
 
@@ -237,9 +258,9 @@ Costs are in **Know-how (K)** plus coins. Prerequisites run left to right within
 |---|---|
 | **Aquaculture** | A1 Mixed stocking (mackerel, shrimp), auto-feeder, feed mill · A2 Sea pens, sea bream, yellowtail, scallop, filleting machine, harvest pump · A3 Raceways, eel, octopus (lids), squid · A4 Hatchery (own fry), sea urchin, UV sterilizer · A5 Eel breakthrough (breeding eels), broodstock genetics · A6 Ocean pens, bluefin tuna (needs 4★) |
 | **Agriculture** | Ag1 Sprinklers, composting, scallion, ginger, daikon · Ag2 Sea lines (nori), salt pans, soybean, sesame · Ag3 Orchard (avocado), kelp, wakame, drip lines, planter rail · Ag4 Wasabi terraces, tea, harvester rail · Ag5 Aquaponic mastery (+50% fertility gain from nutrient water) |
-| **Kitchen** | K1 Torch (aburi), sashimi station, pickling, vinegar cellar · K2 Soy brewery, miso, roe curing, soup pot · K3 Fryer, tare, rice robot · K4 Maki roller, belt replenisher arm · K5 Omakase mastery, fish aging (+1 grade, takes time) |
-| **Hospitality** | H1 Kaiten belt and plate tiers (needs 1★) · H2 Table service, order tablets, dishwasher · H3 Decor sets for each style, display aquarium, ornamental fish · H4 Express lane, takeout window · H5 *Ikesu* live tanks, catering events · H6 Second restaurant license (needs 4★) |
-| **Logistics** | L1 Belts, storage ramps · L2 Splitters, filters, cold storage · L3 Delivery cart, request and provide · L4 Freezer, tier-2 belts · L5 Cold-chain line, blueprints (copy and paste) |
+| **Kitchen** | K1 Torch (aburi), slicer, mixer and oven (tamago), pickling, vinegar cellar · K2 Soy brewery, miso, roe curing, soup pot · K3 Fryer, tare, nigiri assembler · K4 Maki roller, auto slicer, recipe-switching rules · K5 Omakase mastery, fish aging (+1 grade, takes time) |
+| **Hospitality** | H1 Serving robots, dishwasher (needs 1★) · H2 Decor sets for each style, display aquarium, ornamental fish · H3 Table conveyors, takeout window · H4 Kaiten loop and plate tiers (needs 2★) · H5 *Ikesu* live tanks, catering events · H6 Second restaurant license (needs 4★) |
+| **Logistics** | L1 Belts, storage ramps · L2 Splitters, filters, cold storage · L3 Drone hubs, request and provide · L4 Freezer, tier-2 belts, dock and hatch throughput ×2 · L5 Drone upgrade, one dock feeding several restaurants, blueprints (copy and paste) |
 
 Starting Know-how gain:
 
@@ -283,9 +304,9 @@ Times are in **real play time** at 1×, assuming competent but unhurried play.
 |---|---|
 | 10 min | Placed a first tank and planted rice. Served a first salmon nigiri by hand, using supplier rice |
 | 30 min | Hired a first staff member. A first auto-feeder is running |
-| 1 h | Pipes and pumps. A second species. 1★. Kaiten belt unlocked |
-| 3 h | A water-treatment chain, the vinegar cellar, 10+ dishes, 2★, a delivery cart |
-| 8 h | A chosen restaurant style. 3★. 4+ species. Most hauling done by belts |
+| 1 h | Pipes and pumps. A second species. 1★. A kitchen belt line from the import hatch to the pass |
+| 3 h | A water-treatment chain, the vinegar cellar, 10+ dishes, 2★, a first drone hub feeding the export dock |
+| 8 h | A chosen restaurant style. 3★. 4+ species. Most hauling done by belts and drones. Serving robots or a kaiten loop |
 | 20 h | 4★. A second restaurant. The tuna program started |
 | 40 h+ | 5★. Otoro on the menu. Three restaurants |
 
@@ -295,11 +316,12 @@ Times are in **real play time** at 1×, assuming competent but unhurried play.
 | Stability | A competent mid-game setup left alone for 7 game days: no hard stall, profit stays positive |
 
 ## 13. Starting state
-- An owned plot of about 64 × 64, containing:
+- **Farm map:** an owned plot of about 64 × 64, containing:
   - the coast
   - a 6 × 6 field (unplanted)
   - a well pump
   - 1 empty round tank, connected by a short pipe to a sea intake that is stubbed but unbuilt
-  - the shack restaurant: a 4-seat counter, a rice cooker, a nigiri station, a maki station and a fridge
+  - an export dock linked to the shack, and the shack's facade at the town edge
+- **The shack (interior map, 16 × 12):** the import hatch, a 4-tile belt from the hatch, a rice cooker, a nigiri station, a maki station, a pass, a wash station, a waste bin, a 4-seat counter and one table for 2, and a fridge
 - **The Owner**, 20,000 c, and full supplier access.
 - Notebook goals 1–3: "Stock your first tank", "Plant rice", "Serve your first plate".

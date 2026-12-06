@@ -27,7 +27,7 @@ Status: todo · Branch: — · Workstream: VIEW · Depends on: M4-01, M2-12
 Read: GDD §4
 
 Build:
-- An "interest" scorer over the sim events: rush at the kaiten, harvests, a delivery cart arriving, critic visits, star milestones, a feeding frenzy, fireflies at night.
+- An "interest" scorer over the sim events: a kitchen-line rush, harvests, a drone convoy reaching the export dock, critic visits, star milestones, a feeding frenzy, fireflies at night.
 - The camera tours the high-interest spots with slow eased pans and zooms, holds 15–40 s per shot, avoids repeating itself, and lingers on the restaurant during rushes.
 - It runs in watch mode, and optionally in the main window after N minutes without input (a "screensaver" setting).
 - Any input hands control back immediately.

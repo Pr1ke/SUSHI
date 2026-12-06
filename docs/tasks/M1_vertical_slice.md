@@ -121,12 +121,13 @@ Notes for next agent: —
 
 ### M1-06 · Jobs, staff and the Owner (sim)
 Status: todo · Branch: — · Workstream: SYS · Depends on: M0-05, M1-05
-Read: GDD §6, §11 · TECH §4.4 · D9
+Read: GDD §6, §11 · TECH §4.4 · D4, D9
 
 Build:
-- A `JobBoard` with job kinds for M1: feed, harvest tank, plant, harvest plot, water or flood, haul, operate station, cook, serve, clean.
+- A `JobBoard` with job kinds for M1: feed, harvest tank, plant, harvest plot, water or flood, haul, operate station, cook, serve, clear table, wash.
 - `StaffSystem`: staff agents with a role, skills, a wage and a position. Assignment as in TECH §4.4.
-- `AStarGrid2D` walkability fed from the grid.
+- `AStarGrid2D` walkability fed from the grid, one path grid per map (TECH §4.4).
+- **Maps:** each staff member is assigned to one map (`map_id`). The Owner moves between the farm and a restaurant through its door, taking the transfer time from CONTENT §1; a clicked job on another map sends the Owner there first.
 - **The Owner** is a staff entity with every role:
   - Clicked jobs get priority 100.
   - With no clicked jobs, the Owner auto-picks jobs like any staff member. This is how the game works before the player has hired anyone.
@@ -140,6 +141,7 @@ Acceptance:
   - unreachable jobs are skipped and flagged
   - a hired fish handler alone keeps a tank fed for 3 days
   - path requests stay under the per-tick cap
+  - the Owner crosses from the farm to the shack for a clicked kitchen job and comes back
 
 Notes for next agent: —
 
@@ -186,23 +188,23 @@ Notes for next agent: —
 
 ---
 
-### M1-09 · Restaurant shell and cutaway
+### M1-09 · Restaurant interior map and map switching
 Status: todo · Branch: — · Workstream: RESTO + VIEW · Depends on: M0-05, M0-09
-Read: GDD §9.1 · TECH §5 (cutaway)
+Read: GDD §7.2, §9.1 · TECH §4.1, §5 (maps in the view, interior walls) · D4 · ART §4a
 
 Build:
-- Enclosure model:
-  - floor and wall painting on a town lot, with doors
-  - room and zone inference: dining, kitchen, pantry
-  - restaurant entity data: name, opening hours, menu reference
-- Placeables: the counter with stools, the rice cooker, nigiri and maki stations, a pantry fridge (a cold storage subtype), and the *noren* door.
-- The shack from CONTENT §13 placed by the map generator.
-- Cutaway: roofs fade by zoom level and hover, and walls facing the camera lower when the camera rotates.
+- The **shack interior map** (`&"shack"`, kind `interior`, 16 × 12) in `data/map.json`, created by the new-game generator next to the farm map. Its start contents come from CONTENT §13: import hatch, rice cooker, nigiri and maki stations, pass, wash station, waste bin, a 4-seat counter, one table for 2, a fridge, and the front door.
+- Interior placement on the same grid and command path as the farm (commands carry `map_id`). Floor and wall styles are paintable. The outer walls are fixed by the room size.
+- Restaurant entity data keyed by map id: name, opening hours, menu reference.
+- The shack **facade** on the farm map (already placed by M0-05 with `interior_map: "shack"`): clicking it opens the shack map.
+- **Map switching in the view:** a map tab bar plus the `M` key (farm ↔ last restaurant). One `MapView` root per map; only the active one renders. The camera remembers its position per map.
+- **Interior walls:** the two walls facing the camera render as 0.5 m stubs, and they follow camera rotation.
 - `RenameRestaurant` and `SetOpeningHours` commands.
+- Data: add the interior pieces from CONTENT §5 that M1 needs (pass, wash station, waste bin, table for 2) to `data/buildings.json`. The import hatch and export dock defs come with M1-17.
 
 Acceptance:
-- [ ] Screenshot: the shack interior is clearly visible in cutaway from all 4 camera rotations.
-- [ ] Tests: zone inference on 3 layouts, and the opening-hours state at boundary times.
+- [ ] Tests: a new game has both maps; a placement on the shack map never touches farm tiles; both maps tick while the view shows either; the opening-hours state at boundary times.
+- [ ] Screenshot: the shack interior from all 4 camera rotations, floor fully readable. Screenshot: the farm with the shack facade, then the switch to the interior.
 
 Notes for next agent: —
 
@@ -214,14 +216,14 @@ Read: GDD §9.7 · CONTENT §8 (office, local, family) · TECH §4.5
 
 Build:
 - The arrival generator. The reputation and style factors are fixed at 1 for now.
-- Groups spawn at the train station stub and walk to the restaurant.
-- The customer FSM: arrive, queue with patience, seat at the counter, order (picking from the menu by preference and budget), wait, eat, pay, review score, leave.
+- Groups spawn at the restaurant's front door on its interior map (the street outside is not simulated).
+- The customer FSM: arrive, queue with patience, seat at the counter or a table, order (picking from the menu by preference and budget; the order becomes a ticket), wait for the server, eat, pay, review score, leave.
 - Satisfaction from wait time, quality, freshness, price and variety.
 - Review records are stored. The feed comes in M3-07.
 - Events for the view: thought bubbles, a happy hop, an impatient puff.
 
 Acceptance:
-- [ ] Integration test: with 4 counter seats and an always-stocked pantry, about 6 groups arrive per hour at lunch and every group either eats or leaves after its patience runs out.
+- [ ] Integration test: with 4 counter seats and 2 table seats and an always-stocked pass (stub), about 6 groups arrive per hour at lunch and every group either eats or leaves after its patience runs out.
 - [ ] No customer is stuck for more than 2 game hours. A watchdog test enforces this.
 - [ ] Screenshot of a lunch rush with a queue at the door.
 
@@ -229,21 +231,28 @@ Notes for next agent: —
 
 ---
 
-### M1-11 · Kitchen v1 and counter service
-Status: todo · Branch: — · Workstream: RESTO · Depends on: M1-08, M1-10
-Read: GDD §9.3 · CONTENT §5, §7 (salmon nigiri, kappa maki, tamago nigiri)
+### M1-11 · Kitchen v1, the pass and servers
+Status: todo · Branch: — · Workstream: RESTO · Depends on: M1-08, M1-10, M1-17
+Read: GDD §9.3, §9.4 · CONTENT §5, §7 (salmon nigiri, kappa maki) · TECH §4.5 · D16
+
+This is the **manual rung** of the kitchen line. Belts inside the kitchen come with M2-04 and M2-08.
 
 Build:
-- The ticket queue. Stations pull tickets they have ingredients for.
-- The rice cooker batches sushi rice into the warmer, with the 3 h hold limit and waste after it.
-- The chef job: the Owner or a chef prepares the dish, then serves it to the counter seat.
-- Dish quality = ingredient grade × freshness × chef skill × equipment tier.
-- A sold-out state when there aren't enough ingredients.
+- Tickets and line demand (TECH §4.5): orders create tickets; `demand[dish]` = open tickets − matching plates on the pass.
+- Kitchen stations as M1-08 machines with ports on the interior map: the rice cooker (batches into the warmer, 3 h hold, waste after), the nigiri station and the maki station. Stations need a cook (the Owner or a cook) and pick the highest-demand recipe they can make.
+- Kitchen haul jobs: a cook or porter carries crates from the import hatch buffer to station inputs, and finished plates to the **pass** (6 slots).
+- **Servers:** serve jobs (pass → table or counter seat) and clear jobs (table → wash station). The Owner can do both.
+- The wash station and a clean-plate count; no clean plates slows the pass and raises an alert event.
+- Dish quality = ingredient grade × freshness × equipment tier × cook skill.
+- A sold-out state when no input can make the dish.
+- Data: `tamago_nigiri` moves to K1 (CONTENT §7, it now needs the mixer and oven), so remove it from the M1 start menu in `data/dishes.json`.
+- Stale prep and pass timeouts (CONTENT §6) go to the waste bin.
 
 Acceptance:
-- [ ] Integration test: from a stocked pantry, 50 orders are served with correct ingredient deductions and quality math.
-- [ ] Expired rice is wasted and counted.
+- [ ] Integration test: from a stocked import hatch, 50 orders are served with correct ingredient deductions and quality math.
+- [ ] Expired rice and stale pass plates are wasted and counted.
 - [ ] A sold-out dish is skipped by customers and lowers their satisfaction.
+- [ ] With 1 cook and 1 server, average ticket time at lunch stays under 15 game minutes in the test layout.
 
 Notes for next agent: —
 
@@ -257,7 +266,7 @@ Build:
 - The coins ledger with categories.
 - Wages (daily) and running costs (hourly).
 - Building costs deducted on placement, with a refund of 50% on removal.
-- The supplier: a `BuyFromSupplier` command, and delivery to the pantry or farm storage after a 30 game-minute lead time, carried by a supplier van bean.
+- The supplier: a `BuyFromSupplier` command, and delivery to the import hatch (ingredients) or the farm supply crate (fry, seeds, feed) after a 30 game-minute lead time, carried by a supplier van bean.
 - The co-op loan baseline: coins can go negative down to the credit limit, and purchases are blocked at the limit.
 - A daily profit-and-loss record.
 
@@ -316,14 +325,34 @@ Read: GDD §4 (R1–R2), §6
 
 Build:
 - The **auto-feeder** (CONTENT §4) on tanks.
-- A **default rule stub**: "restock fry after harvest", plus the pantry's minimum-stock **auto-haul** (porter jobs from farm storage to the pantry). The full rules system arrives in M2-10, so keep this as plain building behavior.
-- A **supplier auto-buy fallback** with a spending cap per day (GDD §14). It's on by default.
-- The `slice` scenario: a competent player's setup at hour 1 (2 salmon tanks with auto-feeders, a rice paddy, the fillet station, the rice mill, a fish handler, a porter, a chef, and the shack serving 3 dishes).
+- A **default rule stub**: "restock fry after harvest", plus the export dock's minimum-stock **auto-haul** (porter jobs from farm storage to the export dock) and the kitchen's auto-haul (cook jobs from the import hatch to the stations). The full rules system arrives in M2-10, so keep this as plain building behavior.
+- A **supplier auto-buy fallback** with a spending cap per day (GDD §14), delivering to the import hatch. It's on by default.
+- The `slice` scenario: a competent player's setup at hour 1 (2 salmon tanks with auto-feeders, a rice paddy, the fillet station, the rice mill, the export dock, a fish handler, a porter, a cook, a server, and the shack serving 2 dishes).
 - Balance metrics registered: coins, income by dish, customers served and lost, satisfaction, stock levels, idle staff percentage.
 
 Acceptance:
 - [ ] `tools/balance.ps1 -Scenario slice -Days 3` passes with no input: profit > 0 every day, no stall (the dish-served rate never drops to 0 during opening hours), no fish losses.
 - [ ] The pacing check for the 10-minute and 30-minute rows in CONTENT §12, done by an agent playing through the start with the console, is reported in the card.
+
+Notes for next agent: —
+
+---
+
+### M1-17 · Export dock and import hatch (sim)
+Status: todo · Branch: — · Workstream: FARM + RESTO · Depends on: M0-05, M1-05, M1-09
+Read: GDD §8.5 · CONTENT §5 (farm logistics pieces) · TECH §4.3 (export dock → import hatch) · D19
+
+Build:
+- The **export dock** (farm map, 3 × 2): a storage with a buffer, a `link` to one restaurant map, and a throughput (crates per game minute, from data). It accepts crates like any storage (porters now, belts and drones later).
+- The **import hatch** (interior map, fixed in the back wall): a buffer with output ports. Until belts exist, cooks and porters take from it.
+- The transfer: each tick, move up to `throughput × dt` crates dock → hatch while the hatch has room, with a fractional accumulator. Freshness keeps decaying at the chilled rate on the way.
+- The **return chute**: waste-bin contents and leftovers go hatch → the dock's return bay on the farm, where they are compost input.
+- The pre-built dock linked to the shack in the new-game generator.
+- Events for the view: crate sent, crate arrived.
+
+Acceptance:
+- [ ] Tests: throughput matches data within 1% over a game hour; a full hatch backs the dock up and nothing is lost; returns reach the farm; save and load mid-transfer keeps every crate; determinism holds.
+- [ ] Screenshot pair: crates sliding into the dock chute on the farm, and arriving at the hatch in the shack.
 
 Notes for next agent: —
 

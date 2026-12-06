@@ -186,9 +186,9 @@ Terrain tiles, paddy bunds, pipes and belts are built in code from small modular
 | Milestone | Assets |
 |---|---|
 | M0 style frame | Terrain (grass, sand, sea, shore), round tank + water, salmon, pipe set (straight, corner, T, cross) + well pump, 6 tiles of rice in 3 stages, shack restaurant (floor, walls, roof, door with *noren*), counter + 4 stools, rice cooker, bean character (base + chef + customer variant), paper lantern, a few rocks and bushes |
-| M1 slice | Fillet station, rice mill, storage shelf, cold storage, crates (one per item kind; color-coded label), salmon nigiri and cucumber maki dishes, plates, fridge, nigiri and maki stations, road pieces, train station stub, bush and tree set |
-| M2 automation | Belts (straight, curve, splitter, merger, filter, bridge, ramps), auto-feeder, harvest pump, filter, aerator, heater/chiller, biofilter, settling pond, valve, sea intake, sprinkler, drip line, sluice gate, delivery cart, kaiten belt pieces + 6 plate colors, replenishment station, belt seats, status icons |
-| M3 content | Every species and crop in CONTENT §2–3, every machine in §4–5, every dish in §7, decor kits for 5 styles (12–20 items each), display aquarium, *ikesu*, sea pen, raceway, pond, salt pan, fermentation cellar, nori press, market stall, terrain for the hills and stream |
+| M1 slice | Fillet station, rice mill, storage shelf, cold storage, crates (one per item kind; color-coded label), salmon nigiri and cucumber maki dishes, plates, fridge, nigiri and maki stations, export dock, shack facade, shack interior kit (floor and wall styles, import hatch, pass, wash station, waste bin, table for 2, door), bush and tree set |
+| M2 automation | Belts (straight, curve, splitter, merger, filter, bridge, ramps), auto-feeder, harvest pump, filter, aerator, heater/chiller, biofilter, settling pond, valve, sea intake, sprinkler, drip line, sluice gate, drone hub, drone, kitchen machines (mixer, oven, slicer, nigiri assembler, maki roller), serving robot and dock, dishwasher pieces + 6 plate colors, replenishment station, belt seats, status icons |
+| M3 content | Table conveyor and kaiten loop pieces with 6 plate colors, Every species and crop in CONTENT §2–3, every machine in §4–5, every dish in §7, decor kits for 5 styles (12–20 items each), display aquarium, *ikesu*, sea pen, raceway, pond, salt pan, fermentation cellar, nori press, market stall, terrain for the hills and stream |
 | M5 depth | Seasonal variants (cherry blossom trees, autumn foliage, snow caps), ocean pen, tuna, rain and storm effects, second restaurant shells, festival decor |
 
 ## 12. Audio direction
@@ -233,7 +233,7 @@ Terrain tiles, paddy bunds, pipes and belts are built in code from small modular
 - **Zoom:** the internal resolution stays fixed, so screen pixels stay the same size at every zoom. Zoom steps should keep the pixel density pleasing; prefer discrete steps.
 
 ## 13. Style frame (gate G1)
-Produced by M0-09 at 1920 × 1080 using the `style_frame` scenario. It shows, at golden hour:
+Produced by M0-09 at 1920 × 1080 using the `style_frame` scenario. **Revised at G1 (2026-12-06):** M0-09b produces two pixel-rendered frames, a farm exterior (below, with the shack facade instead of a cutaway, plus a carrier drone over the export dock) and a kitchen interior (import hatch, a short belt, rice cooker, nigiri station, the pass, a server bean carrying a plate to 2 customers). The original single frame showed, at golden hour:
 - a stretch of coast with stylized sea and foam
 - a round tank with a school of salmon and caustics, connected by a pipe to a well pump
 - 6 rice tiles in mixed stages
