@@ -20,6 +20,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 SimDriver="*res://src/app/sim_driver.gd"
 ShotCapture="*res://src/debug/shot_capture.gd"
+SaveManager="*res://src/app/save_manager.gd"
 
 [debug]
 

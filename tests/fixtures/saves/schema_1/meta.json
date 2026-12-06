@@ -1,0 +1,14 @@
+{
+	"schema": 1,
+	"game_version": "0.0.1",
+	"slot": "schema_1",
+	"reason": "manual",
+	"saved_at_utc": 1796515200.0,
+	"playtime_sec": 600.0,
+	"tick": 1200,
+	"day": 1,
+	"time": "08:24",
+	"coins": null,
+	"stars": null,
+	"thumbnail": null
+}
