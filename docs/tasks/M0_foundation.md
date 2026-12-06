@@ -315,7 +315,7 @@ Notes for next agent:
 ---
 
 ### M0-05 · Grid and placement model (sim)
-Status: todo · Branch: — · Workstream: CORE · Depends on: M0-02, M0-03
+Status: in-progress · Branch: task/M0-05-grid-model · Workstream: CORE · Depends on: M0-02, M0-03
 Read: TECH §4.1 · GDD §7
 
 Build:
