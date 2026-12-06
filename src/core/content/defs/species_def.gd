@@ -49,7 +49,7 @@ static func read(r: ContentEntryReader) -> SpeciesDef:
 	def.temp_min = r.req_float("temp_min", -5.0, 40.0)
 	def.temp_max = r.req_float("temp_max", -5.0, 40.0)
 	if r.has("temp_min") and r.has("temp_max") and def.temp_max < def.temp_min:
-		r.error("temp_max", "must be >= temp_min (%s)" % ContentEntryReader.format_number(def.temp_min))
+		r.error("temp_max", "must be >= temp_min (%s)" % ContentText.format_number(def.temp_min))
 	def.grow_days = r.req_float("grow_days", 0.0, 365.0, true)
 	def.tank_capacity = r.req_int("tank_capacity", 1)
 	def.harvest_item = r.req_ref("harvest_item", &"items")

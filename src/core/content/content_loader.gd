@@ -62,7 +62,7 @@ func _load_file(table: StringName, file: String, texts: Dictionary[String, Strin
 		return
 	parsed[file] = json.data
 	if not (json.data is Array):
-		_error(file, "", "expected an array of objects, got %s" % ContentEntryReader.describe(json.data))
+		_error(file, "", "expected an array of objects, got %s" % ContentText.describe(json.data))
 		return
 	var entries: Array = json.data
 	if table == &"balance":
@@ -72,7 +72,7 @@ func _load_file(table: StringName, file: String, texts: Dictionary[String, Strin
 	var first_index: Dictionary[StringName, int] = {}
 	for i: int in entries.size():
 		if not (entries[i] is Dictionary):
-			_error(file, "entry #%d" % (i + 1), "expected an object, got %s" % ContentEntryReader.describe(entries[i]))
+			_error(file, "entry #%d" % (i + 1), "expected an object, got %s" % ContentText.describe(entries[i]))
 			continue
 		var entry: Dictionary = entries[i]
 		var r: ContentEntryReader = ContentEntryReader.for_entry(file, i, entry, errors, refs)
@@ -92,7 +92,7 @@ func _load_balance(file: String, entries: Array) -> void:
 	var seen: Dictionary[StringName, int] = {}
 	for i: int in entries.size():
 		if not (entries[i] is Dictionary):
-			_error(file, "entry #%d" % (i + 1), "expected an object, got %s" % ContentEntryReader.describe(entries[i]))
+			_error(file, "entry #%d" % (i + 1), "expected an object, got %s" % ContentText.describe(entries[i]))
 			continue
 		var entry: Dictionary = entries[i]
 		var r: ContentEntryReader = ContentEntryReader.for_entry(file, i, entry, errors, refs)
