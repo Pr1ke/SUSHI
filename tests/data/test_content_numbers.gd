@@ -33,7 +33,9 @@ func test_the_m1_subset_and_nothing_else() -> void:
 	assert_eq(db.ids(&"machines"),
 			[&"fillet_station", &"maki_station", &"nigiri_station", &"rice_cooker", &"rice_mill"] as Array[StringName])
 	assert_eq(db.ids(&"recipes"), [&"cook_shari", &"fillet_salmon", &"mill_rice"] as Array[StringName])
-	assert_eq(db.ids(&"buildings"), [&"counter", &"fridge"] as Array[StringName])
+	assert_eq(db.ids(&"buildings"), [&"cold_storage", &"counter", &"field_plot", &"fridge", &"paddy_plot", &"pipe",
+			&"round_tank", &"sea_intake", &"shack", &"storage_shelf", &"well_pump"] as Array[StringName], "M0-05 added the farm placeables")
+	assert_eq(db.ids(&"maps"), [&"farm"] as Array[StringName])
 	assert_eq(db.ids(&"dishes"), [&"kappa_maki", &"salmon_nigiri", &"tamago_nigiri"] as Array[StringName])
 	assert_eq(db.ids(&"customers"), [&"family", &"local", &"office"] as Array[StringName])
 	assert_eq(db.ids(&"styles"), [&"kawaii", &"modern", &"neon_night", &"seaside", &"traditional"] as Array[StringName])

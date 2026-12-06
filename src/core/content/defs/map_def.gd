@@ -94,7 +94,7 @@ func _read_plots(r: ContentEntryReader) -> void:
 			plot = Vector2i(DataRead.as_int(pair[0]), DataRead.as_int(pair[1]))
 		if plot.x < 0 or plot.y < 0 or plot.x >= plots.x or plot.y >= plots.y:
 			r.error("start_owned_plots[%d]" % i, "expected a plot [x, y] inside %dx%d plots, got %s"
-					% [plots.x, plots.y, ContentText.describe(items[i])])
+					% [plots.x, plots.y, ("[%d, %d]" % [plot.x, plot.y]) if plot != Vector2i(-1, -1) else ContentText.describe(items[i])])
 			continue
 		if not start_owned_plots.has(plot):
 			start_owned_plots.append(plot)

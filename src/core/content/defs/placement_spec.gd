@@ -7,14 +7,15 @@ extends RefCounted
 ## {"id": "pipe", ..., "layer": "pipe", "terrain": ["land", "sand", "road"],
 ##  "stacks_with": ["ground", "belt"]}
 ## [/codeblock]
-## Defaults: layer [code]building[/code], terrain land and sand, stacks with
+## Defaults: layer [code]building[/code], terrain land, sand and floor, stacks with
 ## nothing. Two structures on different layers may share a tile only when
 ## [b]both[/b] list the other's layer in [member stacks_with]; two structures on
 ## the same layer never overlap. Names are [constant WorldGrid.LAYER_NAMES] and
 ## [constant WorldGrid.TERRAIN_NAMES].
 
-## Terrain allowed when the data doesn't say.
-const DEFAULT_TERRAIN: Array[StringName] = [&"land", &"sand"]
+## Terrain allowed when the data doesn't say: dry ground on the farm and
+## restaurant floors (never sea, rock, road or walls).
+const DEFAULT_TERRAIN: Array[StringName] = [&"land", &"sand", &"floor"]
 
 ## Occupancy layer name.
 var layer: StringName = &"building"
