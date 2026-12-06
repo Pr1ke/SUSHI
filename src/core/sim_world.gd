@@ -43,6 +43,11 @@ var systems: Array[SimSystem] = []
 ## Read-only content definitions from data/ ([ContentDB]). Shared by every world
 ## and not state: never saved or hashed. Set from [method ContentDB.shared].
 var content: ContentDB
+## The maps by id ([WorldGrid]): the farm ([code]&"farm"[/code]) and, later, one
+## interior per restaurant. Every map simulates; only the view switches. Use
+## [method map] and [method add_map]. A new game gets its maps from [NewGame];
+## a bare world has none (and then saves no [code]"maps"[/code] key).
+var maps: Dictionary[StringName, WorldGrid] = {}
 
 var _systems_by_id: Dictionary[StringName, SimSystem] = {}
 
@@ -107,6 +112,29 @@ func system(id: StringName) -> SimSystem:
 ## True when a system with [param id] is registered.
 func has_system(id: StringName) -> bool:
 	return _systems_by_id.has(id)
+
+
+## The map [param id] ([code]&"farm"[/code]), or null.
+func map(id: StringName) -> WorldGrid:
+	return maps.get(id, null)
+
+
+## Adds [param grid] under its [member WorldGrid.id], replacing a map with the
+## same id.
+func add_map(grid: WorldGrid) -> void:
+	maps[grid.id] = grid
+
+
+## The map ids, sorted.
+func map_ids() -> Array[StringName]:
+	var names: Array[String] = []
+	for id: StringName in maps:
+		names.append(String(id))
+	names.sort()
+	var out: Array[StringName] = []
+	for name: String in names:
+		out.append(StringName(name))
+	return out
 
 
 ## The ids of the registered systems, in tick order.

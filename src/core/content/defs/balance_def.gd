@@ -24,6 +24,9 @@ const GRADES: Array[StringName] = [&"C", &"B", &"A", &"S"]
 var starting_coins: int = 0
 ## Supplier price of seeds, per tile planted.
 var seed_price_per_tile: int = 0
+## Price of one land plot (32 x 32 tiles) next to land the player owns. Placeholder:
+## CONTENT has no land price yet (M0-05 picked 5,000; M1-12 tunes it).
+var land_plot_price: int = 0
 
 # restaurant
 ## Default opening hours of a restaurant.
@@ -86,6 +89,7 @@ func read_section(r: ContentEntryReader) -> void:
 		&"economy":
 			starting_coins = r.req_int("starting_coins", 0)
 			seed_price_per_tile = r.req_int("seed_price_per_tile", 0)
+			land_plot_price = r.req_int("land_plot_price", 0)
 		&"restaurant":
 			opening_hours = TimeWindow.read_list(r, "opening_hours", true)
 			arrival_groups_per_hour = r.req_float("arrival_groups_per_hour", 0.0, 1000.0)
