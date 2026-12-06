@@ -163,11 +163,13 @@ class Part:
         if closed:
             bmesh.ops.recalc_face_normals(bm, faces=new_faces)
         if bevel > 0.0:
-            edges = set()
+            # An insertion-ordered dict, not a set: set order follows memory
+            # addresses, which made the exported bytes differ between runs.
+            edges = {}
             for f in new_faces:
                 for e in f.edges:
                     if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > SHARP_ANGLE:
-                        edges.add(e)
+                        edges[e] = True
             if edges:
                 bmesh.ops.bevel(bm, geom=list(edges), offset=bevel, offset_type="OFFSET",
                                 segments=bevel_segments, profile=0.5, affect="EDGES",
@@ -463,6 +465,9 @@ class Model:
         self.kind = kind
         self.parts = []
         self.materials = []
+        # Optional whole-model scale (Godot axes), applied at export to every
+        # part and origin. Lets a family (a bean and its hats) share proportions.
+        self.scale = (1.0, 1.0, 1.0)
 
     def part(self, name, origin=(0, 0, 0), parent=None):
         p = Part(self, name, origin, parent)
@@ -487,6 +492,11 @@ class Model:
             m.diffuse_color = (1.0, 1.0, 1.0, 1.0)
             mats.append(m)
         objects = {}
+        sx, sy, sz = self.scale
+        if (sx, sy, sz) != (1.0, 1.0, 1.0):
+            for p in self.parts:
+                bmesh.ops.scale(p.bm, vec=Vector((sx, sz, sy)), verts=list(p.bm.verts))
+                p.origin = Vector((p.origin.x * sx, p.origin.y * sy, p.origin.z * sz))
         for p in self.parts:
             mesh = bpy.data.meshes.new(p.name)
             p.bm.to_mesh(mesh)
