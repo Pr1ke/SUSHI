@@ -32,7 +32,17 @@
     "fertility_irrigation_per_day": 2,
     "fertility_low_threshold": 30,
     "fertility_low_yield": 0.6,
-    "_note": "CONTENT 3 (Fertility). The per-harvest cost is CropDef.fertility_cost."
+    "plot_start_fertility": 100,
+    "field_moisture_hours": 24,
+    "paddy_flood_hours": 72,
+    "well_reach_tiles": 2,
+    "stage_sprout_at": 0.15,
+    "stage_growing_at": 0.5,
+    "regrow_start_progress": 0.5,
+    "overripe_after_hours": 24,
+    "overripe_quality_hours": 48,
+    "overripe_full_grade_min": 70,
+    "_note": "CONTENT 3 (Fertility, Growth and watering). The per-harvest cost is CropDef.fertility_cost. Watering, stage and overripe numbers were added by M1-03 (placeholders until M2-03 irrigation)."
   },
   {
     "id": "livestock",
