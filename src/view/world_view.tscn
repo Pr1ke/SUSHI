@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://src/view/terrain/terrain_view.gd" id="2_terrain"]
 [ext_resource type="Script" path="res://src/view/camera/iso_camera.gd" id="3_camera"]
 [ext_resource type="Script" path="res://src/view/cursor/tile_cursor.gd" id="4_cursor"]
+[ext_resource type="Script" path="res://src/view/structures/structure_placeholders.gd" id="5_structures"]
 
 [sub_resource type="Environment" id="Environment_placeholder"]
 background_mode = 1
@@ -41,6 +42,9 @@ mesh = SubResource("PlaneMesh_ocean")
 
 [node name="Terrain" type="Node3D" parent="."]
 script = ExtResource("2_terrain")
+
+[node name="Structures" type="Node3D" parent="."]
+script = ExtResource("5_structures")
 
 [node name="Camera" type="Camera3D" parent="."]
 current = true

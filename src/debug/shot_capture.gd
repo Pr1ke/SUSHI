@@ -29,11 +29,7 @@ func _ready() -> void:
 ## Turns a user-supplied path into an absolute file path: `res://` and
 ## `user://` are globalized, relative paths are taken from the project folder.
 static func resolve_path(path: String) -> String:
-	if path.begins_with("res://") or path.begins_with("user://"):
-		return ProjectSettings.globalize_path(path)
-	if path.is_absolute_path():
-		return path
-	return ProjectSettings.globalize_path("res://").path_join(path).simplify_path()
+	return BootArgs.resolve_path(path)
 
 
 func _capture(path: String, delay_frames: int, quit_after: bool) -> void:
