@@ -14,8 +14,9 @@ extends Node
 ##
 ## [b]Autosave.[/b] Every [member autosave_interval_sec] real seconds (5 min)
 ## and when the window is closed. [method autosave] is public so other triggers
-## can call it: M0-07's FocusManager wires its debounced focus-loss signal to
-## [code]SaveManager.autosave("focus_lost")[/code]. An autosave is skipped
+## can call it: the FocusManager autoload's [code]autosave_requested(reason)[/code]
+## (focus lost or minimized, throttled) is connected to it in [method _ready]. While
+## FocusManager isn't rendering, the last thumbnail is reused. An autosave is skipped
 ## ([constant ERR_SKIP]) when the world hasn't changed since the last save or
 ## load. Autosaves are off in headless runs (tests, balance runs) and with the
 ## user argument [code]--no-autosave[/code], so they never touch the player's
@@ -69,8 +70,13 @@ var world_factory: Callable = Callable()
 ## Returns the current Unix time in seconds. Empty means
 ## [method Time.get_unix_time_from_system]. Tests inject a fake clock.
 var utc_clock: Callable = Callable()
+## Returns whether the viewport is drawing frames. Empty means always. The
+## autoload uses [code]FocusManager.is_rendering[/code]; while it returns false
+## (minimized), saves reuse the last thumbnail instead of reading a stale viewport.
+var render_check: Callable = Callable()
 
 var _since_autosave: float = 0.0
+var _last_thumbnail: Image = null
 var _saved_world: SimWorld = null
 var _saved_tick: int = -1
 var _saved_pending: int = -1
@@ -86,6 +92,7 @@ func _ready() -> void:
 	capture_thumbnails = not headless
 	if driver == null:
 		attach(SimDriver)
+		_attach_focus.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -224,7 +231,7 @@ func _save(slot: String, reason: String) -> Error:
 	var world: SimWorld = driver.world
 	var meta: Dictionary = SaveFormat.build_meta(world, slot, reason, _now_utc(), playtime_sec,
 			str(ProjectSettings.get_setting("application/config/version", "")))
-	var thumbnail: Image = _capture_thumbnail() if capture_thumbnails else null
+	var thumbnail: Image = _thumbnail() if capture_thumbnails else null
 	var err: Error = store.write(slot, SaveDocument.from_world(world), meta, thumbnail)
 	if err != OK:
 		return _save_failed(slot, err, store.last_error)
@@ -280,3 +287,28 @@ func _on_world_changed(world: SimWorld) -> void:
 		return
 	playtime_sec = 0.0
 	_saved_world = null
+
+
+## Connects to [param focus], by default the FocusManager autoload. The autoload
+## calls it deferred from [method _ready], since FocusManager loads after it.
+func _attach_focus(focus: Node = null) -> void:
+	if focus == null and is_inside_tree():
+		focus = get_node_or_null(^"/root/FocusManager")
+	if focus == null or not focus.has_signal(&"autosave_requested"):
+		return
+	focus.connect(&"autosave_requested", _on_autosave_requested)
+	render_check = Callable(focus, &"is_rendering")
+
+
+func _on_autosave_requested(reason: String) -> void:
+	autosave(reason)
+
+
+## A fresh capture while rendering, else the last one taken (or null).
+func _thumbnail() -> Image:
+	if render_check.is_valid() and not DataRead.as_bool(render_check.call()):
+		return _last_thumbnail
+	var image: Image = _capture_thumbnail()
+	if image != null:
+		_last_thumbnail = image
+	return _last_thumbnail

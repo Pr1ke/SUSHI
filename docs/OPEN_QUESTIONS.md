@@ -10,3 +10,4 @@ These need the user's decision. Agents add new entries at the bottom with the da
 | Q4 | Distribution: Steam, itch.io, or personal use only? This affects the export, achievements and the save location. | M6-06 | Personal (zip build) |
 | Q5 | Story framing. Proposed: a light "Grandma's notebook" thread that gives the first hours direction. The alternative is no story. | M6-01 | Notebook goals with no dialogue |
 | Q6 | Staff and customers: human beans (current) or animal folk (otters, cats…)? | Before the M3 character content | Human beans |
+| Q7 | (2026-12-06, M0-07) Godot can't tell when a focused window is hidden: on a locked PC, or under an always-on-top window, the game stays ACTIVE and renders at full rate. Should the game drop to the UNFOCUSED caps after 5 minutes in ACTIVE with no input (or when Windows reports the session locked)? This would add a row to the TECH §6 state table. | M4-04 | Not built. ACTIVE stays at full rate |

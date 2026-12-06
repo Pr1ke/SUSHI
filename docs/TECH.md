@@ -200,7 +200,7 @@ func load_state(data: Dictionary) -> void
 | MINIMIZED | `DisplayServer.window_get_mode() == WINDOW_MODE_MINIMIZED` | Rendering off (`RenderingServer.render_loop_enabled = false`; verify) | Normal | Same setting |
 | WATCH | Player toggles watch mode | Compact window, 30 fps, minimal HUD, director camera | Normal | Normal or ducked |
 
-- **The sim must keep exact game time in every state.** M0-08 is a spike that verifies `_process` keeps running when the window is minimized or hidden on Windows 11.
+- **The sim must keep exact game time in every state.** M0-07 is a spike that verifies `_process` keeps running when the window is minimized or hidden on Windows 11.
   - If it doesn't, move `SimDriver` stepping to a dedicated thread that hands the main thread a snapshot under a mutex. Document the outcome here.
 - **Autosave** when focus is lost, debounced to 60 s, and every 5 real minutes.
 - **Critical alerts:** `DisplayServer.window_request_attention()` (flashes the taskbar), plus an optional chime.
@@ -211,7 +211,41 @@ func load_state(data: Dictionary) -> void
   | UNFOCUSED | ≤ 5% total CPU on a modern 8-core, ≤ 10% GPU |
   | MINIMIZED | ≤ 3% CPU |
 
-  Measured in M0-08 and M4-04.
+  Measured in M0-07 (§6.1) and M4-04.
+
+### 6.1 Measured (M0-07, 2026-12-06)
+**Setup.** Godot 4.7.2, Windows 11, Ryzen 5 3600 (6 cores, 12 threads), RTX 3080, 2560 × 1440 at 180 Hz. The M0 scene: stub island terrain, placeholder lights, sim at 1×. Window 1600 × 900, v-sync on.
+
+**Method.**
+- `tools/bg_probe.ps1 -Mode <mode> -Seconds 600` starts the game window with `--bg-probe=600 --bg-mode=<mode>` (`src/debug/bg_probe.gd`). The game puts itself in the state and counts sim ticks against wall time, process frames and drawn frames for 600 s. Then it brings itself back and times the return to full fps.
+- Every 2 s the script samples the game process:
+  - CPU: `Get-Process` CPU-time deltas.
+  - GPU: the per-process "GPU Engine" 3D counters through WMI (what Task Manager shows).
+  - The whole GPU: `nvidia-smi`, all apps.
+- Only the samples inside the probe's `MEASURE start` … `RESULT` window count. Reports are in `out/bg_probe/`.
+- The Windows session was **locked** for the whole measuring period, so no window could take focus. UNFOCUSED was therefore measured with `forced-unfocused`, which pins the UNFOCUSED policy (20 fps cap) without a real focus change.
+  - The real focus-out path was still observed: on minimize the game logged `ACTIVE -> UNFOCUSED (focus_out)` and `autosave requested`.
+  - A 10-minute run of `-Mode unfocused` (and `covered`) is still to do, with the screen unlocked.
+
+| State (mode) | Game-time drift after 600 s | Process / drawn fps | CPU, % of one thread | CPU, % of all 12 threads | GPU 3D, this process (avg / max) |
+|---|---|---|---|---|---|
+| ACTIVE (`active`, baseline) | −0.0000 % (6000 / 6000.0 ticks) | 180 / 180 | 15.8 % | 1.32 % | 18.2 % / 45 % |
+| UNFOCUSED (`forced-unfocused`) | −0.0083 % (6000 / 6000.5) | 20 / 20 | 5.8 % | 0.49 % | 10.2 % / 90 % (one spike) |
+| MINIMIZED (`minimized`) | +0.0012 % (6001 / 6000.9) | 10 / 0 | 0.6 % | 0.05 % | 0.0 % / 0 % |
+
+No ticks were dropped in any run. The largest frame gap was 109 ms (UNFOCUSED) and 101 ms (MINIMIZED).
+
+**Focus return.** After 10 minimized minutes the game restored its own window. Windows gave it focus back after 0.10 s, and it drew full fps (≥ 90 % of 180 in a 250 ms window) **0.26 s** after becoming ACTIVE: 173 frames in the first second. Going from the forced UNFOCUSED cap back to ACTIVE took 0.25 s. Both are within the 1 s target.
+
+**Conclusions.**
+- **`_process` keeps running while minimized on Windows 11.** The engine already skips drawing when no window can draw, and FocusManager also turns `RenderingServer.render_loop_enabled` off. The main loop runs at the MINIMIZED cap of 10 fps, and game time stays exact. **The threaded SimDriver fallback is not needed.**
+- **CPU budgets are met by a wide margin** on this scene. 0.49 % of all threads UNFOCUSED, against a budget of ≤ 5 % of an 8-core; 0.05 % MINIMIZED, against ≤ 3 %. Even counted against an 8-thread machine, that is 0.73 % and 0.08 %.
+- **GPU is borderline when UNFOCUSED.** It averages 10.2 % on the 3D engine, against a budget of ≤ 10 %. The per-process counter reads the share of time the 3D engine is busy, which probably depends on clocks: at 20 fps the GPU likely drops to low clocks, so each frame looks "longer". Plan:
+  - re-measure in M4-04 with real content
+  - if it is still over, lower UNFOCUSED to 15 fps, or apply the optional SSAO / DOF / shadow reductions from the table above
+- **Occlusion is invisible to Godot.** Behind the lock screen the ACTIVE baseline still drew 180 fps; Vulkan presents are not throttled when the window is hidden. A window launched while the session was locked even reported itself focused. So a locked PC, or a game left focused under another always-on-top window, keeps ACTIVE cost. Suggested plan for M4-04 (not built, see the M0-07 card):
+  - an idle rule, for example ACTIVE with no input for 5 minutes → UNFOCUSED caps
+  - or a small Windows session-lock check
 
 ## 7. Fast-forward and offline catch-up (D3)
 - **Trigger:**

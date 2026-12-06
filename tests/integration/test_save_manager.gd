@@ -182,3 +182,26 @@ func test_the_autoload_is_inert_in_headless_runs() -> void:
 	assert_false(autoload.capture_thumbnails)
 	assert_eq(autoload.store.root, SaveStore.DEFAULT_ROOT)
 	assert_eq(autoload.autosave("focus_lost"), ERR_UNAVAILABLE)
+
+
+func test_focus_manager_autosave_requests_save_the_game() -> void:
+	var focus: Node = get_tree().root.get_node("FocusManager")
+	assert_not_null(focus, "FocusManager autoload")
+	_manager._attach_focus(focus)
+	_play(20)
+	focus.emit_signal(&"autosave_requested", "minimized")
+	focus.disconnect(&"autosave_requested", _manager._on_autosave_requested)
+	assert_true(_manager.has_slot("autosave_1"))
+	assert_eq(str(_manager.store.read_meta("autosave_1").get("reason")), "minimized")
+
+
+func test_the_autoload_listens_to_focus_manager() -> void:
+	var autoload: SaveManagerScript = get_tree().root.get_node("SaveManager") as SaveManagerScript
+	var focus: Node = get_tree().root.get_node("FocusManager")
+	assert_true(focus.is_connected(&"autosave_requested", autoload._on_autosave_requested))
+	assert_true(autoload.render_check.is_valid())
+
+
+func test_no_fresh_thumbnail_while_not_rendering() -> void:
+	_manager.render_check = func() -> bool: return false
+	assert_null(_manager._thumbnail(), "nothing captured yet, and nothing read from a stale viewport")
