@@ -113,34 +113,34 @@ func _tile_kind(x: int, z: int) -> String:
 ## Western coast line (sea at −X, screen upper left).
 func _coast_x(z: int) -> int:
 	if z < -4:
-		return -12
+		return -10
 	if z < 3:
-		return -13
+		return -11
 	if z < 9:
-		return -14
-	return -13
+		return -12
+	return -11
 
 
 ## Northern coast line (sea at −Z, screen upper right).
 func _coast_z(x: int) -> int:
 	if x < -8:
-		return -8
-	if x < -3:
-		return -9
-	if x < 1:
-		return -8
-	if x < 10:
 		return -7
-	return -8
+	if x < -4:
+		return -8
+	if x < 0:
+		return -7
+	if x < 7:
+		return -6
+	return -7
 
 
 func _is_path(x: int, z: int) -> bool:
 	# From the shack door south, then west toward the tank and pump.
-	if x == 6 and z >= -1 and z <= 3:
+	if x == 1 and z >= -1 and z <= 9:
 		return true
-	if z == 3 and x >= -1 and x <= 6:
+	if z == 2 and x >= -3 and x <= 1:
 		return true
-	if x == -1 and z >= 0 and z <= 3:
+	if x == -3 and z >= 0 and z <= 2:
 		return true
 	return false
 
@@ -191,20 +191,26 @@ func place(model_name: String, x: float, z: float, yaw_deg: float = 0.0, y: floa
 
 func _add_nature() -> void:
 	# Shore rocks, half in the water.
-	place("nature_rock_c", -9.6, -9.4, 20.0)
-	place("nature_rock_a", -13.6, -3.0, 140.0)
-	place("nature_rock_b", -12.5, -8.6, 60.0)
-	place("nature_rock_a", 1.6, -8.3, -30.0, INF, 0.8)
-	place("nature_rock_b", 9.2, -7.8, 10.0)
-	place("nature_rock_c", -14.6, 6.0, 200.0)
-	# Bushes framing the scene.
-	place("nature_bush_a", -9.8, -4.2, 0.0)
-	place("nature_bush_b", -4.6, 4.6, 30.0)
-	place("nature_bush_a", 1.0, -5.6, 70.0, INF, 0.9)
-	place("nature_bush_b", 9.6, -1.8, 200.0)
-	place("nature_bush_a", 2.8, 6.5, 120.0, INF, 1.1)
-	place("nature_bush_b", -11.2, 4.0, 90.0)
-	place("nature_bush_a", 8.6, 4.4, 10.0)
+	place("nature_rock_c", -7.0, -9.0, 20.0)
+	place("nature_rock_a", -11.9, -1.6, 140.0)
+	place("nature_rock_b", -10.6, -8.2, 60.0)
+	place("nature_rock_a", 1.4, -7.3, -30.0, INF, 0.8)
+	place("nature_rock_b", 6.3, -7.1, 10.0)
+	place("nature_rock_c", -12.7, 5.0, 200.0)
+	place("nature_rock_a", -2.6, -8.1, 75.0, INF, 1.2)
+	# Bushes: a few around the farm, big ones framing the foreground corners.
+	place("nature_bush_a", -9.0, -4.6, 0.0)
+	place("nature_bush_b", -4.4, 4.4, 30.0)
+	place("nature_bush_a", -1.4, -5.6, 70.0, INF, 0.9)
+	place("nature_bush_b", 5.7, -1.0, 200.0)
+	place("nature_bush_a", 3.6, 3.2, 120.0, INF, 1.1)
+	place("nature_bush_b", -9.6, 3.4, 90.0)
+	place("nature_bush_a", -1.2, 5.4, 10.0)
+	place("nature_bush_a", 0.4, 8.6, 40.0, INF, 1.5)
+	place("nature_bush_b", 1.2, 9.4, 150.0, INF, 1.2)
+	place("nature_bush_a", 7.4, 0.8, 210.0, INF, 1.4)
+	place("nature_bush_b", 8.0, 2.0, 15.0, INF, 1.2)
+	place("nature_rock_b", 6.4, 2.2, 30.0, INF, 1.1)
 	# Grass tufts scattered on open grass.
 	for i: int in 70:
 		var x: float = _rng.randf_range(-12.5, 12.0)
@@ -221,7 +227,7 @@ func _reserved(x: float, z: float) -> bool:
 		Rect2(-4.4, -3.4, 2.8, 2.8),   # tank
 		Rect2(-8.4, -3.4, 4.0, 1.8),   # pump + pipe
 		Rect2(-6.4, -2.0, 0.9, 2.2),   # pipe branch to the paddy
-		Rect2(2.6, -5.4, 5.8, 4.6),    # shack
+		Rect2(-0.4, -5.4, 5.8, 4.6),   # shack
 	]
 	for r: Rect2 in areas:
 		if r.has_point(Vector2(x, z)):

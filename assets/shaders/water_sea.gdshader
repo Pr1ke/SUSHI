@@ -29,7 +29,7 @@ group_uniforms waves;
 uniform float wave_height = 0.035;
 uniform float wave_scale = 0.22;
 uniform float wave_speed = 0.35;
-uniform float streak_strength : hint_range(0.0, 1.0) = 0.22;
+uniform float streak_strength : hint_range(0.0, 1.0) = 0.4;
 uniform float sparkle_strength : hint_range(0.0, 4.0) = 1.4;
 // Toon light bands, matching toon_common.
 uniform float band_mid_level : hint_range(0.0, 1.0) = 0.7;
@@ -68,9 +68,11 @@ void fragment() {
 	vec3 col = mix(shallow_color.rgb, mid_color.rgb, smoothstep(shallow_depth - band_soft, shallow_depth + band_soft, d));
 	col = mix(col, deep_color.rgb, smoothstep(deep_depth - band_soft * 2.0, deep_depth + band_soft * 2.0, d));
 
-	// Drifting wave streaks (lighter blobs in the open water).
-	float s = water_noise(v_world.xz * vec2(0.55, 1.1) + vec2(t * 0.12, t * 0.05));
-	float streak = smoothstep(0.30, 0.36, s) * smoothstep(0.25, 0.6, depth);
+	// Drifting wave crests: thin, broken light lines in the open water.
+	float s = water_noise(v_world.xz * vec2(0.32, 0.9) + vec2(t * 0.06, t * 0.03));
+	float crest = 1.0 - smoothstep(0.0, 0.035, abs(s - 0.18));
+	float breakup = smoothstep(-0.1, 0.25, water_noise(v_world.xz * 0.8 + vec2(-t * 0.05, 3.0)));
+	float streak = crest * breakup * smoothstep(0.25, 0.6, depth);
 	col = mix(col, shallow_color.rgb, streak * streak_strength);
 
 	// Shore foam: a solid line plus a ring that pulses outward.

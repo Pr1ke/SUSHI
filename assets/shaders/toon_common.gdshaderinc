@@ -28,7 +28,7 @@ uniform float band_mid_threshold : hint_range(-1.0, 1.0) = 0.02;
 uniform float band_softness : hint_range(0.0, 0.3) = 0.035;
 // Plum shadow tint, added to shadowed and mid bands.
 uniform vec4 shadow_tint : source_color = vec4(0.357, 0.294, 0.541, 1.0);
-uniform float shadow_tint_strength : hint_range(0.0, 2.0) = 0.35;
+uniform float shadow_tint_strength : hint_range(0.0, 2.0) = 0.45;
 group_uniforms rim;
 uniform vec4 rim_color : source_color = vec4(0.80, 0.92, 1.0, 1.0);
 uniform float rim_strength : hint_range(0.0, 2.0) = 0.22;

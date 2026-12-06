@@ -84,7 +84,7 @@ func _sit() -> void:
 	# Hands rest forward on the counter or the lap.
 	for i: int in _hands.size():
 		var side: float = -1.0 if i == 0 else 1.0
-		_hands[i].position = Vector3(side * 0.27, 0.42 + 0.01 * sin(_t * 2.0 + float(i)), -0.3)
+		_hands[i].position = Vector3(side * 0.31, 0.39 + 0.01 * sin(_t * 2.0 + float(i)), -0.35)
 
 
 func _work() -> void:
@@ -94,8 +94,8 @@ func _work() -> void:
 	_body.position.y = 0.0
 	_body.rotation = Vector3(deg_to_rad(-6.0), 0.0, 0.0)
 	if _hands.size() == 2:
-		_hands[0].position = Vector3(-0.22, 0.48, -0.36)
-		_hands[1].position = Vector3(0.24, 0.48 + chop * 0.12, -0.38)
+		_hands[0].position = Vector3(-0.25, 0.44, -0.41)
+		_hands[1].position = Vector3(0.28, 0.44 + chop * 0.11, -0.44)
 
 
 func _walk() -> void:

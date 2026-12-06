@@ -26,7 +26,7 @@ const KEYS: Array[Dictionary] = [
 		"top": "#6FB7E8", "hor": "#D6F1FF", "glow": 0.2, "water": 1.05},
 	{"hour": 16.0, "elev": 40.0, "az": 5.0, "sun": "#FFEBCB", "sun_e": 0.85, "amb": "#9690C9", "amb_e": 0.42,
 		"top": "#79B6E2", "hor": "#FFE7C4", "glow": 0.3, "water": 1.0},
-	{"hour": 17.5, "elev": 28.0, "az": 9.0, "sun": "#FFDDB2", "sun_e": 0.92, "amb": "#8C7BBE", "amb_e": 0.45,
+	{"hour": 17.5, "elev": 28.0, "az": 9.0, "sun": "#FFD397", "sun_e": 1.0, "amb": "#7E6CB8", "amb_e": 0.42,
 		"top": "#7E9FD6", "hor": "#FFC98F", "glow": 1.4, "water": 0.95},
 	{"hour": 19.5, "elev": 8.0, "az": 25.0, "sun": "#E9867A", "sun_e": 0.5, "amb": "#6B5BA6", "amb_e": 0.6,
 		"top": "#4A3D85", "hor": "#E88E8C", "glow": 2.4, "water": 0.7},

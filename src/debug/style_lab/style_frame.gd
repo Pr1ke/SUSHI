@@ -12,13 +12,13 @@ extends Node3D
 
 ## Camera presets: target point, orthographic size, yaw (degrees).
 const PRESETS: Dictionary = {
-	"overview": {"target": Vector3(-1.2, 0.0, -0.6), "size": 15.5, "yaw": 45.0},
-	"default": {"target": Vector3(-1.2, 0.0, -0.6), "size": 22.0, "yaw": 45.0},
+	"overview": {"target": Vector3(-1.9, 0.0, -1.7), "size": 10.4, "yaw": 45.0},
+	"default": {"target": Vector3(-1.4, 0.0, -1.6), "size": 22.0, "yaw": 45.0},
 	"tank": {"target": Vector3(-3.0, 0.6, -2.0), "size": 5.5, "yaw": 45.0},
-	"interior": {"target": Vector3(5.5, 0.6, -3.0), "size": 7.0, "yaw": 45.0},
+	"interior": {"target": Vector3(2.5, 0.6, -3.0), "size": 7.0, "yaw": 45.0},
 	"paddy": {"target": Vector3(-6.5, 0.2, 1.0), "size": 6.0, "yaw": 45.0},
 	"coast": {"target": Vector3(-6.0, -0.2, -7.5), "size": 8.0, "yaw": 45.0},
-	"rotated": {"target": Vector3(-1.2, 0.0, -0.6), "size": 15.5, "yaw": 135.0},
+	"rotated": {"target": Vector3(-1.4, 0.0, -1.6), "size": 11.0, "yaw": 135.0},
 }
 ## ART §2: pitch −30°.
 const PITCH_DEG: float = -30.0

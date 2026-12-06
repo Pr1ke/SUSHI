@@ -5,8 +5,8 @@ extends RefCounted
 ## behind the counter while two customers sit on stools. A paper lantern glows
 ## by the door. World positions assume the default camera (yaw 45°).
 
-## Shack centre (tiles x 3..8, z −5..−1).
-const CENTER: Vector3 = Vector3(5.5, 0.0, -3.0)
+## Shack centre (tiles x 0..5, z −5..−1).
+const CENTER: Vector3 = Vector3(2.5, 0.0, -3.0)
 ## Floor height of the shack model.
 const FLOOR_Y: float = 0.18
 
@@ -27,12 +27,12 @@ func build() -> void:
 	if shack != null:
 		set_cutaway(shack, ["wall_front", "wall_left"], true)
 	var counter_z: float = -3.2
-	_layout.place("restaurant_counter", 5.6, counter_z, 180.0, FLOOR_Y)
+	_layout.place("restaurant_counter", 2.6, counter_z, 180.0, FLOOR_Y)
 	for i: int in 4:
-		_layout.place("restaurant_stool", 5.6 - 1.4 + float(i) * 0.93, -2.45, float(i) * 23.0, FLOOR_Y)
-	_layout.place("machine_rice_cooker", 4.25, -4.5, 160.0, FLOOR_Y + 0.85)
+		_layout.place("restaurant_stool", 2.6 - 1.4 + float(i) * 0.93, -2.45, float(i) * 23.0, FLOOR_Y)
+	_layout.place("machine_rice_cooker", 1.6, -4.5, 160.0, FLOOR_Y + 0.85)
 	_add_beans()
-	_add_lantern(Vector3(7.62, 2.36, -0.72))
+	_add_lantern(Vector3(0.72, 2.36, -0.72))
 
 
 ## Shows the stub version of the named walls (and the full version of the
@@ -53,15 +53,15 @@ static func set_cutaway(shack: Node3D, cut_walls: Array, hide_roof: bool) -> voi
 
 
 func _add_beans() -> void:
-	var chef: Node3D = BeanLook.build({"role": "chef", "hair": "short", "skin": "skin_light",
-			"outfit": "noren_indigo", "hair_color": "ui_ink", "accent": "paper"})
-	_put(chef, Vector3(5.35, FLOOR_Y, -3.95), 180.0, BeanAnimator.State.WORK, 11)
+	var chef: Node3D = BeanLook.build({"role": "chef", "hair": "none", "skin": "skin_light",
+			"outfit": "noren_indigo", "hair_color": "wood_dark", "accent": "paper"})
+	_put(chef, Vector3(2.35, FLOOR_Y + 0.49, -3.92), -150.0, BeanAnimator.State.WORK, 11)
 	var guest_a: Node3D = BeanLook.build({"role": "customer", "hair": "bun", "skin": "skin_tan",
 			"outfit": "ui_accent", "hair_color": "wood_dark", "accent": "paper"})
-	_put(guest_a, Vector3(5.13, FLOOR_Y + 0.46, -2.45), -20.0, BeanAnimator.State.SIT, 23)
+	_put(guest_a, Vector3(2.13, FLOOR_Y + 0.46, -2.45), -70.0, BeanAnimator.State.SIT, 23)
 	var guest_b: Node3D = BeanLook.build({"role": "customer", "hair": "spiky", "skin": "skin_mid",
 			"outfit": "ui_good", "hair_color": "nori", "accent": "tamago"})
-	_put(guest_b, Vector3(6.06, FLOOR_Y + 0.46, -2.45), 35.0, BeanAnimator.State.SIT, 37)
+	_put(guest_b, Vector3(3.06, FLOOR_Y + 0.46, -2.45), -140.0, BeanAnimator.State.SIT, 37)
 
 
 func _put(bean: Node3D, pos: Vector3, yaw: float, state: BeanAnimator.State, seed_value: int) -> void:
