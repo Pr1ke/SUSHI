@@ -109,7 +109,8 @@ func simulate(dt: float) -> void:
 		if r > 0.001:
 			var tangent: Vector3 = Vector3(-p.z, 0.0, p.x) / r
 			steer += tangent * float(s["current"])
-			steer -= radial / r * (r - _orbit[i]) * float(s.get("orbit", 0.0))
+			var orbit: float = s.get("orbit", 0.0)
+			steer -= radial / r * (r - _orbit[i]) * orbit
 		# Soft cylinder walls and depth band.
 		if r > radius * 0.75:
 			steer -= radial / maxf(r, 0.001) * (r - radius * 0.75) * 9.0

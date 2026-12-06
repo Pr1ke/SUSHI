@@ -81,7 +81,7 @@ func _ready() -> void:
 ## and shared materials.
 func apply_hour(h: float) -> void:
 	var k: Dictionary = sample_keys(h)
-	_glow = float(k["glow"])
+	_glow = k["glow"]
 	var elev: float = deg_to_rad(float(k["elev"]))
 	var az: float = deg_to_rad(float(k["az"]))
 	var from_dir: Vector3 = Vector3(sin(az) * cos(elev), sin(elev), cos(az) * cos(elev)).normalized()

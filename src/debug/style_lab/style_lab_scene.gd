@@ -34,7 +34,7 @@ var _pixel_view: PixelViewport = null
 
 func _ready() -> void:
 	_pixel_view = _find_pixel_viewport()
-	var scale: int = DEFAULT_PIXEL_SCALE
+	var px_scale: int = DEFAULT_PIXEL_SCALE
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--camera="):
 			_preset = arg.substr(9)
@@ -43,14 +43,14 @@ func _ready() -> void:
 		elif arg.begins_with("--zoom="):
 			_zoom = float(arg.substr(7))
 		elif arg.begins_with("--pixel-scale="):
-			scale = clampi(int(arg.substr(14)), 1, 8)
+			px_scale = clampi(int(arg.substr(14)), 1, 8)
 		elif arg == "--no-outline":
 			post_fx.outlines_enabled = false
 		elif arg == "--no-vignette":
 			post_fx.vignette_enabled = false
 	build_scene(world)
 	set_hour(_hour)
-	set_pixel_scale(scale)
+	set_pixel_scale(px_scale)
 	apply_preset(_preset)
 
 
@@ -71,10 +71,10 @@ func set_hour(h: float) -> void:
 
 
 ## Switches between pixel rendering (scale 2+) and the smooth look (scale 1).
-func set_pixel_scale(scale: int) -> void:
-	var pixel: bool = scale > 1
+func set_pixel_scale(px_scale: int) -> void:
+	var pixel: bool = px_scale > 1
 	if _pixel_view != null:
-		_pixel_view.pixel_scale = scale
+		_pixel_view.pixel_scale = px_scale
 	var vp: Viewport = get_viewport()
 	vp.msaa_3d = Viewport.MSAA_DISABLED if pixel else Viewport.MSAA_4X
 	post_fx.pixel_mode = pixel
@@ -91,10 +91,12 @@ func apply_preset(preset_name: String) -> void:
 	var p: Dictionary = all[preset_name]
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
-	camera.size = _zoom if _zoom > 0.0 else float(p["size"])
+	var preset_size: float = p["size"]
+	var preset_yaw: float = p["yaw"]
+	camera.size = _zoom if _zoom > 0.0 else preset_size
 	camera.near = 1.0
 	camera.far = 200.0
-	camera.rotation_degrees = Vector3(PITCH_DEG, float(p["yaw"]), 0.0)
+	camera.rotation_degrees = Vector3(PITCH_DEG, preset_yaw, 0.0)
 	var target: Vector3 = p["target"]
 	camera.position = target + camera.basis.z * CAMERA_DISTANCE
 

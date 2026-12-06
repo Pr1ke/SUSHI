@@ -68,19 +68,20 @@ static func build_image() -> Image:
 	img.fill(Color(0.0, 1.0, 0.0, 1.0))
 	for rule: Array in RULES:
 		var parts: PackedStringArray = str(rule[0]).split(":")
-		var c: Vector2i = Palette.cell(parts[0])
+		var c: Vector2i = Palette.cell_of(parts[0])
 		if c.x < 0:
 			push_error("PixelDetail: unknown swatch '%s'" % parts[0])
 			continue
 		var alt_index: int = 255
 		var alt_name: String = str(rule[2])
 		if alt_name != "":
-			var a: Vector2i = Palette.cell(alt_name)
+			var a: Vector2i = Palette.cell_of(alt_name)
 			if a.x >= 0:
 				alt_index = a.x + a.y * 16
 		var tones: Array[int] = [0, 1, 2, 3]
 		if parts.size() == 2:
 			tones = [int(parts[1])]
+		var kind: int = rule[1]
 		for t: int in tones:
-			img.set_pixel(c.x * 4 + t, c.y, Color8(int(rule[1]), alt_index, 0, 255))
+			img.set_pixel(c.x * 4 + t, c.y, Color8(kind, alt_index, 0, 255))
 	return img

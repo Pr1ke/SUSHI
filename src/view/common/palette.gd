@@ -52,12 +52,15 @@ static func uv(swatch: String, tone: int = BASE_TONE) -> Vector2:
 
 
 ## Returns the atlas cell (column, row) of `swatch`, or (-1, -1) when unknown.
-static func cell(swatch: String) -> Vector2i:
+static func cell_of(swatch: String) -> Vector2i:
 	_ensure_loaded()
 	if not _swatches.has(swatch):
 		return Vector2i(-1, -1)
-	var c: Array = (_swatches[swatch] as Dictionary)["cell"]
-	return Vector2i(int(c[0]), int(c[1]))
+	var entry: Dictionary = _swatches[swatch]
+	var c: Array = entry["cell"]
+	var col: int = c[0]
+	var row: int = c[1]
+	return Vector2i(col, row)
 
 
 ## Parses "name" or "name:tone" and returns the UV, like the Blender kit does.

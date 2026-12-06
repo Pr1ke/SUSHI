@@ -48,7 +48,8 @@ func add_lamp(pos: Vector3, energy: float = 1.0, light_range: float = 3.0) -> Om
 	add_child(lamp)
 	_lamps.append(lamp)
 	_lamp_energy.append(energy)
-	_apply_lamps(maxf(float(TimeOfDayRig.sample_keys(hour)["glow"]), min_glow))
+	var glow: float = TimeOfDayRig.sample_keys(hour)["glow"]
+	_apply_lamps(maxf(glow, min_glow))
 	return lamp
 
 
@@ -57,12 +58,13 @@ func apply_hour(h: float) -> void:
 	var k: Dictionary = TimeOfDayRig.sample_keys(h)
 	var sun: Color = k["sun"]
 	# Daylight through the open side, warmed toward lamp light at night.
-	var night: float = clampf((float(k["glow"]) - 0.3) / 2.3, 0.0, 1.0)
+	var key_glow: float = k["glow"]
+	var night: float = clampf((key_glow - 0.3) / 2.3, 0.0, 1.0)
 	key_light.light_color = sun.lerp(Palette.color("lantern_glow"), 0.25 + 0.35 * night)
 	key_light.light_energy = lerpf(0.85, 0.45, night)
 	environment.ambient_light_color = Color("#B89AC8").lerp(Color("#6E5AA8"), night)
 	environment.ambient_light_energy = lerpf(0.5, 0.6, night)
-	var glow: float = maxf(float(k["glow"]), min_glow)
+	var glow: float = maxf(key_glow, min_glow)
 	ToonMaterials.set_toon_param(&"glow_energy", glow)
 	ToonMaterials.set_toon_param(&"rim_color", Color("#FFE3B8"))
 	for path: String in [ToonMaterials.WATER_TANK, ToonMaterials.GLASS]:
