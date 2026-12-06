@@ -203,18 +203,53 @@ func req_unlock() -> StringName:
 
 # --- shapes -------------------------------------------------------------------
 
-## An optional [code][width, height][/code] footprint in tiles;
-## [param fallback] when absent.
-func opt_size(field: String, fallback: Vector2i) -> Vector2i:
+## An optional [code][width, height][/code] footprint in tiles (each 1 to
+## [param max_side]); [param fallback] when absent.
+func opt_size(field: String, fallback: Vector2i, max_side: int = 64) -> Vector2i:
 	if not has(field):
 		return fallback
 	var items: Array = DataRead.as_array(data[field])
 	if not (data[field] is Array) or items.size() != 2:
 		error(field, "expected [width, height], got %s" % ContentText.describe(data[field]))
 		return fallback
-	var w: int = int(_number("%s[0]" % _path(field), items[0], 1.0, 1.0, 64.0, false, true))
-	var h: int = int(_number("%s[1]" % _path(field), items[1], 1.0, 1.0, 64.0, false, true))
+	var w: int = int(_number("%s[0]" % _path(field), items[0], 1.0, 1.0, max_side, false, true))
+	var h: int = int(_number("%s[1]" % _path(field), items[1], 1.0, 1.0, max_side, false, true))
 	return Vector2i(w, h)
+
+
+## A list of exactly [param count] whole numbers in [param min_value]..[param max_value]
+## (a position [code][x, y][/code], a rectangle [code][x, y, w, h][/code]). Empty
+## when absent (an error too when [param required]) or malformed.
+func int_list(field: String, count: int, required: bool, min_value: int = 0, max_value: int = 65535) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	if not has(field):
+		if required:
+			error(field, "missing required field")
+		return out
+	var items: Array = DataRead.as_array(data[field])
+	if not (data[field] is Array) or items.size() != count:
+		error(field, "expected a list of %d numbers, got %s" % [count, ContentText.describe(data[field])])
+		return out
+	for i: int in count:
+		var before: int = _errors.size()
+		var value: float = _number("%s[%d]" % [_path(field), i], items[i], 0.0, min_value, max_value, false, true)
+		if _errors.size() != before:
+			return PackedInt32Array()
+		out.append(int(value))
+	return out
+
+
+## A list of non-empty strings, kept as written. Required lists must have at
+## least one string.
+func string_list(field: String, required: bool) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var items: Array = _list_items(field, required)
+	for i: int in items.size():
+		if typeof(items[i]) != TYPE_STRING or str(items[i]).is_empty():
+			_add("%s[%d]" % [_path(field), i], "expected a non-empty string, got %s" % ContentText.describe(items[i]))
+			continue
+		out.append(str(items[i]))
+	return out
 
 
 ## A required time of day [code]"HH:MM"[/code] (00:00 to 24:00) in minutes after

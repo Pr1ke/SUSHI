@@ -1,49 +1,61 @@
 class_name BuildingDef
-extends ContentDef
-## A placeable that runs no recipe: seating, storage, and later containers and
-## water devices. File: [code]data/buildings.json[/code].
+extends PlaceableDef
+## A placeable that runs no recipe: seating, storage, tanks, water devices,
+## pipes, painted plots and restaurant exteriors. File:
+## [code]data/buildings.json[/code].
 ## [codeblock]
-## {"id": "counter", "name": "Sushi counter", "kind": "seating", "category": "restaurant",
-##  "seats": 4, "unlock": "start"}
+## {"id": "round_tank", "name": "Round tank", "kind": "container", "category": "farm",
+##  "size": [3, 3], "volume_m3": 2, "draw_lpm": 10, "cost": 4000, "unlock": "start"}
+## {"id": "field_plot", "name": "Field", "kind": "plot", "category": "farm",
+##  "layer": "ground", "terrain": ["land"], "stacks_with": ["pipe"], "cost": 0, "unlock": "start"}
 ## [/codeblock]
+## Name, category, size, prices, unlock and placement come from [PlaceableDef].
 
 ## What it is, so placement knows what entity to create. Extend this list when a
 ## new kind of building arrives.
-const KINDS: Array[StringName] = [&"seating", &"storage"]
+## - [code]seating[/code], [code]storage[/code]: restaurant and farm furniture.
+## - [code]container[/code]: holds water and livestock (tanks, CONTENT §4).
+## - [code]water_source[/code]: pumps water into a network (well pump, sea intake).
+## - [code]pipe[/code]: one pipe tile on the pipe layer.
+## - [code]plot[/code]: painted as an area on the ground layer (fields, paddies);
+##   [member PlaceableDef.cost] is per tile.
+## - [code]restaurant[/code]: a closed building exterior on the farm whose
+##   interior is its own map (M1-09).
+const KINDS: Array[StringName] = [&"seating", &"storage", &"container", &"water_source", &"pipe",
+		&"plot", &"restaurant"]
 ## Storage climates (GDD §8.5); [code]&""[/code] for non-storage buildings.
 const STORAGE: Array[StringName] = [&"ambient", &"cold", &"freezer"]
+## Water types a source delivers (GDD §8.1).
+const WATER: Array[StringName] = [&"fresh", &"salt"]
 
-## Display name (English).
-var name: String = ""
 ## One of [constant KINDS].
 var kind: StringName = &"seating"
-## Build-menu category, one of [constant MachineDef.CATEGORIES].
-var category: StringName = &"restaurant"
-## Footprint in tiles before rotation; 1 × 1 when the data doesn't say.
-var size: Vector2i = Vector2i(1, 1)
 ## Customer seats it provides (0 for non-seating).
 var seats: int = 0
 ## Storage climate, one of [constant STORAGE]; required for [code]storage[/code] buildings.
 var storage: StringName = &""
-## Purchase price in coins, or -1 when it has no price yet (not buildable).
-var cost: int = -1
-## [code]&"start"[/code] or the research node that unlocks it.
-var unlock: StringName = &"start"
+## Water volume in m³ ([code]container[/code] only).
+var volume_m3: float = 0.0
+## Litres per minute it draws from its network ([code]container[/code] only).
+var draw_lpm: float = 0.0
+## Litres per minute it supplies ([code]water_source[/code] only).
+var supply_lpm: float = 0.0
+## Water type it supplies, one of [constant WATER] ([code]water_source[/code] only).
+var water: StringName = &""
+## Fixed water temperature in °C, or NAN when it follows the season (sea intake).
+var water_temp_c: float = NAN
 
 
-## True when it has a purchase price.
-func has_cost() -> bool:
-	return cost >= 0
+## True for painted area kinds ([code]plot[/code]).
+func is_paintable() -> bool:
+	return kind == &"plot"
 
 
 ## Reads an entry of [code]buildings.json[/code].
 static func read(r: ContentEntryReader) -> BuildingDef:
 	var def: BuildingDef = BuildingDef.new()
-	def.id = r.id
-	def.name = r.req_string("name")
+	def._read_head(r)
 	def.kind = r.req_enum("kind", KINDS)
-	def.category = r.req_enum("category", MachineDef.CATEGORIES)
-	def.size = r.opt_size("size", Vector2i(1, 1))
 	def.seats = r.opt_int("seats", 0, 0, 64)
 	if def.kind == &"seating" and def.seats <= 0:
 		r.error("seats", "must be > 0 for a seating building")
@@ -51,6 +63,30 @@ static func read(r: ContentEntryReader) -> BuildingDef:
 		def.storage = r.req_enum("storage", STORAGE)
 	elif r.has("storage"):
 		r.error("storage", "only applies to storage buildings")
-	def.cost = r.opt_int("cost", -1, 0)
-	def.unlock = r.req_unlock()
+	def._read_water(r)
+	var default_layer: StringName = &"building"
+	if def.kind == &"plot":
+		default_layer = &"ground"
+	elif def.kind == &"pipe":
+		default_layer = &"pipe"
+	def._read_tail(r, default_layer)
+	if def.kind == &"plot" and def.placement.layer != &"ground":
+		r.error("layer", "a plot must be on the ground layer")
 	return def
+
+
+func _read_water(r: ContentEntryReader) -> void:
+	if kind == &"container":
+		volume_m3 = r.req_float("volume_m3", 0.0, 1000000.0, true)
+		draw_lpm = r.req_float("draw_lpm", 0.0, 100000.0)
+	if kind == &"water_source":
+		supply_lpm = r.req_float("supply_lpm", 0.0, 100000.0, true)
+		water = r.req_enum("water", WATER)
+		if r.has("temp_c"):
+			water_temp_c = r.req_float("temp_c", -5.0, 60.0)
+	for field: String in ["volume_m3", "draw_lpm", "supply_lpm", "water", "temp_c"]:
+		var allowed: bool = (kind == &"container" and field in ["volume_m3", "draw_lpm"]) \
+				or (kind == &"water_source" and field in ["supply_lpm", "water", "temp_c"])
+		if not allowed and r.data.has(field):
+			r.has(field)
+			r.error(field, "doesn't apply to a %s building" % kind)

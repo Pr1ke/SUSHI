@@ -40,6 +40,7 @@ const TABLES: Array[Array] = [
 	[&"research", "research.json", "research node"],
 	[&"supplier", "supplier.json", "supplier offer"],
 	[&"balance", "balance.json", "balance section"],
+	[&"maps", "map.json", "map"],
 ]
 
 ## Every problem found while loading. Empty when the content is valid. Read only.
@@ -228,6 +229,24 @@ func building(id: StringName) -> BuildingDef:
 func all_buildings() -> Array[BuildingDef]:
 	var out: Array[BuildingDef] = []
 	out.assign(defs(&"buildings"))
+	return out
+
+
+## The machine or building [param id] (ids are unique across both), or null.
+func placeable(id: StringName) -> PlaceableDef:
+	var found: PlaceableDef = machine(id)
+	return found if found != null else building(id)
+
+
+## The map [param id] of [code]map.json[/code], or null.
+func map_def(id: StringName) -> MapDef:
+	return def(&"maps", id) as MapDef
+
+
+## Every map definition, sorted by id.
+func all_map_defs() -> Array[MapDef]:
+	var out: Array[MapDef] = []
+	out.assign(defs(&"maps"))
 	return out
 
 

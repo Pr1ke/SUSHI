@@ -24,6 +24,7 @@ func validate(refs: Array[ContentRef]) -> Array[ContentError]:
 	_check_refs(refs)
 	_check_groups()
 	_check_reachability()
+	_errors.append_array(MapContentChecks.check(_db))
 	return _errors
 
 

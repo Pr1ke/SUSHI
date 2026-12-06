@@ -315,7 +315,7 @@ Notes for next agent:
 ---
 
 ### M0-05 · Grid and placement model (sim)
-Status: todo · Branch: — · Workstream: CORE · Depends on: M0-02, M0-03
+Status: review · Branch: task/M0-05-grid-model · Workstream: CORE · Depends on: M0-02, M0-03
 Read: TECH §4.1 · GDD §7
 
 Build:
@@ -328,16 +328,93 @@ Build:
 - A starting map generator for the fixed island layout (a hand-authored height and terrain map in `data/map.json`), matching CONTENT §13 and the zones in GDD §7.
 
 Acceptance:
-- [ ] Tests:
+- [x] Tests:
   - placing on invalid terrain is rejected
   - overlaps are rejected unless the layers allow them
   - rotation changes the footprint correctly
   - removing a structure frees its tiles
   - an unowned plot is rejected
   - the cost is deducted
-- [ ] The map generator produces the same map every time, and it includes the starting structures.
+- [x] The map generator produces the same map every time, and it includes the starting structures.
 
-Notes for next agent: —
+Evidence (2026-12-06):
+- `tools/test.ps1`: 31 scripts, 273 tests, 2,445 asserts, all pass. M0-05 adds 5 scripts and 43 tests.
+- `tests/sim/test_placement_commands.gd` covers each acceptance bullet through real ticks:
+  - **Invalid terrain:** shallow, rock and road are rejected, and so is a sea intake on land.
+  - **Overlaps:** two structures on one layer are rejected. A pipe may run under a field (both allow it). A pump on a field, or a pipe under a tank, is rejected. If only one side allows stacking, it is still rejected.
+  - **Rotation:** a 2 × 1 station becomes 1 × 2 after a quarter turn, and the rotation decides whether it fits.
+  - **Removal:** removing frees the tiles; a removed area keeps the pipe under it; a facade linked to an interior can't be removed.
+  - **Unowned land:** an unowned plot, or a footprint straddling one, is rejected. After `BuyLandPlot` it can be built on. Land plot rules are tested too.
+  - **Cost:** deducted for the tank (4,000), the pipe (20) and land (5,000), and per tile for a priced plot. Too few coins is rejected and changes nothing.
+  - **Command logs:** every command survives a JSON round trip.
+- `tests/sim/test_new_game.gd`:
+  - Same seed gives the same hash. Another seed gives a byte-identical farm map.
+  - `build_map` reports no problems, and every starting structure stands on owned land.
+  - The start is 1 round tank, 6 pipes in a straight run from the tank to the shallows (and the sea intake validates there), 1 well pump, a 6 × 6 field, the shack facade with `interior_map_id = &"shack"`, 20,000 coins and 4 owned plots forming 32–95 × 96–159.
+  - The GDD §7 zones check out: coast in the start area, a rocky hills zone, clear lowlands, town streets, and the shack at the town edge.
+- `tests/integration/test_save_maps.gd`:
+  - A world with **two maps** (an outdoor 16 × 16 map plus an interior 8 × 6 room with floor and wall) round trips through `SaveStore` with an equal hash. Both worlds then run 50 more ticks with the same commands on both maps, and the hashes still match.
+  - A new-game world also round trips.
+  - Worlds without maps write no `maps` key, so M0-04's `FIXTURE_HASH` is unchanged.
+- `tests/sim/test_world_grid.gd` covers the rotation helpers, plots, interior ownership, occupancy and the terrain run-length save form. `tests/data/test_content_grid.gd` covers the CONTENT §4 numbers, placement fields, 9 broken `map.json` cases (each with one clear line) and the machine/building id collision.
+- Screenshots (opened and checked): `out/screens/m0-05_grid.png` is the default boot view of the real farm grid. `m0-05_grid_wide.png` (`--cam-size=60 --cam-focus=96,128`) shows the coast, roads, town grid and boulders. `m0-05_ghost_valid.png` (`--cam-focus=52,106 --cursor=center --ghost`) shows a green 3 × 3 tank ghost on free owned land. `m0-05_ghost_invalid.png` (`--cam-focus=43,117 ...`) shows it red over the starting tank's tiles: structures aren't drawn yet, so this proves the dry run reads the real grid.
+- Warnings lint: I ran every GDScript warning at 2 through a temporary root `override.cfg`. None of this task's files warn. The remaining hits are pre-existing ones in M0-09's view and style-lab files, M0-01's `test_project_settings.gd` and M0-02's `counter_add_command.gd`. I removed the override afterwards.
+
+Notes for next agent:
+- **Revised mid-task for the two-map design (D4, 2026-12-06).** `world.maps` holds one `WorldGrid` per map: `&"farm"` (`outdoor`, with land plots) and, from M1-09, one `interior` map per restaurant (`floor` and `wall` terrain, no plots). Every command carries a map id. The starting state builds the farm only. The shack is a closed facade on the farm that links its future interior map. The cutaway "shack lot" idea was dropped.
+- **What exists.**
+  - `src/sim/world/`:
+    - `WorldGrid`, `PlacedStructure`
+    - `Placement` (shared checks plus `build`)
+    - `PlaceStructureCommand`, `RemoveStructureCommand`, `PaintAreaCommand`, `BuyLandPlotCommand`
+    - `NewGame` (the starting-map builder)
+  - `src/sim/economy/wallet_system.gd`: `WalletSystem`, a placeholder for coins.
+  - `src/core/content/`:
+    - `defs/placeable_def.gd`: the new base of `MachineDef` and `BuildingDef`.
+    - `defs/placement_spec.gd`, `defs/map_def.gd`, `defs/map_placement.gd`, `map_content_checks.gd`.
+  - `data/map.json`: a new content table, `maps`. `data/buildings.json` gains 9 entries.
+  - `src/view/terrain/world_grid_terrain_source.gd`.
+- **Grid API** (`world.map(&"farm")` returns a `WorldGrid`).
+  - **Tiles:** `size`, `kind`, `plot_size`, `in_bounds(x, y)`, `contains_rect(r)`, `terrain_at` / `set_terrain` (`WorldGrid.Terrain`: SEA, SHALLOW, SAND, LAND, ROCK, ROAD, FLOOR, WALL; append only), `occupant(WorldGrid.Layer.X, x, y)` (GROUND, BUILDING, PIPE, BELT; 0 means free).
+  - **Plots:** `has_plots`, `plot_grid_size`, `plot_of`, `plot_rect`, `is_plot_owned` / `set_plot_owned`, `owned_plots`, `is_tile_owned`. On interiors `is_tile_owned` is true everywhere; that is the hook for M1-09's room bounds and expansion. `borders_owned_plot`.
+  - **Structures:** `structure(id)`, `structures()` (by id), `structures_of(def)`, `structure_count`. `add_structure` and `remove_structure` do no validation.
+  - **Rotation:** `WorldGrid.rotated_size(size, r)`, `footprint_rect(origin, size, r)`, `rotate_offset(local, size, r)`. `r` is quarter turns clockwise seen from above, so east turns into south. Use `rotate_offset` for machine ports.
+  - **World:** `world.maps`, `world.map(id)`, `world.add_map(grid)`, `world.map_ids()` (sorted).
+- **PlacedStructure** fields: `id` (an entity whose kind is the definition id), `def_id`, `origin`, `size` (already rotated; for an area, the painted rect), `rotation`, `layer`, `interior_map_id`. A painted area is **one structure** covering its rect, so M1-03 keys per-tile crop state by that entity id.
+- **Commands** (all apply through `SimDriver.push_command`, all take a map id first):
+  - `PlaceStructureCommand.new(map, def, origin, rotation)`. `origin` is the min corner of the **rotated** footprint, the same convention as `TileCursor.ghost_origin`. `placed_id` holds the new id after apply. `footprint(world)` gives the covered rect.
+  - `RemoveStructureCommand.new(map, id)`. No refund yet. A structure with an `interior_map_id` can't be removed.
+  - `PaintAreaCommand.new(map, def, rect)`, for paintable defs only (`kind: plot`). Cost is per tile; the cap is 4,096 tiles.
+  - `BuyLandPlotCommand.new(map, plot)`: the plot must border an owned plot, and it costs `balance.land_plot_price`.
+  - Check order and messages: unknown map, then for sale and unlocked (anything that isn't `"start"` is "not unlocked yet" until M3), then bounds, terrain, ownership, overlap, then coins. See `Placement`.
+  - Events: `structure_placed` (data: map, def, origin, size, rotation), `structure_removed` (map, def), `land_plot_bought` (map, plot), `coins_changed` (delta, balance, reason).
+  - Views dry-run `validate(world)`. `WorldView._can_place` does this for `DEMO_DEF = &"round_tank"`.
+- **Placement data** (any machine or building entry; see `PlacementSpec`):
+  - `"layer"` defaults to `building`; plots default to `ground` and pipes to `pipe`.
+  - `"terrain"` defaults to land, sand and floor.
+  - `"stacks_with"` lists layers and defaults to none. Two structures on different layers may share a tile only when **both** list the other's layer. The same layer never shares.
+  - `content.placeable(id)` looks in machines, then buildings. Their ids must not collide (validated).
+- **Map format** (`data/map.json`, `MapDef`): an array of maps with `id`, `name`, `kind`, `size`, `plot_size` (0 for interiors), `start`, `start_focus`, `legend` (one ASCII character per terrain name), `zones` ({id, rect}), `start_owned_plots`, `start_structures` ({def, at, rotation, interior_map}), `start_areas` ({def, rect}), and `rows`.
+  - `rows` has one string per row, north to south, one character per tile, west to east: `~` sea, `-` shallow, `:` sand, `.` land, `^` rock, `#` road. The rows are hand-editable (I drew them once with a throwaway script and didn't commit it).
+  - Errors name the row and the character. Starting structures are checked for definition, shape and bounds at load, and for terrain, ownership and overlap by `NewGame.build_map` (a test keeps that at zero problems).
+  - Farm layout: sea to the west with a bay in the south-west, owned plots x 1–2 and y 3–4, the farmyard road along y 132, lowlands east (no rocks), rocky hills north-east, the town south (streets at y 156, 184 and 212).
+  - Starting structures: tank at 42,116; pipes on 36–41 × 117 (the sea intake site is the shallow tile 35,117); well at 66,126; field at 68,124 (6 × 6); shack facade at 78,150 (6 × 5), facing the town's north street.
+- **New game.** `NewGame.create_world(seed[, content])` = `SimWorld.create_default` + starting coins + every `start: true` map. `SimDriver` now starts with it (a one-line change). **M0-08 scenarios should start from `NewGame.create_world`.** `create_default` stays a blank world with no maps. Starting structures push no surviving events, so systems that track structures (M1-01 tanks, M1-03 plots) must also read `grid.structures_of(...)` on their first tick and after a load.
+- **Coins placeholder (M1-12 replaces it).** `WalletSystem` (system id `wallet`, ECONOMY slot) holds only `coins`. It is set from `balance.starting_coins` by `NewGame` and saved like any system. Use the statics: `WalletSystem.balance(world)`, `can_afford`, `spend(world, n, reason)`, `add`. Only `Placement.check_cost` and the three paying commands call it. Coins never go negative here. `meta.json`'s `coins` is still null: `SaveFormat.build_meta` can read `WalletSystem.balance` once M1-12 settles the API.
+- **Save.** `SimWorld.to_dict()` adds `"maps": [grid.to_dict()...]` (sorted by id) **only when the world has maps**. That keeps bare worlds' hashes, and M0-04's schema 1 fixture, unchanged, so no migration was needed. A map saves terrain as run-length pairs `[value, count, ...]`, owned plot indices and its structures. Occupancy is rebuilt on load.
+- **View.** `WorldGridTerrainSource.new(world, map_id)` reads the grid live. FLOOR draws as land and WALL as rock until M1-09 adds view kinds. `WorldView` shows `SimDriver.world`'s farm and rebuilds on `world_changed`. With no farm it falls back to the stub island. The camera starts at the map's `start_focus` (64,124). `TileCursor.demo_footprint` is new, so the B and `--ghost` ghost uses the demo definition's size. **Structures aren't drawn yet:** M1-02, M1-04 and M1-09 draw them from `grid.structures()`. Picking still ignores heights (the map has none, see Decisions).
+- **Decisions** (small gaps, decided here).
+  - **Sizes CONTENT doesn't give** come from the G1 style frame: round tank 3 × 3, well pump 1 × 1, shack 6 × 5. The sea intake is 1 × 1 and unlocked at start.
+  - **Free plots.** Field and paddy painting is free (`cost: 0` per tile), because CONTENT has no plot price.
+  - **Land price placeholder.** `balance.land_plot_price` is 5,000, a placeholder; CONTENT has no land price.
+  - **Storage shelf and cold storage** are added without a price, so they aren't buildable until M1-05 adds size, price and capacity.
+  - **The export dock (CONTENT §13) is not placed.** Its definition belongs to M1-17, which should add it to `start_structures` near the shack.
+  - **No height map.** The card said "height and terrain map", but nothing in the sim uses heights and the view picks at y = 0. Add a `heights` field to `MapDef` if hills ever need it.
+  - **Placeables share a base class.** `MachineDef` and `BuildingDef` now share `PlaceableDef` (name, category, size, cost, running cost, unlock, placement). `BuildingDef` gains the kinds container, water_source, pipe, plot and restaurant, plus `volume_m3`, `draw_lpm`, `supply_lpm`, `water` and `temp_c` (CONTENT §4).
+- **Gotchas.**
+  - Each `NewGame.create_world` builds the full 256 × 256 farm (65,536 tiles). Use `GridTestSupport.small_world()` (16 × 16) in tests unless you need the real map.
+  - `ContentEntryReader.opt_size` takes a `max_side` (default 64). New readers: `int_list` and `string_list`.
+  - Tests that add a map to a bare `SimWorld.new` world change its hash. Only `create_default` worlds have a wallet, and a bare world treats every cost above 0 as unaffordable.
 
 ---
 

@@ -3,6 +3,7 @@
     "id": "economy",
     "starting_coins": 20000,
     "seed_price_per_tile": 5,
+    "land_plot_price": 5000,
     "_note": "CONTENT 1 (starting coins) and 11 (seeds)."
   },
   {

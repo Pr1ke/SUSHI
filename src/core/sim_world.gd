@@ -43,6 +43,11 @@ var systems: Array[SimSystem] = []
 ## Read-only content definitions from data/ ([ContentDB]). Shared by every world
 ## and not state: never saved or hashed. Set from [method ContentDB.shared].
 var content: ContentDB
+## The maps by id ([WorldGrid]): the farm ([code]&"farm"[/code]) and, later, one
+## interior per restaurant. Every map simulates; only the view switches. Use
+## [method map] and [method add_map]. A new game gets its maps from [NewGame];
+## a bare world has none (and then saves no [code]"maps"[/code] key).
+var maps: Dictionary[StringName, WorldGrid] = {}
 
 var _systems_by_id: Dictionary[StringName, SimSystem] = {}
 
@@ -109,6 +114,29 @@ func has_system(id: StringName) -> bool:
 	return _systems_by_id.has(id)
 
 
+## The map [param id] ([code]&"farm"[/code]), or null.
+func map(id: StringName) -> WorldGrid:
+	return maps.get(id, null)
+
+
+## Adds [param grid] under its [member WorldGrid.id], replacing a map with the
+## same id.
+func add_map(grid: WorldGrid) -> void:
+	maps[grid.id] = grid
+
+
+## The map ids, sorted.
+func map_ids() -> Array[StringName]:
+	var names: Array[String] = []
+	for id: StringName in maps:
+		names.append(String(id))
+	names.sort()
+	var out: Array[StringName] = []
+	for name: String in names:
+		out.append(StringName(name))
+	return out
+
+
 ## The ids of the registered systems, in tick order.
 func system_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
@@ -158,7 +186,7 @@ func to_dict() -> Dictionary:
 	var system_states: Dictionary = {}
 	for s: SimSystem in systems:
 		system_states[String(s.system_id())] = s.save_state()
-	return {
+	var out: Dictionary = {
 		"seed": str(world_seed),
 		"tick": tick,
 		"clock": clock.to_dict(),
@@ -167,6 +195,14 @@ func to_dict() -> Dictionary:
 		"commands": commands.to_dict(),
 		"systems": system_states,
 	}
+	# Only worlds with maps write the key, so map-less worlds (and saves made
+	# before maps existed) keep their hash.
+	if not maps.is_empty():
+		var map_list: Array = []
+		for id: StringName in map_ids():
+			map_list.append(maps[id].to_dict())
+		out["maps"] = map_list
+	return out
 
 
 ## Loads [method to_dict] output into this world, which must already have its
@@ -181,6 +217,9 @@ func load_dict(data: Dictionary) -> void:
 	rng_streams = RngStreams.from_dict(world_seed, DataRead.as_dict(data.get("rng")))
 	commands = CommandQueue.from_dict(DataRead.as_dict(data.get("commands")))
 	events = EventQueue.new()
+	maps = {}
+	for entry: Variant in DataRead.as_array(data.get("maps")):
+		add_map(WorldGrid.from_dict(DataRead.as_dict(entry)))
 	var system_states: Dictionary = DataRead.as_dict(data.get("systems"))
 	for key: Variant in system_states:
 		var id: StringName = StringName(str(key))

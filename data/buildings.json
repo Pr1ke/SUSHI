@@ -8,5 +8,51 @@
     "id": "fridge", "name": "Pantry fridge", "kind": "storage", "category": "restaurant",
     "storage": "cold", "unlock": "start",
     "_note": "The shack's fridge (CONTENT 13), a cold storage subtype. CONTENT gives no price, size or capacity yet."
+  },
+  {
+    "id": "round_tank", "name": "Round tank", "kind": "container", "category": "farm", "size": [3, 3],
+    "volume_m3": 2, "draw_lpm": 10, "cost": 4000, "unlock": "start",
+    "_note": "CONTENT 4 (Containers). CONTENT gives no footprint: 3 x 3 as in the G1 style frame (M0-05)."
+  },
+  {
+    "id": "well_pump", "name": "Well pump", "kind": "water_source", "category": "water", "size": [1, 1],
+    "supply_lpm": 40, "water": "fresh", "temp_c": 12, "running_cost_per_hour": 5, "cost": 1500, "unlock": "start",
+    "_note": "CONTENT 4 (Water devices). CONTENT gives no footprint: 1 x 1 as in the G1 style frame (M0-05)."
+  },
+  {
+    "id": "sea_intake", "name": "Sea intake", "kind": "water_source", "category": "water", "size": [1, 1],
+    "supply_lpm": 120, "water": "salt", "running_cost_per_hour": 10, "cost": 3000, "unlock": "start",
+    "terrain": ["shallow"],
+    "_note": "CONTENT 4 (Water devices). Seasonal temperature and plankton come with M2-01. Built in the shallows. CONTENT gives no footprint or unlock: 1 x 1, start (M0-05)."
+  },
+  {
+    "id": "pipe", "name": "Pipe", "kind": "pipe", "category": "water", "layer": "pipe",
+    "terrain": ["land", "sand", "road"], "stacks_with": ["ground", "belt"], "cost": 20, "unlock": "start",
+    "_note": "CONTENT 4: pipes cost 20 per tile. One entry per tile. Runs under plots and belts (M0-05)."
+  },
+  {
+    "id": "field_plot", "name": "Field", "kind": "plot", "category": "farm", "layer": "ground",
+    "terrain": ["land"], "stacks_with": ["pipe"], "cost": 0, "unlock": "start",
+    "_note": "GDD 8.3, painted as an area. Cost is per tile; CONTENT gives no price for painting plots, so it is free for now (M0-05)."
+  },
+  {
+    "id": "paddy_plot", "name": "Paddy", "kind": "plot", "category": "farm", "layer": "ground",
+    "terrain": ["land"], "stacks_with": ["pipe"], "cost": 0, "unlock": "start",
+    "_note": "GDD 8.3, painted as an area; bunds are drawn automatically (M1-04). Free for now, like the field (M0-05)."
+  },
+  {
+    "id": "storage_shelf", "name": "Storage shelf", "kind": "storage", "category": "farm",
+    "storage": "ambient", "unlock": "start",
+    "_note": "GDD 8.5 shelves. CONTENT gives no price, size or capacity yet: not buildable until M1-05 adds them."
+  },
+  {
+    "id": "cold_storage", "name": "Cold storage", "kind": "storage", "category": "farm",
+    "storage": "cold", "unlock": "start",
+    "_note": "GDD 8.5 cold storage (x0.25 decay). CONTENT gives no price, size or capacity yet: not buildable until M1-05 adds them."
+  },
+  {
+    "id": "shack", "name": "Old shack", "kind": "restaurant", "category": "restaurant", "size": [6, 5],
+    "unlock": "start",
+    "_note": "CONTENT 13: the shack's facade at the town edge of the farm map. Its interior is its own map (D4, M1-09); the structure links it with interior_map. 6 x 5 as in the G1 style frame. Not for sale."
   }
 ]
