@@ -820,7 +820,7 @@ Notes for next agent:
 ---
 
 ### M0-11 · Debug console and overlay
-Status: in-progress · Branch: task/M0-11-debug-tools · Workstream: CORE · Depends on: M0-02, M0-08
+Status: review · Branch: task/M0-11-debug-tools · Workstream: CORE · Depends on: M0-02, M0-08
 Read: TECH §10
 
 Build:
@@ -830,7 +830,34 @@ Build:
 - **`tools/lint.ps1`** (added by the orchestrator 2026-12-06). Headless runs don't print GDScript warnings, so "no new warnings" can't be checked yet. Write a temporary, git-ignored `override.cfg` that raises every GDScript warning to an error, run `--headless --check-only -s <file>` (or one load pass) over every `.gd` file in `src/` and `tests/`, report the result, and remove the override. Fix the existing `unsafe_call_argument` in `tests/integration/test_project_settings.gd`. Add the lint step to the CLAUDE.md task checklist. The lint must end clean on main: also fix the existing warnings that M0-05, M0-08 and M0-09b reported in `palette.gd` (its `unsafe_*` warnings block linting every file that depends on it), `fish_school.gd`, `style_lab_terrain.gd`, the `style_frame*.gd` files, `time_of_day_rig.gd` and `counter_add_command.gd`.
 
 Acceptance:
-- [ ] `ff 1d` on the empty scenario advances one game day. `speed 16` works in debug builds.
-- [ ] `tools/bench.ps1 -Scenario empty` writes a report.
+- [x] `ff 1d` on the empty scenario advances one game day. `speed 16` works in debug builds.
+- [x] `tools/bench.ps1 -Scenario empty` writes a report.
 
-Notes for next agent: —
+Evidence (2026-12-06, after merging main with M0-10):
+- `tools/test.ps1`: 45 scripts, 382 tests, 3,354 asserts, all pass. M0-11 adds 4 scripts and 36 tests: `tests/sim/test_debug_commands.gd` (13), `tests/integration/test_console.gd` (15), `test_tick_stats.gd` (3), `test_bench.gd` (5).
+- `tools/lint.ps1`: `checked 196, failed 0`, `PASS: no GDScript warnings`. A planted file with an unused variable and a Variant method call fails with `src/debug/lint_probe/probe.gd:5: The local variable "unused" is declared but never used ...` and `:6: The method "size()" is not present on the inferred type "Variant" ...`, exit 1; `override.cfg` is gone afterwards in both cases.
+- `ff 1d` / `speed 16`: `test_ff_one_day_on_the_empty_scenario_advances_one_game_day` (coarse and `live`: day + 1, same time, +12,000 ticks) and `test_driver_context_drives_the_sim_driver` (through the real `SimDriver` autoload: `SimDriver.speed == 16`, ff applies a queued `coins` command, the jump's wall time isn't owed afterwards). In a real window: `tools/run.ps1 -Scenario empty -Shot out/screens/m0-11_console.png -ShotDelayFrames 120 --debug-console --debug-overlay "--console-exec=help;coins 1234;time 17:30;ff 1d;speed 16;spawn customer tourist"` logged `ff 1d: 12000 ticks (48 coarse steps) in 0.5 ms; now day 2 17:30`, and the overlay reads `speed 16x`, `day 2 17:41 tick 12096` 120 frames later.
+- Screenshot (opened and checked): `out/screens/m0-11_console.png`. The console covers the top 42% (dark strip, monospace, typed lines in cyan, the stub reply in red), the overlay sits top-right over it, both at full resolution above the pixel-rendered farm (M0-10 pipeline). Debug UI, so no ART check beyond legibility.
+- Bench: `tools/bench.ps1 -Scenario empty` wrote `out/bench/empty.md`: 1920 x 1080, RTX 3080, 1,801 frames in 10 s, fps 180.0 (1% low 180.0, vsync), 100 ticks, tick 0.0152 ms average, 0.0180 ms p99, 0 dropped, 10 entities. `-Headless -Speed 4 -Scenario style_frame -Seconds 3` also works (120 ticks, 40 per s).
+
+Notes for next agent:
+- **What exists.**
+  - `src/debug/console/`: `ConsoleCommand` (abstract), `ConsoleRegistry` (discovery, `execute(line, ctx)`, `complete(prefix)`), `ConsoleArgs` (tokenize with quotes, `parse_duration` `1d`/`6h`/`90m`/`1d6h30m`/bare minutes, `format_duration`, `parse_time`), `ConsoleReply`, `ConsoleContext` (works on a plain world: tests, headless), `DriverConsoleContext` (forwards to `SimDriver`), `DebugConsole` (the panel), `commands/` (help, coins, time, speed, ff; stubs unlock, spawn, scenario on `StubConsoleCommand`).
+  - `src/debug/debug_overlay.gd` (`DebugOverlay`, pure `compose()`), `src/debug/debug_tools.gd` (the `DebugTools` autoload, registered after `Boot`; owns a CanvasLayer at layer 110, so it is not in `main.tscn` and stays at full resolution).
+  - Debug sim commands: `DebugSetCoinsCommand` (`debug_set_coins`, `src/sim/economy/`), `DebugSetTimeCommand` (`debug_set_time`, `src/core/`). `SimAdvance` (`src/core/sim_advance.gd`): advance N game minutes now, coarse (fast-forward path) or live. `SimDriver.fast_forward(minutes, coarse)` and `SimDriver.tick_stats` (`TickStats`, `src/app/tick_stats.gd`, last 600 tick durations).
+  - Bench: `src/debug/bench/` `BenchProbe` (node) and `BenchReport` (pure markdown writer); `BootArgs` `--bench=<s>`, `--bench-warmup=<s>`, `--bench-out=<file>`; `tools/bench.ps1`.
+  - Lint: `tools/lint.ps1` plus `src/debug/lint/lint_runner.gd` (a `SceneTree` main loop: `--lint-list-warnings=<file>` writes the override from the engine's own warning list, `--lint-load` loads every script).
+- **Adding a console command** (doc on `ConsoleCommand`): a `class_name X extends ConsoleCommand` anywhere under `src/` with `command_name()` (lower case, unique), `summary()`, `run(ctx, args) -> ConsoleReply`, optionally `usage()` and `details()`. No list to edit. Read through `ctx.get_world()`; change the sim only by `ctx.push_command(some SimCommand)`. A task that builds a stubbed system (M1-10 `spawn`, M3-05 `unlock`) deletes the stub file and adds the real command under the same name.
+- **Keys and args.** Actions `debug_console` (physical backtick, the key below Esc) and `debug_overlay` (F3) in `project.godot`. Game args: `--debug-console`, `--debug-overlay`, `--console-exec=<line>;<line>` (runs after `Boot` built the scenario; replies print as `[console] ...`). The console exists only when `OS.is_debug_build()`. In the console: Enter runs, Up/Down history, Tab completes a command name.
+- **Lint results (fixed, typing only, no behaviour change).** `palette.gd` (unsafe cast + 5 `float(Variant)`: typed locals and `DataRead.as_float`), `time_of_day_rig.gd` (15: `DataRead.as_float`/`as_string`), `fish_school.gd` (8: the style numbers read once into typed locals before the loop), `style_lab_terrain.gd` (4: typed corner heights), `test_project_settings.gd` (9: typed setting readers). `style_frame*.gd`, `style_lab_scene.gd` and `pixel_detail.gd` only failed because they depend on `palette.gd`; `counter_add_command.gd` was already clean.
+- **Decisions** (small gaps, decided here).
+  - **`ff` uses the fast-forward path** (`SimWorld.fast_forward_step(30)` per 30 game minutes, remainder tick by tick); `ff <dur> live` steps every tick. Today both give the same result because no system has a real `fast_forward` model yet (only the clock); M4 changes that.
+  - **`coins` and `time` are SimCommands** (`debug_set_coins`, `debug_set_time`), so command logs replay them (tested). They apply on the next tick ("applies when the game resumes" while paused). `time` skips forward without simulating, like `--time`; skipped hours push no `hour_started`.
+  - **`speed` is not sim state**, so it calls `SimDriver.set_speed` directly (up to 64). The 8 ticks/frame cap (TECH 3.6) still applies: 16x needs 2.7 ticks per frame at 60 fps and fits, but 64x needs 10.7, so at 60 fps it tops out near 48x with `sim_behind` (fine at 144+ Hz). I tried scaling the cap above 4x and reverted it, because M0-02's `test_sim_behind_caps_ticks_per_frame` pins the cap at 64x.
+  - **Bench forces the ACTIVE focus state** for the run, so another window in front doesn't cap it at 20 fps; the report says so. Default window 1920 x 1080 (TECH 11). The report compares with the TECH 11 budgets "for reference": they apply to `late_game`, which doesn't exist yet.
+  - **Lint loads scripts instead of `--check-only`**, because `--check-only` can't resolve autoload names. The override is generated from the running engine's settings, so a new engine version's new warnings are included automatically.
+  - **Keyboard panning pauses while a text field has focus** (`IsoCamera._text_field_focused()`), otherwise WASD typed into the console moved the camera.
+- **Gotchas.**
+  - A warning in one script makes its dependents fail with "Failed to compile depended scripts"; the lint lists the real line first. Shadowing `name` (a `Node` property) in a GutTest `for` loop is a warning.
+  - `tools/lint.ps1` refuses to run (exit 2) when an `override.cfg` already exists at the repo root, rather than overwrite one it didn't write.
+  - `scenario save` needs a ScenarioRecorder and per-command timing in the scenario format (M0-08 notes); no task owns it yet.
