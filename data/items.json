@@ -1,0 +1,17 @@
+[
+  {"id": "salmon", "name": "Salmon (whole)", "decay": "seafood"},
+  {"id": "salmon_portion", "name": "Salmon portion", "decay": "seafood"},
+  {"id": "salmon_roe", "name": "Salmon roe", "decay": "seafood"},
+  {"id": "fish_scraps", "name": "Fish scraps", "decay": "seafood"},
+  {"id": "paddy_rice", "name": "Paddy rice", "decay": "none"},
+  {"id": "rice", "name": "Rice", "decay": "none"},
+  {"id": "rice_bran", "name": "Rice bran", "decay": "none"},
+  {"id": "cucumber", "name": "Cucumber", "decay": "produce"},
+  {"id": "shiso", "name": "Shiso", "decay": "produce"},
+  {"id": "rice_vinegar", "name": "Rice vinegar", "decay": "none"},
+  {"id": "shari", "name": "Sushi rice (shari)", "decay": "none", "hold_hours": 3},
+  {"id": "nori_sheet", "name": "Nori sheet", "decay": "none"},
+  {"id": "egg", "name": "Egg", "decay": "produce"},
+  {"id": "sugar", "name": "Sugar", "decay": "none"},
+  {"id": "feed_pellet", "name": "Feed pellet", "decay": "none"}
+]

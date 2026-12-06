@@ -1,0 +1,18 @@
+[
+  {
+    "id": "rice", "name": "Rice", "plots": ["paddy"], "water": "flooded_fresh", "nutrient_bonus": 0.25,
+    "grow_days": 2, "yield_item": "paddy_rice", "yield_per_tile": 6, "regrows": false,
+    "fertility_cost": 6, "unlock": "start"
+  },
+  {
+    "id": "cucumber", "name": "Cucumber", "plots": ["field"], "water": "moist",
+    "grow_days": 1, "yield_item": "cucumber", "yield_per_tile": 4, "regrows": true, "max_harvests": 3,
+    "fertility_cost": 10, "unlock": "start"
+  },
+  {
+    "id": "shiso", "name": "Shiso", "plots": ["field", "herb_box"], "water": "moist",
+    "grow_days": 1, "yield_item": "shiso", "yield_per_tile": 6, "regrows": true,
+    "fertility_cost": 10, "unlock": "start",
+    "_note": "CONTENT 3 says 'regrows: yes' with no harvest limit, so max_harvests is left out (no limit)."
+  }
+]

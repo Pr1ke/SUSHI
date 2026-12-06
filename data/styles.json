@@ -1,0 +1,12 @@
+[
+  {"id": "kawaii", "name": "Kawaii", "price_tolerance": -0.05,
+   "decor_kit": "Pastels, plush fish, round lamps", "music_mood": "Bubbly, playful"},
+  {"id": "modern", "name": "Modern", "price_tolerance": 0.10,
+   "decor_kit": "Light oak, concrete, pendant lights, plants", "music_mood": "Lo-fi jazz"},
+  {"id": "neon_night", "name": "Neon Night", "price_tolerance": 0.05,
+   "decor_kit": "Neon signs, dark lacquer, generic arcade cabinet", "music_mood": "Synth lo-fi"},
+  {"id": "seaside", "name": "Seaside", "price_tolerance": 0,
+   "decor_kit": "Driftwood, nets, buoys, surfboards, string lights", "music_mood": "Ukulele, acoustic"},
+  {"id": "traditional", "name": "Traditional", "price_tolerance": 0.15,
+   "decor_kit": "Wood, noren, paper lanterns, tatami, bonsai, ikebana", "music_mood": "Koto and shamisen, calm"}
+]

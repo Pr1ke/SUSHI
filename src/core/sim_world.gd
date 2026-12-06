@@ -40,6 +40,9 @@ var commands: CommandQueue
 var rng_streams: RngStreams
 ## Registered systems in tick order. Read-only: use [method add_system].
 var systems: Array[SimSystem] = []
+## Read-only content definitions from data/ ([ContentDB]). Shared by every world
+## and not state: never saved or hashed. Set from [method ContentDB.shared].
+var content: ContentDB
 
 var _systems_by_id: Dictionary[StringName, SimSystem] = {}
 
@@ -53,14 +56,18 @@ func _init(p_seed: int = 0) -> void:
 	events = EventQueue.new()
 	commands = CommandQueue.new()
 	rng_streams = RngStreams.new(p_seed)
+	content = ContentDB.shared()
 	add_system(CommandSystem.new())
 	add_system(ClockSystem.new())
 
 
 ## A world with the core systems plus every non-abstract [SimSystem] subclass
-## under [constant SYSTEMS_ROOT].
-static func create_default(p_seed: int) -> SimWorld:
+## under [constant SYSTEMS_ROOT]. [param p_content] replaces the shared content
+## (tests, debug); null keeps [method ContentDB.shared].
+static func create_default(p_seed: int, p_content: ContentDB = null) -> SimWorld:
 	var world: SimWorld = SimWorld.new(p_seed)
+	if p_content != null:
+		world.content = p_content
 	for script: GDScript in ScriptCatalog.subclasses_of(&"SimSystem", SYSTEMS_ROOT):
 		var instance: Object = script.new()
 		world.add_system(instance as SimSystem)

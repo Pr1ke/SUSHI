@@ -1,0 +1,12 @@
+[
+  {
+    "id": "salmon", "name": "Salmon", "name_jp": "sake",
+    "water": "salt", "temp_min": 8, "temp_max": 14,
+    "grow_days": 3, "tank_capacity": 20,
+    "harvest_item": "salmon",
+    "feed_item": "feed_pellet", "feed_per_day": 1,
+    "fry_cost": 60, "min_oxygen": 7, "max_nutrients": 60,
+    "unlock": "start",
+    "_note": "CONTENT 2. Portions and by-products: recipe fillet_salmon in recipes.json."
+  }
+]

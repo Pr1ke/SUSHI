@@ -1,0 +1,17 @@
+[
+  {
+    "id": "salmon_nigiri", "name": "Salmon nigiri",
+    "ingredients": [{"item": "salmon_portion", "qty": 1}, {"item": "shari", "qty": 1}],
+    "station": "nigiri", "base_price": 240, "tags": ["raw", "popular", "kid"], "unlock": "start"
+  },
+  {
+    "id": "kappa_maki", "name": "Cucumber roll",
+    "ingredients": [{"item": "cucumber", "qty": 1}, {"item": "nori_sheet", "qty": 1}, {"item": "shari", "qty": 1}],
+    "station": "maki", "base_price": 120, "tags": ["veg", "cheap", "kid"], "unlock": "start"
+  },
+  {
+    "id": "tamago_nigiri", "name": "Sweet omelet nigiri",
+    "ingredients": [{"item": "egg", "qty": 1}, {"item": "sugar", "qty": 1}, {"item": "shari", "qty": 1}],
+    "station": "nigiri", "base_price": 140, "tags": ["cooked", "kid"], "unlock": "start"
+  }
+]
