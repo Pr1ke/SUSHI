@@ -9,6 +9,8 @@ extends Node
 ## SimDriver.alpha                          # 0..1 interpolation between ticks
 ## SimDriver.ticks_advanced.connect(_on_ticks)  # events after each tick batch
 ## SimDriver.set_speed(2.0); SimDriver.set_paused(true)
+## SimDriver.fast_forward(1440.0, true)       # debug: jump a game day now (console ff)
+## SimDriver.tick_stats.average_ms()        # how long recent ticks took (F3 overlay)
 ## [/codeblock]
 ## It processes before every other node ([member Node.process_priority] = -1000),
 ## so in a view's [code]_process[/code] the world and [member alpha] are already
@@ -44,6 +46,8 @@ const RATE_PROBE_PATH: String = "res://src/debug/sim_rate_probe.gd"
 var world: SimWorld = null
 ## Real-time to tick conversion (cap, backlog, sim_behind).
 var stepper: TickAccumulator = TickAccumulator.new()
+## Wall-clock duration of the most recent ticks (F3 overlay, bench).
+var tick_stats: TickStats = TickStats.new()
 ## Speed multiplier (1, 2, 4; up to [constant MAX_SPEED] for debugging).
 var speed: float = 1.0
 ## True while paused. The speed is kept for when play resumes.
@@ -54,6 +58,9 @@ var alpha: float:
 		return stepper.alpha()
 
 var _was_behind: bool = false
+# Set by [method fast_forward]: the next frame's delta includes the jump's own
+# wall time, which must not be owed as ticks.
+var _skip_next_delta: bool = false
 
 
 func _ready() -> void:
@@ -74,6 +81,9 @@ func _process(delta: float) -> void:
 func advance_frame(real_delta: float) -> int:
 	if world == null:
 		return 0
+	if _skip_next_delta:
+		_skip_next_delta = false
+		real_delta = 0.0
 	var n: int = stepper.advance(real_delta, effective_speed())
 	if stepper.sim_behind != _was_behind:
 		_was_behind = stepper.sim_behind
@@ -87,7 +97,9 @@ func advance_frame(real_delta: float) -> int:
 		return 0
 	var batch: Array[SimEvent] = []
 	for i: int in n:
+		var started: int = Time.get_ticks_usec()
 		world.step()
+		tick_stats.add_usec(Time.get_ticks_usec() - started)
 		batch.append_array(world.events.drain())
 	ticks_advanced.emit(n, batch)
 	return n
@@ -98,6 +110,22 @@ func advance_frame(real_delta: float) -> int:
 ## again when it applies the command.
 func push_command(command: SimCommand) -> void:
 	world.commands.push(command)
+
+
+## Debug: advances the world by [param minutes] game minutes right now, inside
+## this call ([SimAdvance]: [param coarse] uses the fast-forward path, otherwise
+## every tick is stepped). Emits [signal ticks_advanced] once with all the events,
+## and doesn't owe the jump's own wall time as ticks afterwards. Works while
+## paused. Returns the number of ticks covered.
+func fast_forward(minutes: float, coarse: bool = true) -> int:
+	if world == null:
+		return 0
+	var batch: Array[SimEvent] = []
+	var n: int = SimAdvance.run(world, minutes, coarse, batch)
+	_skip_next_delta = true
+	if n > 0:
+		ticks_advanced.emit(n, batch)
+	return n
 
 
 ## Sets the speed multiplier (clamped to 0..[constant MAX_SPEED]). 0 pauses.

@@ -15,9 +15,15 @@ extends RefCounted
 ## up over the next frames); anything past the backlog is dropped. Dropping
 ## lowers the effective speed instead of letting the sim spiral, and raises
 ## [member sim_behind].
+## Debug speeds above [constant REFERENCE_SPEED] (the console allows up to 64×,
+## TECH §10) scale the cap and the backlog by speed / [constant REFERENCE_SPEED],
+## so they are not throttled by a cap sized for player speeds.
 
 ## Default cap on ticks per frame (TECH §3.6).
 const DEFAULT_MAX_TICKS_PER_FRAME: int = 8
+## Fastest player speed. The cap and backlog are sized for it; faster (debug)
+## speeds scale both up.
+const REFERENCE_SPEED: float = 4.0
 
 ## Ticks per real second at 1×.
 var ticks_per_second: float = float(GameClock.TICKS_PER_REAL_SECOND)
@@ -44,9 +50,10 @@ func advance(real_delta: float, speed: float) -> int:
 	dropped_last = 0.0
 	if real_delta > 0.0 and speed > 0.0:
 		_pending += real_delta * ticks_per_second * speed
-	var n: int = mini(floori(_pending), max_ticks_per_frame)
+	var scale: float = maxf(speed / REFERENCE_SPEED, 1.0)
+	var n: int = mini(floori(_pending), ceili(max_ticks_per_frame * scale))
 	_pending -= n
-	var limit: float = max_backlog_ticks + 1.0
+	var limit: float = max_backlog_ticks * scale + 1.0
 	if _pending > limit:
 		dropped_last = _pending - limit
 		dropped_total += dropped_last
