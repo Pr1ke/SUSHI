@@ -1,0 +1,8 @@
+[
+  {
+    "id": "salmon", "name": "Salmon", "water": "salt", "temp_min": 8, "temp_max": 14,
+    "tank_capacity": 20, "harvest_item": "salmon",
+    "feed_item": "feed_pellet", "feed_per_day": 1, "fry_cost": 60,
+    "min_oxygen": 7, "max_nutrients": 60, "unlock": "start"
+  }
+]

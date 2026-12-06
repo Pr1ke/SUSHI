@@ -1,0 +1,12 @@
+[
+  {"id": "salmon", "name": "Salmon (whole)", "decay": "seafood"},
+  {"id": "salmon_portion", "name": "Salmon portion", "decay": "seafood"},
+  {"id": "fish_scraps", "name": "Fish scraps", "decay": "seafood"},
+  {"id": "paddy_rice", "name": "Paddy rice", "decay": "none"},
+  {"id": "rice", "name": "Rice", "decay": "none"},
+  {"id": "rice_bran", "name": "Rice bran", "decay": "none"},
+  {"id": "rice_vinegar", "name": "Rice vinegar", "decay": "none"},
+  {"id": "shari", "name": "Sushi rice", "decay": "none", "hold_hours": 3},
+  {"id": "feed_pellet", "name": "Feed pellet", "decay": "none"},
+  {"id": "wasabi", "name": "Wasabi", "decay": "produce"}
+]

@@ -58,7 +58,7 @@ func _load_file(table: StringName, file: String, texts: Dictionary[String, Strin
 	parsed[file] = text
 	var json: JSON = JSON.new()
 	if json.parse(text) != OK:
-		_error(file, "", "invalid JSON at line %d: %s" % [json.get_error_line(), json.get_error_message()])
+		_error(file, "", "invalid JSON at line %d: %s" % [json.get_error_line() + 1, json.get_error_message()])
 		return
 	parsed[file] = json.data
 	if not (json.data is Array):

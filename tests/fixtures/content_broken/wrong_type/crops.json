@@ -1,0 +1,7 @@
+[
+  {
+    "id": "rice", "name": "Rice", "plots": ["paddy"], "water": "flooded_fresh",
+    "grow_days": 2, "yield_item": "paddy_rice", "yield_per_tile": "6", "regrows": false,
+    "fertility_cost": 6, "unlock": "start"
+  }
+]

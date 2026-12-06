@@ -1,0 +1,11 @@
+[
+  {"id": "fillet_station", "name": "Fillet station", "category": "farm", "size": [2, 1],
+   "recipe_group": "fillet", "minutes": 10, "needs_operator": true, "cost": 1500, "unlock": "start"},
+  {"id": "nigiri_station", "name": "Nigiri station", "category": "restaurant",
+   "recipe_group": "nigiri", "minutes": 1.5, "needs_operator": true, "cost": 2500, "unlock": "start"},
+  {"id": "rice_cooker", "name": "Rice cooker", "category": "restaurant",
+   "recipe_group": "rice_cooker", "minutes": 40, "needs_operator": true, "cost": 2000, "unlock": "start"},
+  {"id": "rice_mill", "name": "Rice mill", "category": "farm", "size": [2, 2],
+   "recipe_group": "rice_mill", "minutes": 30, "needs_operator": true, "running_cost_per_hour": 20,
+   "cost": 3000, "unlock": "start"}
+]

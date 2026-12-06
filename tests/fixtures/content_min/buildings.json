@@ -1,0 +1,3 @@
+[
+  {"id": "counter", "name": "Sushi counter", "kind": "seating", "category": "restaurant", "seats": 4, "unlock": "start"}
+]
