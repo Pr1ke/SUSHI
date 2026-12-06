@@ -11,6 +11,8 @@ extends Node
 ## Modes:
 ## - [code]active[/code]: pins ACTIVE with [code]FocusManager.force_state[/code] (the baseline).
 ## - [code]minimized[/code]: minimizes its own window through [DisplayServer].
+## - [code]forced-unfocused[/code]: pins UNFOCUSED (the 20 fps policy) without a real
+##   focus change, for machines where nothing else can take focus (a locked screen).
 ## - [code]unfocused[/code], [code]covered[/code]: wait until another window takes
 ##   focus. [code]tools/bg_probe.ps1[/code] opens one beside the game window, or
 ##   over it for [code]covered[/code], and samples CPU and GPU use meanwhile.
@@ -24,7 +26,7 @@ extends Node
 enum Phase { WARMUP, WAIT_STATE, MEASURE, RESTORE, DONE }
 
 ## Accepted values of [member mode].
-const MODES: PackedStringArray = ["active", "unfocused", "covered", "minimized"]
+const MODES: PackedStringArray = ["active", "unfocused", "covered", "minimized", "forced-unfocused"]
 
 ## Wall-clock seconds to measure.
 var duration_sec: float = 600.0
@@ -61,6 +63,7 @@ var _last_usec: int = 0
 var _max_gap_usec: int = 0
 var _state_usec: PackedInt64Array = [0, 0, 0, 0]
 var _transitions: int = 0
+var _saw_focus_loss: bool = false
 var _next_progress_usec: int = 0
 var _progress_usec: int = 0
 var _progress_process_frames: int = 0
@@ -89,6 +92,8 @@ func _ready() -> void:
 	FocusManager.state_changed.connect(_on_state_changed)
 	if mode == "active":
 		FocusManager.force_state(FocusPolicy.State.ACTIVE)
+	elif mode == "forced-unfocused":
+		FocusManager.force_state(FocusPolicy.State.UNFOCUSED)
 	print("[bg-probe] mode=%s duration=%.0f s speed=%.2fx pid=%d refresh=%.1f Hz vsync=%d warm-up %.1f s" % [
 			mode, duration_sec, _speed, OS.get_process_id(), DisplayServer.screen_get_refresh_rate(),
 			DisplayServer.window_get_vsync_mode(), warmup_sec])
@@ -106,7 +111,7 @@ func _process(_delta: float) -> void:
 					print("[bg-probe] waiting for state %s" % FocusPolicy.state_name(_wanted_state()))
 				_enter(Phase.WAIT_STATE)
 		Phase.WAIT_STATE:
-			if FocusManager.state == _wanted_state():
+			if FocusManager.state == _wanted_state() and (_saw_focus_loss or not _needs_focus_loss()):
 				_begin_measure(now)
 			elif _phase_seconds(now) > wait_state_timeout_sec:
 				_fail("state %s never came within %.0f s (still %s)" % [
@@ -116,6 +121,12 @@ func _process(_delta: float) -> void:
 			_measure_frame(now)
 		Phase.RESTORE:
 			_restore_frame(now)
+
+
+## unfocused and covered only count once the game was seen losing focus, so a
+## window that never had focus can't pass as UNFOCUSED.
+func _needs_focus_loss() -> bool:
+	return mode == "unfocused" or mode == "covered"
 
 
 func _wanted_state() -> FocusPolicy.State:
@@ -207,6 +218,7 @@ func _end_measure(now: int) -> void:
 	_restore_usec = now
 	if mode == "minimized":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	FocusManager.clear_forced_state()
 	DisplayServer.window_move_to_foreground()
 	print("[bg-probe] RESTORE requested unix=%.3f (state %s)" % [
 			Time.get_unix_time_from_system(), FocusPolicy.state_name(FocusManager.state)])
@@ -268,6 +280,9 @@ func _target_fps() -> float:
 
 
 func _on_state_changed(new_state: FocusPolicy.State, old_state: FocusPolicy.State) -> void:
+	if _phase == Phase.WAIT_STATE and old_state == FocusPolicy.State.ACTIVE \
+			and new_state == FocusPolicy.State.UNFOCUSED:
+		_saw_focus_loss = true
 	if _phase == Phase.MEASURE:
 		_transitions += 1
 	print("[bg-probe] state %s -> %s unix=%.3f phase=%d" % [FocusPolicy.state_name(old_state),

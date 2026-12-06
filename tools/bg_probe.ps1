@@ -15,11 +15,13 @@ Only the samples between the game's `MEASURE start` and `RESULT` lines count.
 
 Modes:
 - active     The game pins its ACTIVE state (baseline). Leave the window alone.
-- unfocused  After the warm-up this script gives the game focus, then opens a small
-             window of its own beside it and gives that focus. The game must log
-             the focus loss. At the end it closes its window and hands focus back.
+- unfocused  After the warm-up this script starts a small focus-holder window (its own
+             process, beside the game) that takes focus. The game must log
+             the focus loss. At the end the holder closes and focus goes back.
 - covered    As unfocused, but the window covers the game window completely.
 - minimized  The game minimizes itself, and restores itself at the end.
+- forced-unfocused  The game pins its UNFOCUSED policy (20 fps) with no real focus
+             change. For a locked screen, where no window can take focus.
 
 Outputs in out/bg_probe/: <stamp>_<mode>.log (game log), .csv (samples), .md (summary).
 Exit code: the game's (0 = drift within 1%), or 124 on timeout (the game is killed).
@@ -32,7 +34,7 @@ tools/bg_probe.ps1 -Mode unfocused -Seconds 60 -GameArgs '--sim-speed=4'
 [CmdletBinding()]
 param(
     # Focus state to measure.
-    [ValidateSet('active', 'unfocused', 'covered', 'minimized')][string]$Mode = 'minimized',
+    [ValidateSet('active', 'unfocused', 'covered', 'minimized', 'forced-unfocused')][string]$Mode = 'minimized',
     # Wall-clock seconds to measure (the game adds a few seconds of warm-up and restore).
     [int]$Seconds = 600,
     # Seconds between CPU/GPU samples.
@@ -89,6 +91,8 @@ $mdFile = "$base.md"
 $logicalCpus = [Environment]::ProcessorCount
 $hasNvidiaSmi = $null -ne (Get-Command nvidia-smi -ErrorAction SilentlyContinue)
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
+# Report numbers with a decimal point whatever the Windows locale.
+[System.Threading.Thread]::CurrentThread.CurrentCulture = $inv
 
 function Get-UnixNow { return [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0 }
 
@@ -111,37 +115,70 @@ function Get-GpuSample([int]$ProcessId) {
     return @{ Gpu3d = $sum3d; GpuMax = $max; GpuTotal = $total }
 }
 
-function Show-FocusHolder([IntPtr]$GameHwnd, [bool]$Cover) {
-    $form = New-Object System.Windows.Forms.Form
-    $form.Text = 'Reel to Roll background probe'
-    $form.StartPosition = 'Manual'
-    $form.ShowInTaskbar = $true
-    $form.TopMost = $true
-    $form.BackColor = [System.Drawing.Color]::FromArgb(40, 44, 52)
-    $label = New-Object System.Windows.Forms.Label
-    $label.Dock = 'Fill'
-    $label.ForeColor = [System.Drawing.Color]::White
-    $label.TextAlign = 'MiddleCenter'
-    $label.Text = "Background probe ($Mode): this window holds focus and closes by itself."
-    $form.Controls.Add($label)
+# The focus holder runs as its own new process: Windows' foreground lock refuses
+# SetForegroundWindow from this script (it is not the foreground process), but
+# lets a newly started process activate its first window, as it does for the game.
+$HolderScript = @'
+param([int]$X, [int]$Y, [int]$W, [int]$H, [int]$Borderless, [string]$StopFile, [string]$StatusFile, [int]$MaxSec)
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class HolderWin { [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); }'
+$form = New-Object System.Windows.Forms.Form
+$form.Text = 'Reel to Roll background probe'
+$form.StartPosition = 'Manual'
+$form.TopMost = $true
+$form.BackColor = [System.Drawing.Color]::FromArgb(40, 44, 52)
+if ($Borderless -ne 0) { $form.FormBorderStyle = 'None' }
+$form.Bounds = New-Object System.Drawing.Rectangle($X, $Y, $W, $H)
+$label = New-Object System.Windows.Forms.Label
+$label.Dock = 'Fill'
+$label.ForeColor = [System.Drawing.Color]::White
+$label.TextAlign = 'MiddleCenter'
+$label.Text = 'Background probe: this window holds focus and closes by itself.'
+$form.Controls.Add($label)
+$started = [DateTime]::UtcNow
+$timer = New-Object System.Windows.Forms.Timer
+$timer.Interval = 200
+$timer.Add_Tick({
+    if ((Test-Path -LiteralPath $StopFile) -or ([DateTime]::UtcNow - $started).TotalSeconds -gt $MaxSec) { $form.Close() }
+})
+$form.Add_Shown({
+    $form.Activate()
+    $null = [HolderWin]::SetForegroundWindow($form.Handle)
+    $ok = [HolderWin]::GetForegroundWindow() -eq $form.Handle
+    Set-Content -LiteralPath $StatusFile -Value ("shown foreground=" + $ok) -Encoding Ascii
+    $timer.Start()
+})
+[System.Windows.Forms.Application]::Run($form)
+'@
+
+function Start-FocusHolder([IntPtr]$GameHwnd, [bool]$Cover) {
     if ($Cover) {
         $r = New-Object BgProbeWin+RECT
         $null = [BgProbeWin]::GetWindowRect($GameHwnd, [ref]$r)
-        $form.FormBorderStyle = 'None'
         $margin = 60
-        $form.Bounds = New-Object System.Drawing.Rectangle(($r.Left - $margin), ($r.Top - $margin),
-            ($r.Right - $r.Left + 2 * $margin), ($r.Bottom - $r.Top + 2 * $margin))
+        $bounds = @(($r.Left - $margin), ($r.Top - $margin), ($r.Right - $r.Left + 2 * $margin), ($r.Bottom - $r.Top + 2 * $margin))
     } else {
         $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-        $form.Size = New-Object System.Drawing.Size(420, 140)
-        $form.Location = New-Object System.Drawing.Point(($area.Right - 440), ($area.Bottom - 160))
+        $bounds = @(($area.Right - 440), ($area.Bottom - 160), 420, 140)
     }
-    $form.Show()
-    [System.Windows.Forms.Application]::DoEvents()
-    $how = [BgProbeWin]::Force($form.Handle)
-    [System.Windows.Forms.Application]::DoEvents()
-    Write-Host "[bg_probe] focus holder shown ($(if ($Cover) { 'covering the game' } else { 'beside the game' })), foreground: $how"
-    return $form
+    $scriptFile = "$base.holder.ps1"
+    Set-Content -LiteralPath $scriptFile -Value $HolderScript -Encoding Ascii
+    $holderArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', $scriptFile,
+        '-X', $bounds[0], '-Y', $bounds[1], '-W', $bounds[2], '-H', $bounds[3], '-Borderless', [int]$Cover,
+        '-StopFile', "$base.stop", '-StatusFile', "$base.holder.txt", '-MaxSec', ($Seconds + 300))
+    $p = Start-Process -FilePath 'powershell.exe' -ArgumentList (ConvertTo-ArgumentString -Arguments $holderArgs) -PassThru
+    $null = $p.Handle
+    for ($i = 0; $i -lt 100 -and -not (Test-Path -LiteralPath "$base.holder.txt"); $i++) { Start-Sleep -Milliseconds 100 }
+    $status = if (Test-Path -LiteralPath "$base.holder.txt") { (Get-Content -LiteralPath "$base.holder.txt" -Raw).Trim() } else { 'no status' }
+    Write-Host "[bg_probe] focus holder pid $($p.Id) ($(if ($Cover) { 'covering the game' } else { 'beside the game' })): $status"
+    return $p
+}
+
+function Stop-FocusHolder($Holder) {
+    if ($null -eq $Holder) { return }
+    Set-Content -LiteralPath "$base.stop" -Value 'stop' -Encoding Ascii
+    if (-not $Holder.WaitForExit(5000)) { & taskkill.exe /T /F /PID $Holder.Id | Out-Null }
 }
 
 $gameArgList = @('--path', $RepoRoot, '--log-file', $logFile, '--', "--bg-probe=$Seconds", "--bg-mode=$Mode") + $GameArgs
@@ -191,19 +228,18 @@ while (-not $game.HasExited) {
             Write-Host "[game] $line"
             $events.Add($line)
         }
-        if ($line -match '^\[bg-probe\] waiting for state') {
+        if ($line -match '^\[bg-probe\] waiting for state' -and ($Mode -eq 'unfocused' -or $Mode -eq 'covered')) {
             $game.Refresh()
             $gameHwnd = $game.MainWindowHandle
-            Write-Host "[bg_probe] giving the game focus first: $([BgProbeWin]::Force($gameHwnd))"
-            for ($i = 0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 50; [System.Windows.Forms.Application]::DoEvents() }
-            $holder = Show-FocusHolder -GameHwnd $gameHwnd -Cover ($Mode -eq 'covered')
+            Write-Host "[bg_probe] foreground before the holder: pid $([BgProbeWin]::ForegroundPid()) (game $gamePid)"
+            $holder = Start-FocusHolder -GameHwnd $gameHwnd -Cover ($Mode -eq 'covered')
         } elseif ($line -match '^\[bg-probe\] MEASURE start') {
             $markers['start'] = Get-UnixStamp $line
         } elseif ($line -match '^\[bg-probe\] RESULT') {
             $markers['end'] = Get-UnixStamp $line
             $markers['result'] = $line
         } elseif ($line -match '^\[bg-probe\] RESTORE requested') {
-            if ($null -ne $holder) { $holder.Close(); $holder.Dispose(); $holder = $null }
+            Stop-FocusHolder $holder; $holder = $null
             $game.Refresh()
             $gameHwnd = $game.MainWindowHandle
             Write-Host "[bg_probe] handing focus back to the game: $([BgProbeWin]::Force($gameHwnd))"
@@ -231,14 +267,13 @@ while (-not $game.HasExited) {
         break
     }
     Start-Sleep -Milliseconds 50
-    [System.Windows.Forms.Application]::DoEvents()
 }
 $null = $game.WaitForExit(10000)
 foreach ($line in (Read-NewLogLines)) {
     if ($line -match '^\[(bg-probe|focus)\]') { Write-Host "[game] $line"; $events.Add($line) }
     if ($line -match '^\[bg-probe\] RESTORE ' -and $line -notmatch 'requested') { $markers['restore'] = $line }
 }
-if ($null -ne $holder) { $holder.Close(); $holder.Dispose() }
+Stop-FocusHolder $holder
 $code = if ($timedOut) { 124 } else { [int]$game.ExitCode }
 
 $samples | Export-Csv -LiteralPath $csvFile -NoTypeInformation
