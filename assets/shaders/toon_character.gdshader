@@ -13,6 +13,7 @@ void vertex() {
 void fragment() {
 	vec3 albedo;
 	vec3 emission;
+	v_pix = pd_pixel(v_world_pos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 	toon_surface(UV, FRAGCOORD.xy, NORMAL, VIEW, TIME, albedo, emission);
 	ALBEDO = albedo;
 	EMISSION = emission;

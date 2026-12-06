@@ -6,10 +6,15 @@ extends Node
 ##
 ## M0 states: IDLE (breathing bob), SIT (settled on a seat, little sway, hands
 ## forward), WORK (3 Hz squash and stretch with a chopping hand), WALK (2 Hz
-## bob of 0.06 m, ±4° lean). Blink happens in every state, every 2–6 s.
-## M1-07 adds carry, eat, happy, impatient and bow.
+## bob of 0.06 m, ±4° lean), CARRY_PLATE (a walk with both hands held out in
+## front, for a server; parent the plate to the `body` part at
+## CARRY_PLATE_POS). Blink happens in every state, every 2–6 s.
+## M1-07 adds crate carry, eat, happy, impatient and bow.
 
-enum State { IDLE, SIT, WORK, WALK }
+enum State { IDLE, SIT, WORK, WALK, CARRY_PLATE }
+
+## Where a carried plate sits, in the `body` part's space (between the hands).
+const CARRY_PLATE_POS: Vector3 = Vector3(0.0, 0.5, -0.46)
 
 ## Current animation state.
 @export var state: State = State.IDLE
@@ -64,6 +69,8 @@ func advance(dt: float) -> void:
 			_work()
 		State.WALK:
 			_walk()
+		State.CARRY_PLATE:
+			_carry_plate()
 	_blink(dt)
 
 
@@ -106,6 +113,17 @@ func _walk() -> void:
 	for i: int in _hands.size():
 		var side: float = -1.0 if i == 0 else 1.0
 		_hands[i].position = _hand_rest[i] + Vector3(0.0, 0.0, 0.08 * sin(beat) * side)
+
+
+func _carry_plate() -> void:
+	# A careful walk: smaller bob, no lean, hands steady under the plate.
+	var beat: float = _t * TAU * 2.0 + _phase
+	_body.position.y = absf(sin(beat)) * 0.035
+	_body.rotation = Vector3.ZERO
+	_squash(1.0 + 0.02 * cos(beat * 2.0))
+	for i: int in _hands.size():
+		var side: float = -1.0 if i == 0 else 1.0
+		_hands[i].position = Vector3(side * 0.17, CARRY_PLATE_POS.y - 0.06, CARRY_PLATE_POS.z + 0.02)
 
 
 func _squash(sy: float) -> void:

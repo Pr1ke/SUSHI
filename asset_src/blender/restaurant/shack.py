@@ -70,14 +70,14 @@ def _shoji(p, cx, cy, z, w, h, axis="x", out=1.0):
     d = T + 0.05
     if axis == "x":
         p.box((w + 0.1, h + 0.1, d), at=(cx, cy - 0.05, z), paint="wood_dark", bevel=0.015)
-        p.box((w, h, d + 0.02), at=(cx, cy, z), paint="paper", bevel=0.0)
+        p.box((w, h, d + 0.02), at=(cx, cy, z), paint="lantern_glow:0", bevel=0.0)
         for i in range(1, 3):
             p.box((0.03, h, d + 0.04), at=(cx - w * 0.5 + w * i / 3.0, cy, z), paint="wood_dark",
                   bevel=0.0)
         p.box((w, 0.03, d + 0.04), at=(cx, cy + h * 0.5 - 0.015, z), paint="wood_dark", bevel=0.0)
     else:
         p.box((d, h + 0.1, w + 0.1), at=(z, cy - 0.05, cx), paint="wood_dark", bevel=0.015)
-        p.box((d + 0.02, h, w), at=(z, cy, cx), paint="paper", bevel=0.0)
+        p.box((d + 0.02, h, w), at=(z, cy, cx), paint="lantern_glow:0", bevel=0.0)
         for i in range(1, 3):
             p.box((d + 0.04, h, 0.03), at=(z, cy, cx - w * 0.5 + w * i / 3.0), paint="wood_dark",
                   bevel=0.0)
@@ -145,6 +145,10 @@ def shack(m):
         wl = m.part("wall_left" + suffix)
         _planks(wl, -HZ + 0.14, HZ - 0.14, -HX + T * 0.5, FLOOR_Y, FLOOR_Y + h, axis="z")
         _cap(wl, -HZ, HZ, -HX + T * 0.5, FLOOR_Y + h, axis="z")
+        if h > 1.5:
+            # Warm windows on the two walls the default camera sees (G1b facade).
+            _shoji(wl, 0.2, FLOOR_Y + 1.45, -HX + T * 0.5, 1.3, 0.8, axis="z")
+            _shoji(wf, -1.25, FLOOR_Y + 1.45, -HZ + T * 0.5, 1.1, 0.75)
         wr = m.part("wall_right" + suffix)
         _planks(wr, -HZ + 0.14, HZ - 0.14, HX - T * 0.5, FLOOR_Y, FLOOR_Y + h, axis="z")
         _cap(wr, -HZ, HZ, HX - T * 0.5, FLOOR_Y + h, axis="z")

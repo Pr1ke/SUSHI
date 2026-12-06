@@ -42,8 +42,9 @@ const KEYS: Array[Dictionary] = [
 		hour = fposmod(value, 24.0)
 		if is_node_ready():
 			apply_hour(hour)
-## Tilt-shift depth of field (blurs the near and far bands). ART §2: optional.
-@export var tilt_shift: bool = true:
+## Tilt-shift depth of field (blurs the near and far bands). Off by default:
+## ART §4a removes it from the pixel look (it fights the pixels).
+@export var tilt_shift: bool = false:
 	set(value):
 		tilt_shift = value
 		if is_node_ready():
@@ -68,6 +69,7 @@ var sun: DirectionalLight3D
 var camera_attributes: CameraAttributesPractical
 var _world_env: WorldEnvironment
 var _sky_material: ShaderMaterial
+var _glow: float = 1.0
 
 
 func _ready() -> void:
@@ -78,7 +80,8 @@ func _ready() -> void:
 ## Applies the blended keyframe for `h` (hours) to the sun, sky, ambient light
 ## and shared materials.
 func apply_hour(h: float) -> void:
-	var k: Dictionary = _sample(h)
+	var k: Dictionary = sample_keys(h)
+	_glow = k["glow"]
 	var elev: float = deg_to_rad(float(k["elev"]))
 	var az: float = deg_to_rad(float(k["az"]))
 	var from_dir: Vector3 = Vector3(sin(az) * cos(elev), sin(elev), cos(az) * cos(elev)).normalized()
@@ -182,7 +185,15 @@ func _grading_lut() -> GradientTexture1D:
 	return tex
 
 
-func _sample(h: float) -> Dictionary:
+## Strength of emissive lights at the current hour (0.2 at noon, 2.6 at
+## night), for scene lights that should follow the lanterns (lantern pools).
+func glow_level() -> float:
+	return _glow
+
+
+## The keyframe blend for hour `h` (0–24): colours as Color, the rest as float.
+## Shared with InteriorLightRig (the window light follows the sky).
+static func sample_keys(h: float) -> Dictionary:
 	var a: Dictionary = KEYS[0]
 	var b: Dictionary = KEYS[KEYS.size() - 1]
 	for i: int in range(KEYS.size() - 1):

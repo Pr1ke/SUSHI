@@ -661,6 +661,97 @@ Notes for next agent:
     - The sea has no visible depth gradient far from shore.
     - There is no steam from the rice cooker and no fireflies (night).
 
+### M0-09b · Pixel-art style pass — part of **GATE G1**
+Status: review · Branch: task/M0-09b-pixel-look · Workstream: ART + VIEW · Depends on: M0-09
+Read: ART §1–7, §4a, §13 (revised at G1), GDD §7, §9.3, §9.4
+
+Build (orchestrator brief, 2026-12-06, after the G1 note "closer to a pixel look"):
+- A reusable pixel pipeline (ART §4a): low internal resolution, nearest-neighbour upscale, the pixel scale as a parameter, UI at full resolution, texel snapping with a sub-pixel offset, 1 px outlines, no MSAA/FXAA, no tilt-shift.
+- World-space pixel texture detail per palette swatch, and Bayer-dithered band and shadow edges.
+- The fixes from the first G1 review: the lantern pool read as a green disc, the rice cooker read as a second head, the chef was hidden behind the case, the lawn was empty, the coast was blocky, the salmon bunched.
+- Two frames (ART §13 revised): Frame A, the farm exterior (coast, tank with salmon, pipe, rice tiles, the shack as a closed facade, an export dock with a carrier drone carrying a crate). Frame B, the kitchen interior map (import hatch, a short belt with crates, rice cooker, nigiri station, the pass with plates, a server carrying a plate to 2 customers, near walls cut low).
+- Renders at pixel scales 2, 3 and 4 of Frame A, and Frame B at the recommended scale, plus night shots.
+
+Acceptance:
+- [x] `tools/style_lab.ps1 -Scene farm|kitchen -PixelScale 1..8` renders both frames. The finals are in the main checkout's `out/screens/g1_pixel/`.
+- [x] `tools/test.ps1` passes (235 tests, including 5 new PixelSnap tests). No new warnings: checked with every GDScript warning raised to an error. The only remaining hits are on lines that were already on main.
+- [x] Every new model is built by `tools/build_assets.ps1` and stays within budget.
+- [ ] **The user picks a pixel scale and approves the frames, or gives notes (G1).**
+
+Notes for next agent:
+- **Run it.** `tools/style_lab.ps1 [-Scene farm|kitchen] [-Camera <preset>] [-PixelScale 3] [-Hour 17.5] [-Zoom n] [-Name x] [-ShotDir dir] [-NoOutline] [-Interactive]`.
+  - Farm presets: overview, default, tank, paddy, shop, coast, rotated. Kitchen presets: overview, line, dining.
+  - Interactive keys: 1–9 switch presets, `[` and `]` change the hour, O toggles outlines, P cycles the pixel scale.
+  - The parameter is `-ShotDir`, not `-OutDir`. Dot-sourcing `godot.ps1` defines `$outDir`, and PowerShell variables are case-insensitive, so a parameter named `-OutDir` gets silently overwritten.
+- **Finals** (in `out/screens/g1_pixel/` of the main checkout): `g1b_farm_px2/px3/px4`, `g1b_farm_night_px3`, `g1b_farm_tank_px3`, `g1b_kitchen_overview/line/dining/night_px3`. The iteration history is in the worktree's `out/screens/g1b_v0…v6_*`.
+- **Recommended scale: px3.** At 1080p that's 640 × 360 internal, with beans about 40–57 px tall. px2 is too clean and reads as a low-res render; px4 makes beans and the drone mushy and coarsens the detail patterns.
+- **Pipeline** (`src/view/pixel/`):
+  - `PixelViewport` (SubViewportContainer) owns a SubViewport. It sizes itself to `(ceil(window / scale) + 2 × margin) × scale`, keeps the stretch filter at nearest, and turns off MSAA, SSAA, TAA and debanding on the SubViewport.
+  - Each frame, at `process_priority` 10000 (after every camera script), it snaps the current Camera3D to a world-anchored texel grid in view space. It then shifts itself by the remainder, rounded to whole screen pixels, so panning stays smooth while static pixels stay put.
+  - The snap maths is in `PixelSnap` (static and unit-tested).
+  - Public API: `pixel_scale`, `snap_camera`, `margin_px`, `adopt(node)`, `internal_size()`, `screen_to_internal()`, `internal_to_screen()`, and the signal `internal_size_changed`.
+- **Plugging into the game (not done here, to keep shared files untouched; small task for M0-06 follow-up or M1):**
+  - In `main.tscn`, put `WorldView` (with its Camera3D, rig and `ScreenPostFx`) under `PixelViewport/SubViewport`, and keep the UI CanvasLayer outside it, so it renders at full resolution.
+  - `IsoCamera` works unchanged: the SubViewportContainer forwards input with positions converted to internal pixels, and the snap runs after it. When the camera itself picks a position under the mouse, use `screen_to_internal()`. Use `internal_to_screen()` to place UI over world objects.
+  - Zoom should use discrete steps (ART §4a), or ortho sizes that keep the texel size a tidy number.
+  - Then call `PixelDetail.enable(true)` once, set `ScreenPostFx.pixel_mode = true`, and leave MSAA off on the SubViewport.
+  - Pixel scale 1 is the old smooth look, at full resolution with MSAA; `StyleLabScene.set_pixel_scale()` shows the toggle.
+- **Pixel detail** (`assets/shaders/pixel_detail.gdshaderinc`, `PixelDetail`):
+  - `pd_pixel()` gives world-anchored view-plane pixel coordinates.
+  - A 64 × 16 `detail_map` (built from `PixelDetail.RULES`) maps each palette cell and tone column to a pattern kind (R) and an alt swatch (G): grass, sand, path, soil, stone, wood, roof, leaves, crop, fabric.
+  - `pd_apply()` swaps the UV to another tone or to the alt swatch per pixel, so everything stays on palette.
+  - Foliage forces the leaves pattern (`PD_FOLIAGE`).
+  - To add a pattern, add a kind and a rule. Nothing changes in the models.
+  - Toon shading dithers band edges (`band_dither`) and the sun-shadow edge with a 4 × 4 Bayer matrix on the same pixel grid (the `v_pix` varying), so the dither never swims.
+  - Omni lights use plain N·L (not half-Lambert), or a lantern lights the roof above it.
+- **Outlines:** `ScreenPostFx.pixel_mode` sets `outline_post.pixel_lines`. That gives 1 px silhouettes in plum, and creases one-sided (right and down neighbours only) in a darker shade of the surface under them. Each instance has its own material.
+- **Water:** all three water shaders have a `pixel_detail` branch: hard dithered depth bands, 1 px crest and foam lines, and single-pixel sparkles that re-roll 3 × per second.
+- **Lighting:**
+  - `TimeOfDayRig.tilt_shift` now defaults to false. `TimeOfDayRig.sample_keys(h)` is static, and `glow_level()` was added.
+  - New `InteriorLightRig` for room maps:
+    - a plum void background
+    - a key light over the cut-low near walls, tinted by the hour
+    - warm ambient light
+    - `add_lamp(pos, energy, range)`
+    - `min_glow` 1.3, so lanterns stay lit indoors
+- **Frames:**
+  - `StyleLabScene` is the shared base: it parses the arguments, applies presets, and handles the pixel-scale toggle and the keys.
+  - `style_frame.tscn` plus `StyleFrameLayout`, `StyleFrameRestaurant` (a closed facade with a lantern whose light energy follows the rig's glow), `StyleFrameYard` (export dock, belt, carrier drone, flowers, fences, signpost) and `StyleLabShore` (corner chamfers and fillets on the coast).
+  - `style_kitchen.tscn` plus `StyleKitchenLayout`.
+  - `BeanAnimator` gained `CARRY_PLATE`.
+  - `FishSchool` cruise gives each fish its own orbit radius, so the school spreads around the tank.
+  - `Palette.cell_of(swatch)` was added.
+- **New models and triangle counts** (budget):
+  - `belt_straight` 348, `item_crate_rice` 476, `item_crate_salmon` 580, `logistics_export_dock` 836, `drone_carrier` 528 (rotors are the separate parts `rotor_0..3`), `kitchen_import_hatch` 340.
+  - `dish_salmon_nigiri` 220, `station_nigiri` 716, `machine_stand` 104, `restaurant_pass` 418, `restaurant_table` 292.
+  - `decor_plant_pot` 342, `decor_noren_curtain` 200, `decor_menu_board` 224, `decor_flowers` 262, `decor_fence` 176, `decor_signpost` 210, `decor_barrel` 220.
+  - `building_room_small` 1,844: 10 × 7, back walls at full height and near walls as 0.55 m stubs.
+  - `building_shack` 3,010: lit shoji panes on three walls.
+  - Scripts: `asset_src/blender/logistics/logistics.py`, `kitchen/kitchen.py`, `nature/decor_outdoor.py`, `restaurant/room.py`.
+- **Meshy:** not used. 0 generations, 0 credits.
+- **Self-review against ART §4a** (on the px3 finals):
+  - *Strengths:*
+    - The image reads as hand-made pixel art, not a downscaled render. Grass has blades, specks and dithered patches; roofs have tile courses; wood has grain; the sand is speckled.
+    - Shadows are dithered and plum-tinted, with clean 1 px outlines and no shimmer while panning (unit-tested snap).
+    - The coast is now a soft, chamfered line with dithered surf bands.
+    - The salmon spread around the tank.
+    - The facade has warm windows and a lantern that gives a dithered pool at night.
+    - The drone and its crate read over the dock.
+    - The kitchen reads instantly as a line from hatch to belt to cooker to station to pass, feeding a cozy dining room. It's well lit at golden hour and at night.
+  - *Weaknesses:*
+    - The rice paddy plants look scratchy at this scale.
+    - The left beach is a wide flat sand area.
+    - The drone is small at overview zoom.
+    - The cook works with their back to the camera, partly in front of the station.
+    - The server's plate is small.
+    - At night the lantern pool turns the grass bright green-yellow rather than warm.
+    - The vignette (inside the pixel layer) darkens the corners a little; consider turning it down for pixel mode.
+- **Suggested doc changes** (not made):
+  - ART §2: drop the tilt-shift mention; §4a supersedes it.
+  - ART §11: add the new models above.
+  - ART §3: confirm the proposed swatches (`skin_*`, `steel_dark`).
+  - ART §4a: record the chosen scale once the user picks.
+
 ---
 
 ### M0-10 · Screenshot harness
