@@ -99,7 +99,10 @@ func to_dict() -> Dictionary:
 	var out: Dictionary = {}
 	if not description.is_empty():
 		out["description"] = description
-	out["seed"] = world_seed if absi(world_seed) < (1 << 53) else str(world_seed)
+	if absi(world_seed) < (1 << 53):
+		out["seed"] = world_seed
+	else:
+		out["seed"] = str(world_seed)
 	if has_start_time():
 		out["time"] = format_time(start_time)
 	out["commands"] = commands.duplicate(true)

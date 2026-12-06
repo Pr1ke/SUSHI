@@ -25,8 +25,8 @@ func test_one_day_of_the_empty_scenario_gives_24_rows() -> void:
 	assert_eq(run.ticks_run, GameClock.TICKS_PER_DAY)
 	var cols: PackedStringArray = run.columns()
 	assert_eq(cols[0], BalanceRun.HOUR_COLUMN)
-	for name: String in ["tick", "day", "hour", "coins"]:
-		assert_true(cols.has(name), "core metric %s" % name)
+	for col: String in ["tick", "day", "hour", "coins"]:
+		assert_true(cols.has(col), "core metric %s" % col)
 	var csv: PackedStringArray = run.to_csv().strip_edges().split("\n")
 	assert_eq(csv.size(), 25, "header + 24 rows")
 	assert_eq(csv[0], ",".join(cols))
@@ -52,8 +52,10 @@ func test_metric_sources_register_in_order() -> void:
 	assert_true(reg.register(CoreMetrics.new()))
 	assert_eq(reg.columns(), PackedStringArray(["tick", "day", "hour", "coins", "structures"]), "core first (order 0)")
 	var run: BalanceRun = BalanceRun.execute(ScenarioLoader.load_named("style_frame"), 1, reg)
-	assert_eq(run.rows[0].size(), 6)
-	assert_eq(run.rows[0][5], 17, "10 starting structures + 7 placed by the scenario")
+	var first: Array = run.rows[0]
+	assert_eq(first.size(), 6)
+	var structures: int = first[5]
+	assert_eq(structures, 17, "10 starting structures + 7 placed by the scenario")
 
 
 func test_duplicate_sources_and_columns_are_refused() -> void:

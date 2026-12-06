@@ -36,6 +36,7 @@ func test_a_balance_run() -> void:
 	assert_eq(b.balance_stamp, "s1")
 	assert_true(b.is_scripted())
 	assert_eq(_parse(["--headless-run=1"]).balance_out, BootArgs.DEFAULT_BALANCE_OUT)
+	assert_true(_parse(["--headless-run=two"]).is_scripted(), "a bad value still exits (code 1) instead of running on")
 
 
 func test_bad_values_give_one_line_each() -> void:
@@ -49,7 +50,8 @@ func test_bad_values_give_one_line_each() -> void:
 	]
 	for case: Array in cases:
 		var args: Array[String] = []
-		args.assign(case[0])
+		var raw: Array = case[0]
+		args.assign(raw)
 		var b: BootArgs = _parse(args)
 		assert_eq(b.errors.size(), 1, "%s:\n%s" % [args, "\n".join(b.errors)])
 		if b.errors.size() == 1:
@@ -68,5 +70,7 @@ func test_the_boot_autoload_is_registered_last_and_idle_in_tests() -> void:
 	assert_not_null(boot, "Boot autoload exists")
 	if boot == null:
 		return
-	assert_null(boot.get(&"scenario"), "no scenario in a test run")
-	assert_null(boot.get(&"camera"))
+	var loaded: Object = boot.get(&"scenario")
+	var preset: Object = boot.get(&"camera")
+	assert_null(loaded, "no scenario in a test run")
+	assert_null(preset)

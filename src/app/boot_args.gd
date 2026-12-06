@@ -40,6 +40,8 @@ var shot: String = ""
 var quit: bool = false
 ## Game days of a balance run; 0 when [code]--headless-run[/code] is absent.
 var headless_days: int = 0
+## True when [code]--headless-run[/code] was given, even with a bad value.
+var headless_requested: bool = false
 ## Balance output folder.
 var balance_out: String = DEFAULT_BALANCE_OUT
 ## Balance output file stamp; empty means "now".
@@ -73,6 +75,7 @@ static func parse(args: PackedStringArray) -> BootArgs:
 			"shot":
 				b.shot = value
 			"headless-run":
+				b.headless_requested = true
 				if not value.is_valid_int() or value.to_int() < 1:
 					b.errors.append("--headless-run: expected a whole number of game days >= 1, got \"%s\"" % value)
 				else:
@@ -89,7 +92,7 @@ static func parse(args: PackedStringArray) -> BootArgs:
 ## True when this is a scripted run that must exit with code 1 on a problem
 ## ([code]--quit[/code], [code]--shot[/code] or [code]--headless-run[/code]).
 func is_scripted() -> bool:
-	return quit or not shot.is_empty() or headless_days > 0
+	return quit or not shot.is_empty() or headless_requested
 
 
 ## True when [code]--time[/code] was given.
