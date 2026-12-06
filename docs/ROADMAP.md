@@ -6,8 +6,8 @@ Milestones run in order. Inside a milestone, tasks run in parallel wherever thei
 | Milestone | Goal | It's done when | Gate |
 |---|---|---|---|
 | **M0 Foundation** | A solid, empty project that agents can build, test, screenshot and benchmark | Tests, screenshots and the balance harness run from scripts; sim core is deterministic; the style frame is approved | **G1:** the user approves the style frame (M0-09) |
-| **M1 Vertical slice: "Salmon to Nigiri"** | The whole loop with minimal content: a manual start, then the first automation | A salmon tank, a rice paddy, a fillet station and the shack restaurant serving customers. One day runs unattended with profit. Looks pretty | **G2:** the user plays the slice (M1-16) |
-| **M2 Automation core** | The systems that make it a factory game | Water networks, belts, machines, logistics, the kaiten belt, rules, menu planner, alerts and reports, stats. 7 unattended game days with no stall | **G3:** the user tries the automation feel (M2-16) |
+| **M1 Vertical slice: "Salmon to Nigiri"** | The whole loop with minimal content: a manual start, then the first automation | A salmon tank, a rice paddy and a fillet station on the farm, feeding the shack's interior kitchen through the export dock. Servers serve customers. One day runs unattended with profit. Looks pretty | **G2:** the user plays the slice (M1-16) |
+| **M2 Automation core** | The systems that make it a factory game | Water networks, belts on both maps, machines, drones and logistics, the belt-fed kitchen line and serving robots, rules, menu planner, alerts and reports, stats. 7 unattended game days with no stall | **G3:** the user tries the automation feel (M2-16) |
 | **M3 Content and progression** | A game worth playing for 10+ hours | All species, crops, chains and dishes in CONTENT; research; market; reputation; styles; land; blueprints; the first balance pass | none |
 | **M4 Background play** | The defining feature, polished | Watch mode, director camera, offline catch-up, background CPU budget met, notifications, settings | **G4:** the user watches a movie with it (M4-08) |
 | **M5 Depth and late game** | Long-term goals | Seasons, breeding, tuna, multiple restaurants, events, weather | none |
@@ -20,7 +20,7 @@ The M5 and M6 cards are intentionally lighter. Refine them after G3 and G4 using
 |---|---|---|
 | **CORE** | SimWorld, driver, save, content, commands, fast-forward, tools | TECH |
 | **FARM** | Water, livestock, crops, processing, logistics | GDD §8, CONTENT §2–4 |
-| **RESTO** | Restaurant, customers, kitchen, kaiten, menu, style, reputation | GDD §9, CONTENT §5–9 |
+| **RESTO** | Restaurant interior maps, customers, kitchen line, serving, menu, style, reputation | GDD §7.2, §9, CONTENT §5–9 |
 | **SYS** | Rules, staff and jobs, economy, research, alerts, stats | GDD §10–15 |
 | **VIEW** | Camera, rendering, shaders, views, VFX, director camera | TECH §5, ART |
 | **ART** | Blender scripts, models, palette, icons | ART §5–11 |
@@ -47,7 +47,7 @@ M0-01 runs first, by itself.
 |---|---|
 | FARM | M1-01 Livestock → M1-03 Crops → M1-05 Items and storage → M1-08 Processing |
 | SYS | M1-06 Jobs and staff → M1-12 Economy |
-| RESTO | M1-09 Restaurant shell → M1-10 Customers → M1-11 Kitchen |
+| RESTO | M1-09 Interior map and map switching → M1-17 Export dock and import hatch → M1-10 Customers → M1-11 Kitchen, pass and servers |
 | VIEW/ART | M1-02 Fish visuals, M1-04 Crop visuals, M1-07 Bean characters, M1-14 Lighting |
 | UI | M1-13 HUD |
 | QA | M1-15 First automation + headless run → M1-16 GATE |
@@ -56,8 +56,8 @@ M0-01 runs first, by itself.
 
 | Lane | Tasks |
 |---|---|
-| FARM | M2-01 Water → M2-03 Irrigation; M2-04 Belts → M2-06 Machines v2 → M2-07 Logistics |
-| RESTO | M2-08 Kaiten → M2-11 Menu planner |
+| FARM | M2-01 Water → M2-03 Irrigation; M2-04 Belts → M2-06 Machines v2 → M2-07 Logistics and drones |
+| RESTO | M2-08 Belt-fed kitchen line and serving robots → M2-11 Menu planner |
 | SYS | M2-10 Rules, M2-12 Alerts and reports, M2-13 Stats, M2-14 Staff v2 |
 | VIEW/UI | M2-02, M2-05, M2-09 (the visual twins of the sim tasks) |
 | QA | M2-15 → M2-16 GATE |

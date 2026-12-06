@@ -1,7 +1,9 @@
 # Art and audio direction
 
 ## 1. The style in one sentence
-**A sunny, toy-like seaside diorama:** chunky, softly beveled low-poly shapes, flat palette colors, warm light and cool tinted shadows, soft outlines, and lots of small moving life.
+**A sunny, hand-crafted seaside diorama in pixel art:** chunky low-poly shapes rendered as crisp pixel art (§4a), palette colors with pixel-level texture detail, warm light and cool tinted shadows, 1-pixel outlines, and lots of small moving life.
+
+> **G1 feedback (2026-12-06):** the user asked for a look "closer to Stardew's pixel look". The first, smooth toon frame was not approved. Pixel rendering (§4a) is now part of the style. Stardew remains a reference for feel only; never copy it.
 
 - **The mood we're after:** the coziness and warmth of farming-life games (the user mentioned Stardew Valley), combined with the clarity of tidy isometric builders.
 - **No copying:** don't reproduce any existing game's art, characters or UI. Reference sheets for feel are fine. Copying isn't.
@@ -184,9 +186,9 @@ Terrain tiles, paddy bunds, pipes and belts are built in code from small modular
 | Milestone | Assets |
 |---|---|
 | M0 style frame | Terrain (grass, sand, sea, shore), round tank + water, salmon, pipe set (straight, corner, T, cross) + well pump, 6 tiles of rice in 3 stages, shack restaurant (floor, walls, roof, door with *noren*), counter + 4 stools, rice cooker, bean character (base + chef + customer variant), paper lantern, a few rocks and bushes |
-| M1 slice | Fillet station, rice mill, storage shelf, cold storage, crates (one per item kind; color-coded label), salmon nigiri and cucumber maki dishes, plates, fridge, nigiri and maki stations, road pieces, train station stub, bush and tree set |
-| M2 automation | Belts (straight, curve, splitter, merger, filter, bridge, ramps), auto-feeder, harvest pump, filter, aerator, heater/chiller, biofilter, settling pond, valve, sea intake, sprinkler, drip line, sluice gate, delivery cart, kaiten belt pieces + 6 plate colors, replenishment station, belt seats, status icons |
-| M3 content | Every species and crop in CONTENT §2–3, every machine in §4–5, every dish in §7, decor kits for 5 styles (12–20 items each), display aquarium, *ikesu*, sea pen, raceway, pond, salt pan, fermentation cellar, nori press, market stall, terrain for the hills and stream |
+| M1 slice | Fillet station, rice mill, storage shelf, cold storage, crates (one per item kind; color-coded label), salmon nigiri and cucumber maki dishes, plates, fridge, nigiri and maki stations, export dock, shack facade, shack interior kit (floor and wall styles, import hatch, pass, wash station, waste bin, table for 2, door), bush and tree set |
+| M2 automation | Belts (straight, curve, splitter, merger, filter, bridge, ramps), auto-feeder, harvest pump, filter, aerator, heater/chiller, biofilter, settling pond, valve, sea intake, sprinkler, drip line, sluice gate, drone hub, drone, kitchen machines (mixer, oven, slicer, nigiri assembler, maki roller), serving robot and dock, dishwasher pieces + 6 plate colors, replenishment station, belt seats, status icons |
+| M3 content | Table conveyor and kaiten loop pieces with 6 plate colors, Every species and crop in CONTENT §2–3, every machine in §4–5, every dish in §7, decor kits for 5 styles (12–20 items each), display aquarium, *ikesu*, sea pen, raceway, pond, salt pan, fermentation cellar, nori press, market stall, terrain for the hills and stream |
 | M5 depth | Seasonal variants (cherry blossom trees, autumn foliage, snow caps), ocean pen, tuna, rain and storm effects, second restaurant shells, festival decor |
 
 ## 12. Audio direction
@@ -217,8 +219,21 @@ Terrain tiles, paddy bunds, pipes and belts are built in code from small modular
   - Sound effects are spatialized and attenuated by zoom, and capped at N voices per type to avoid noise when hundreds of events fire.
   - In watch mode, only the music, the ambience and occasional highlights play.
 
+## 4a. Pixel rendering (added at G1)
+- **Low internal resolution.** The 3D scene renders into a SubViewport at a fixed fraction of the window (the pixel scale; candidates are 1/2, 1/3 and 1/4 of 1080p, picked by the user at G1). It is scaled up with **nearest-neighbour** filtering. No smoothing, no MSAA, and no FXAA on the pixel layer.
+- **Stable pixels.** The camera position snaps to the texel grid in view space, so static objects never shimmer while panning. Smooth scrolling comes from offsetting the upscaled image by the sub-pixel remainder (the standard "pixel-perfect 3D" technique). Movement of objects may stay unsnapped.
+- **Pixel-level texture detail:**
+  - Surfaces get pixel-art detail in world space, at the same density as the screen pixels: two- or three-tone noise or pattern variation per palette swatch (grass blades, sand speckle, wood planks, roof tiles, water sparkle).
+  - This detail is what gives the hand-crafted feel. Flat surfaces alone look like low-res renders.
+  - Use the existing palette ramps, so it stays on palette.
+- **Shading:** keep the 3-band toon ramp, but band edges may use **ordered (Bayer) dithering**. Shadows stay plum-tinted.
+- **Outlines:** exactly **1 pixel** at the internal resolution, in the plum outline color. Interior creases stay optional.
+- **Removed:** tilt-shift depth of field (it fights the pixel look). Glow, if kept, also renders at the low resolution.
+- **UI:** stays at full resolution, so text stays readable. The pixel-style UI theme is decided in M1-13 (OFL pixel fonts are fine).
+- **Zoom:** the internal resolution stays fixed, so screen pixels stay the same size at every zoom. Zoom steps should keep the pixel density pleasing; prefer discrete steps.
+
 ## 13. Style frame (gate G1)
-Produced by M0-09 at 1920 × 1080 using the `style_frame` scenario. It shows, at golden hour:
+Produced by M0-09 at 1920 × 1080 using the `style_frame` scenario. **Revised at G1 (2026-12-06):** M0-09b produces two pixel-rendered frames, a farm exterior (below, with the shack facade instead of a cutaway, plus a carrier drone over the export dock) and a kitchen interior (import hatch, a short belt, rice cooker, nigiri station, the pass, a server bean carrying a plate to 2 customers). The original single frame showed, at golden hour:
 - a stretch of coast with stylized sea and foam
 - a round tank with a school of salmon and caustics, connected by a pipe to a well pump
 - 6 rice tiles in mixed stages

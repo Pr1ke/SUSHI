@@ -5,13 +5,13 @@ Numbers in this document describe the *shape* of the design. The starting values
 ---
 
 ## 1. Pitch
-You raise fish, grow rice and run sushi restaurants on a sunny island, and you automate all of it. You lay out tanks and pipes, rice paddies and irrigation, belts and processing machines, kitchens and conveyor-belt sushi loops. You pick the menu, set the prices and decorate in a style. Once it's set up, it runs on its own: fish school in their tanks, crates glide toward town, plates loop past happy diners, and coins tick up. You can play actively, or park the game in a corner of the screen and watch it hum.
+You raise fish, grow rice and run sushi restaurants on a sunny island, and you automate all of it. Outside, on one open **farm map**, you lay out tanks and pipes, rice paddies and irrigation, harvester machines, belts and carrier drones. Inside each restaurant, a separate **interior map**, you build the kitchen like a factory line: crates arrive through the import hatch, ride belts through rice cookers, slicers, ovens and mixers, and come together as dishes at the pass, where servers carry them to diners. You pick the menu, set the prices and decorate in a style. Once it's set up, it runs on its own: fish school in their tanks, drones ferry crates to the export dock, plates glide down the kitchen line, and coins tick up. You can play actively, or park the game in a corner of the screen and watch it hum.
 
 ## 2. Pillars
 1. **It runs without you.** Every activity can be automated. Leaving the game alone never ruins it.
-2. **Watching is a reward.** Production is visible: water flowing in pipes, crates on belts, plates on the kaiten, staff bustling. A working setup should be pleasant to look at.
+2. **Watching is a reward.** Production is visible: water flowing in pipes, crates on belts, drones in the air, plates moving down the kitchen line, servers bustling. A working setup should be pleasant to look at.
 3. **Decide, don't grind.** The player's input is plans: layouts, networks, rules, menus, prices, style. It is never repetitive clicking.
-4. **Two halves, one loop.** The farm feeds the restaurant. The restaurant's demand and money drive the farm. The resource chains close into satisfying circles (D17).
+4. **Two maps, one loop.** The open farm feeds the closed restaurant kitchens through the export dock (D4, D19). The restaurant's demand and money drive the farm. The resource chains close into satisfying circles (D17).
 5. **Cozy, never cruel.** Problems arrive gradually and come with clear signals. There's no game over (D10).
 
 ## 3. Setting and tone
@@ -53,15 +53,16 @@ WATER
 Sea intake ─▶ Filter ─▶ Chiller ─▶ [Salmon tanks] ─(nutrient-rich outflow)─▶ [Rice paddies] ─▶ Settling pond ─▶ (reused)
 Well ─────────────────────────────▶ [Wasabi stream beds]
 
-ITEMS
-[Salmon tanks] ─harvest─▶ Fillet station ─▶ salmon portions ─▶ Cold storage ─▶ delivery ─▶ Restaurant pantry
-                                      └─▶ scraps ─┐
-[Rice paddies] ─▶ Rice mill ─▶ rice ──────────────┼────────────▶ Vinegar cellar ─▶ rice vinegar
-                            └─▶ bran ─▶ Feed mill ◀┘─▶ feed pellets ─▶ Auto-feeders ─▶ [Salmon tanks]
+FARM MAP — ITEMS
+[Salmon tanks] ─harvest pump─▶ Fillet machine ─▶ salmon portions ─▶ Cold storage ─▶ drones ─▶ Export dock
+                                         └─▶ scraps ─┐
+[Rice paddies] ─harvester cart─▶ Rice mill ─▶ rice ──┼──▶ Vinegar cellar ─▶ rice vinegar ─▶ belt ─▶ Export dock
+                                       └─▶ bran ─▶ Feed mill ◀┘─▶ feed pellets ─▶ Auto-feeders ─▶ [Salmon tanks]
 
-RESTAURANT
-Pantry ─▶ Rice cooker (rice + vinegar = sushi rice) ─▶ Nigiri station ─▶ Kaiten belt ─▶ customers ─▶ coins + reviews
-                                                                         └─▶ stale plates ─▶ Composter ─▶ fertilizer ─▶ fields
+RESTAURANT INTERIOR MAP
+Import hatch ─▶ belt ─▶ Rice cooker (rice + vinegar = sushi rice) ─┐
+            └─▶ belt ─▶ salmon portions ───────────────────────────┴─▶ Nigiri station ──▶ Pass ─▶ servers ─▶ tables ─▶ coins + reviews
+                                                                                           └─▶ leftovers ─▶ waste bin ─▶ (back to the farm composter)
 ```
 
 ## 6. The automation arc
@@ -70,28 +71,39 @@ Every job starts manual and climbs a ladder. Each rung should be a **visible** u
 | Job | 1. Manual (Owner) | 2. Staff | 3. Machine | 4. Smart |
 |---|---|---|---|---|
 | Feed fish | Click the tank | Fish handler | Auto-feeder hopper filled by belt | Feed-by-appetite rule, feed mill on a belt loop |
-| Harvest fish | Click the tank | Fish handler | Harvest pump onto a belt | "Harvest at market size when pantry stock is under N" |
+| Harvest fish | Click the tank | Fish handler | Harvest pump onto a belt | "Harvest at market size when the export dock's salmon stock is under N" |
 | Water | Change a tank's water by hand | (none) | Pumps, pipes, treatment machines | Valve rules on temperature or oxygen |
 | Plant and harvest crops | Click the plot | Farmhand | Planter and harvester rail carts | Rotation and fertilizing rules |
 | Processing | Owner runs the station | Processor | Automatic tier-2 machines | Recipe switching driven by demand |
-| Hauling | Owner carries crates | Porter, driver | Belts, delivery cart, cold-chain line | Stock targets (request and provide) |
-| Cooking | Owner as chef | Chefs (itamae) | Rice robot, maki roller, belt replenisher arm | Belt quotas driven by demand |
-| Serving | Owner serves | Waiters | Kaiten belt, express lane, order tablets | Seat routing, happy-hour rules |
+| Hauling (farm) | Owner carries crates | Porter | Belts, carrier drones, export dock | Stock targets (request and provide), drone priorities |
+| Kitchen line | Owner as chef at a station | Cooks run stations | Belts from the import hatch through automatic cookers, slicers, ovens, mixers and assemblers | Recipe switching and line quotas driven by demand |
+| Serving | Owner serves | Servers carry plates from the pass | Serving robots, table conveyors, kaiten loop (late) | Seat routing, happy-hour rules |
 | Cleaning | Owner | Cleaner | Dish-return chute and dishwasher | (none) |
 | Buying and selling | Market screen | (none) | (none) | Auto-buy below a stock level, auto-sell surplus |
 
-## 7. World and map
+## 7. World and maps
+The game has **two kinds of map** (D4). Every map simulates all the time in one SimWorld. The view shows one map at a time, and the player switches with a map tab bar or the `M` key (farm ↔ last restaurant). Alerts name their map, and clicking one jumps there.
+
+### 7.1 The farm map (open, outdoor)
 - **Grid:** one tile is 1 m. Everything snaps to the grid and has four rotations.
-- **The island:** 256 × 256 tiles, sold as land plots of 32 × 32. The start owns about 64 × 64 around Grandma's place, with a coast, a small field, a well and the old shack restaurant at the edge of town.
+- **Size:** 256 × 256 tiles, sold as land plots of 32 × 32. The start owns about 64 × 64 around Grandma's place, with a coast, a small field, a well and the first export dock.
 - **Zones:**
   - **Coast and sea:** sea pens, seaweed lines, salt pans, sea intake.
   - **Lowlands:** paddies and fields.
   - **Hills:** a cold stream, wasabi terraces, tea rows, a cold well.
-  - **Farmyard:** hatchery halls, processing, storage.
-  - **Town:** restaurant lots, market, train station where customers arrive.
-- A pre-built **road** links the farm and the town. The player can add paths, belts and the cold-chain line.
+  - **Farmyard:** processing, storage, drone hubs, export docks.
+  - **Town edge:** a backdrop strip with the restaurants' outside facades, the market and the train station. It's decorative; the restaurants are entered through their facade (click it to open that restaurant's map).
 - **Terrain is fixed** (no terraforming). The player can dig channels and ponds, lay paths, and clear rocks and trees for a fee. Sea tiles take only sea structures.
-- **Structures** are either open-air placeables (tanks, plots, machines, belts) or **enclosures** (halls, restaurants) made of floors and walls, with interior placement shown by cutaway (D4).
+- **Everything on the farm is open-air**: tanks, plots, machines, belts, drone hubs. Small buildings (hatchery hall, cold store) are single placeables with a roof, not enterable interiors.
+- **Outside work is automated by machines and drones:** harvest pumps and harvester rail carts do the harvesting, belts move items over short distances, and carrier drones (D18) move them over long ones.
+
+### 7.2 Restaurant maps (closed, interior)
+- Each restaurant is its own **interior map**: a walled room on a tile grid, starting at about 16 × 12 and enlarged with expansion purchases (CONTENT §10). The camera is the same isometric camera, with the near walls cut low so the floor is always visible.
+- The interior holds two areas the player arranges freely:
+  - **Kitchen (back of house):** the **import hatch** (fixed in the back wall), belts, processing machines and assemblers, prep storage, and the **pass** (the counter where finished plates wait).
+  - **Dining room (front of house):** tables, counter seats, decor, aquariums, the door where customers enter, and later serving automation.
+- Customers walk in through the restaurant's front door from the street. The street outside is not simulated as a map; arrivals are a rate (§9.7).
+- A second restaurant is a second interior map, linked to its own export dock on the farm (§8.5).
 
 ## 8. Farm systems
 
@@ -215,61 +227,70 @@ Every job starts manual and climbs a ladder. Each rung should be a **visible** u
   - **Throughput:** about 2 crates/s at tier 1 and 4 crates/s at tier 2 (tuned in CONTENT).
   - A blocked belt pauses everything upstream, and **items are never lost**.
 - **Haulers:**
-  - Porters handle "move X from A to B" jobs wherever there's no belt.
-  - Drivers run the delivery cart.
-- **Request and provide:** any storage can hold **stock targets** (requests) and a provide flag. The logistics system turns shortfalls into haul jobs, belt routing or delivery runs.
-- **Getting food from farm to town:**
-  - **Delivery cart:** runs on the road, chilled, 40 crates. It goes on a schedule or on demand.
-  - **Cold-chain line** (late tier): a dedicated rail-belt from the farm to the restaurant's back door. Crates glide across the island. It's a visual centerpiece.
+  - Porters (staff, or the Owner) handle "move X from A to B" jobs wherever there's no belt or drone coverage. They work on any map.
+  - **Carrier drones (D18)**, farm map only. A **drone hub** (2 × 2) holds a few drones and has a service radius (CONTENT §5). Drones fly straight lines, carry one crate each, and take jobs from request and provide: from a provider (storage, machine output buffer, harvest pump output) to a requester (storage, machine input, export dock). More hubs and drone upgrades (speed, capacity, radius) come through research. Drones are the long-distance, low-setup option; belts are cheaper per crate and faster at volume.
+  - Drones never harvest. Harvesting is done by machines (harvest pumps, harvester rail carts) or by staff.
+- **Request and provide:** any storage can hold **stock targets** (requests) and a provide flag. The logistics system turns shortfalls into haul jobs, drone jobs or belt routing.
+- **Getting food from the farm to a restaurant: export dock → import hatch (D19).**
+  - The **export dock** (3 × 2) is placed on the farm and linked to one restaurant. Belts and drones feed it like any storage requester. It can hold stock targets driven by that restaurant's needs ("keep the kitchen supplied with 40 rice, 30 salmon portions").
+  - Crates entering the dock are moved to the linked restaurant's **import hatch** at the dock's throughput (crates per game minute, CONTENT §5), chilled on the way. There are no vehicles; the dock shows crates sliding into a chute and the hatch shows them arriving.
+  - The **import hatch** is fixed in the restaurant's back wall. It has one or more output ports that feed the kitchen belts, plus a small buffer. When the kitchen belts back up, the hatch fills, then the dock fills, then farm belts upstream pause (R1). Nothing is lost.
+  - The link runs both ways: the hatch has a **return chute** that sends empty crates, leftovers and kitchen waste back to the dock's return bay on the farm, where they feed composters and feed mills (D17).
+  - Dock throughput and buffer size are upgrades. Late-game, a dock can link to several restaurants with a split rule.
 
 ## 9. Restaurant systems
 
 ### 9.1 Building the restaurant
-- Restaurants sit on **town lots**. The player paints the floor and walls and places a door with a *noren* curtain (a fabric doorway banner).
-- **Zones** are inferred from what's placed: dining, kitchen, pantry, wash, entrance and queue.
+- Each restaurant is a closed **interior map** (§7.2). The first one, Grandma's old shack, starts as a small bare room with an import hatch, a door and a couple of tables. More restaurants are bought as licenses (CONTENT §10) and each opens as a new empty interior.
+- The player paints floor and wall styles, places the door's *noren* curtain (a fabric doorway banner), and names the restaurant and its sign. The facade on the farm map's town edge updates to match.
 - **Placeables:**
-  - **Seating:** *itamae* counter (seats face the chef), tables for 2 or 4, booths, the **kaiten belt** (a loop the player draws) and its seats.
-  - **Kitchen:** kitchen stations, fridges.
-  - **Front of house:** register, order tablets, dish-return chute.
+  - **Kitchen:** belts and belt pieces (the same pieces as the farm, §8.5), processing machines (§9.3), prep storage (fridge, rice warmer, *neta* case), the **pass**, the waste bin.
+  - **Dining:** *itamae* counter (seats face a chef station), tables for 2 or 4, booths, the register.
+  - **Serving automation** (later): serving robot dock, table conveyor, kaiten loop (§9.4).
   - **Atmosphere:** decor, display aquariums, *ikesu* tanks (live tanks).
-- **Cutaway (D4):** roofs fade when zoomed in or hovered, and front walls lower.
-- **Signage:** the player can name the restaurant and choose its sign and *noren* color.
+- **Walls:** the room's outer walls are fixed by its size. The near walls render cut low (ART §4a) so the floor stays readable. Interior half-walls and partitions are placeable decor.
 
 ### 9.2 Service modes
-The player can mix and match these in one restaurant.
+The player can mix and match these in one restaurant. Each one is a different way dishes leave the pass.
 
-| Mode | Throughput | Price and quality | Automation | Best for |
+| Mode | Throughput | Price and quality | Automation path | Best for |
 |---|---|---|---|---|
-| **Counter (itamae)** | Low, limited by the chef | Highest. Allows omakase | Chef skill | Connoisseurs, locals |
-| **Kaiten belt** | High | Plate tiers | Highest. The showpiece (D16) | Office workers, students |
-| **Table service** | Medium | Medium–high | Waiters, later tablets | Families, groups |
-| **Express lane** (upgrade) | High | Ordered items only | Rail straight to the seat | Belt seats |
-| **Takeout window** | Medium | Bento boxes | No seat needed | Everyone (M3) |
+| **Table service** | Medium | Medium–high | Servers, then serving robots, then table conveyors | Families, groups, everyone |
+| **Counter (itamae)** | Low, limited by the chef station | Highest. Allows omakase | A chef at a counter station, fed by the line | Connoisseurs, locals |
+| **Kaiten loop** (late upgrade) | High | Plate tiers | Fully automatic once built | Office workers, students |
+| **Takeout window** | Medium | Bento boxes | Belt from the pass to the window | Everyone (M3) |
 
-### 9.3 Kitchen
-- Orders become **tickets** in a queue. Stations process recipes over time.
-- **Chef skill** raises both speed and quality.
-- **Prep stock (mise en place):**
-  - The rice cooker makes sushi rice (*shari*) in batches, which sit in a warmer with a holding limit.
-  - Prepped fish portions sit in the *neta* case (the display fridge).
-- **Dish quality** = ingredient grade × freshness × chef skill × equipment tier.
-- **Visible activity:** steam from the rice cooker, chop animations, plates sliding onto the pass.
+### 9.3 The kitchen line
+The kitchen is a small factory. It's the restaurant's showpiece (D16).
+- **Orders:** seated customers place orders (§9.7). Orders become **tickets** in the restaurant's queue. Tickets don't move items; they set **demand**, which the line uses to decide what to make next.
+- **Flow:**
+  1. Crates arrive at the **import hatch** (§8.5) and leave through its output ports onto belts.
+  2. Belts carry them to **processing machines**. Each machine has input and output ports (D8), a buffer, and a recipe (CONTENT §4):
+     - **Rice cooker:** rice + rice vinegar → sushi rice (*shari*), in batches.
+     - **Slicer:** sashimi plates, platters and salads.
+     - **Torch and grill:** *aburi* (seared) and grilled eel.
+     - **Oven:** tamago omelet and baked dishes.
+     - **Mixer:** tamago mix, later sauces and batters.
+     - **Fryer:** tempura.
+     - **Roller:** maki and hand rolls.
+     - **Soup pot:** miso soup and broths.
+  3. **Assemblers** (the nigiri and maki stations, later automatic machines) combine components into a dish (sushi rice + salmon portion → salmon nigiri). An assembler is a machine with several inputs and a plate output.
+  4. Finished plates go onto the **pass**, a counter with a limited number of slots. Plates wait there for a server.
+- **Stations before machines:** early on, each processing step is a **station** that needs a cook (the Owner or staff) and is slower. Automatic machines replace them through research. The line layout stays the same; only the box changes.
+- **Recipe switching:** a machine or assembler can hold several recipes. By default it makes whatever dish has the most unserved tickets that it can make from its inputs. Rules can override this (§10).
+- **Prep stock:** sushi rice sits in a warmer with a holding limit, and sliced *neta* in the *neta* case. Prep that ages past its limit goes to the waste bin, which empties through the return chute.
+- **Dish quality** = ingredient grade × freshness × equipment tier × (cook skill, for stations).
+- **Visible activity:** steam from the rice cooker, the slicer's blade, crates gliding between machines, plates popping onto the pass.
 
-### 9.4 The kaiten belt (centerpiece)
-- **Layout:**
-  - The player draws a closed loop on the grid. Its length, speed tier and shape are all player decisions.
-  - Plates occupy slots on the belt.
-  - **Seats** sit along the outer side. **Replenishment stations** (a chef, later a robot arm) sit on the inner side.
-- **Replenishment:**
-  - Stations place plates according to the **belt quota policy**: a minimum and maximum per dish on the belt, weighted by observed demand.
-  - The default policy works without any setup.
-- **Customer picks:**
-  - Each seated customer checks every passing plate. The chance of taking it depends on how well the dish matches their preferences, plus their hunger and budget.
-  - With tablets, customers can also order specific dishes, which arrive by express lane.
-- **Freshness timer:** plates left on the belt past T (default 30 game minutes) are removed and become waste (compost). Real kaiten restaurants do this, and it makes waste a tuning trade-off.
-- **Plate colors** mark price tiers (CONTENT §7). At checkout the stack of plates is counted.
-- **Metrics:** plates per hour, pick rate, waste %, average plate stack.
-- **Juice:** plate clatter, a chef's flourish when placing a plate, plate stacks growing in front of happy diners.
+### 9.4 Serving
+- **Servers** (staff, or the Owner) carry plates from the pass to the table that ordered them, then later clear the table and bring dishes back to the wash station. Server count and walking distance set table throughput, so the layout of the pass and tables matters.
+- **Serving automation** comes later, through research:
+  - **Serving robots:** dock by the pass, carry up to 3 plates per trip, slower to turn but never tire.
+  - **Table conveyor:** a belt from the pass that ends at a table group. Plates arrive by themselves.
+  - **Kaiten loop:** the player draws a closed belt loop with seats along it. The line feeds plates onto it according to a **quota policy** (min and max per dish, weighted by observed demand). Seated customers take plates that match their preferences, hunger and budget. Plates left on the loop past T (default 30 game minutes) go to the waste bin. Plate colors mark price tiers (CONTENT §7), and the stack is counted at checkout.
+- **Dishwashing:** dirty dishes go to a wash station (staffed, later a dishwasher machine). Running out of clean plates slows the pass, and an alert says so.
+- **Metrics:** plates per hour, average ticket time (order to table), pass waiting time, waste %.
+- **Juice:** plate clatter at the pass, servers' little hurry animation at rush hour, plate stacks growing on the kaiten.
 
 ### 9.5 Menu planning
 - **Dish catalog:** dishes unlock through research and available ingredients.
@@ -306,8 +327,8 @@ The player can mix and match these in one restaurant.
   - time-of-day curve × weekday × season
   - reputation × style attraction × price perception × menu appeal × marketing events
 
-  Customers arrive in groups of 1–4 at the train station or bus stop, then walk to the restaurant.
-- **State machine:** arrive → queue (patience) → get seated → browse or order → eat → pay → review (probabilistic) → leave. Then the table needs cleaning and the dishes go to washing.
+  Customers arrive in groups of 1–4 through the restaurant's front door (the street outside is not simulated).
+- **State machine:** arrive → queue (patience) → get seated → order (the ticket goes to the kitchen, §9.3) or pick from the kaiten → wait for the server → eat → pay → review (probabilistic) → leave. Then a server clears the table and the dishes go to washing.
 - **Satisfaction components:** wait time, food quality, freshness, variety, price vs. tolerance, ambience, seat preference.
 - **Readable thought bubbles** show:
   - the dish they want
@@ -335,13 +356,14 @@ The cozy equivalent of circuit networks. Rules are what let a setup run unattend
   - time, day, season, weather
   - coins
   - queue length
-  - how many of a dish are on the belt
+  - how many of a dish are on the pass or the kaiten loop
+  - open tickets, average ticket time
   - reputation
   - market price
 - **Actions:**
   - harvest (full or partial), restock, plant crop
   - set a machine recipe, open or close a valve, set a heater or chiller target
-  - request a delivery
+  - set an export dock stock target, set drone hub priorities
   - buy or sell at the market, with a price limit
   - set a belt quota, set a price modifier (happy hour)
   - open or close a service mode, set specials
@@ -352,7 +374,8 @@ The cozy equivalent of circuit networks. Rules are what let a setup run unattend
 
 ## 11. Staff
 - **Hiring:** a candidate board with 3 candidates that refreshes daily. Each candidate has a role aptitude, skills and a wage.
-- **Roles:** farmhand, fish handler, processor, porter, driver, chef (itamae), kitchen helper, waiter, cleaner, mechanic. The Owner (D9) can do every job.
+- **Roles:** farmhand, fish handler, processor, porter, mechanic (farm); cook, chef (itamae), server, dishwasher (restaurant). The Owner (D9) can do every job.
+- **Maps:** each staff member is assigned to one map (the farm or a restaurant). The Owner is on one map at a time and walks between them through the restaurant door (about 2 game minutes). Clicking a job on another map sends the Owner there.
 - **Skills** run from 1 to 5 per role and grow with practice. Wages scale with skill.
 - **Shifts:** default shifts are generated from opening hours and farm needs. The player can edit them as schedule blocks.
 - **Light needs:** a break room and a morale meter (speed ±15%). Staff only quit if morale stays at 0 for 2 days, which is rare and always warned in advance.
@@ -367,6 +390,7 @@ The cozy equivalent of circuit networks. Rules are what let a setup run unattend
   - supplier purchases
 - **Supplier (always available):**
   - Sells fry, seeds and every basic ingredient at a markup. So the restaurant can **always** keep operating, and nothing stalls for good.
+  - Ingredient orders arrive at a restaurant's import hatch. Fry, seeds and feed arrive at the supply crate by the farm gate.
   - Homegrown ingredients are 40–70% cheaper and can reach higher grades. The farm is the advantage, not a requirement.
 - **Market:**
   - Sell prices move with supply and demand, seasons and events.
@@ -397,7 +421,7 @@ The cozy equivalent of circuit networks. Rules are what let a setup run unattend
 | Bad water | Stress, then slower growth and lower grade, then bounded losses | Early alert. Backup aerator upgrade. Water rules |
 | Feed runs out | Growth stops. Hunger stress after 1 game day | Default rule auto-buys feed with a spending cap |
 | Belt jam or full storage | Upstream production pauses. No items are lost | "Output blocked" icon, with a link to where the belt is jammed |
-| Empty pantry | The dish shows as sold out, and satisfaction dips | Default rule: supplier auto-buy (on, with a cap) |
+| Kitchen line starved | The dish shows as sold out, and satisfaction dips | Default rule: supplier auto-buy to the import hatch (on, with a cap). Bottleneck hint names the missing input |
 | Spoilage | Items become compost | Freshness warnings. Cold storage |
 | Breakdown | The machine stops | A mechanic repairs it, or the Owner does if there's none |
 | Not enough staff | Jobs queue up | The Owner fills in. Alert recommends hiring |
@@ -413,7 +437,7 @@ Every alert has **"Go to"** and **"Suggested fix"** buttons.
   - no staff, broken, no recipe
 - **Overlays:**
   - **Water:** type, temperature, flow, satisfaction
-  - **Logistics:** belts, requests, routes
+  - **Logistics:** belts, requests, routes, drone hub coverage, dock throughput
   - **Quality:** heatmap
   - **Fertility**
   - **Customers:** satisfaction, flow
@@ -438,6 +462,7 @@ Every alert has **"Go to"** and **"Suggested fix"** buttons.
 | Remove | X |
 | Cycle overlays | Tab |
 | Watch mode | F |
+| Switch map (farm ↔ last restaurant) | M |
 | Copy / paste area (M3) | Ctrl+C / Ctrl+V |
 | Placement | Click to place. Drag to draw lines and areas (pipes, belts, plots). Shift keeps the tool |
 

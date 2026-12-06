@@ -1,6 +1,6 @@
 # M2: Automation core
 
-Goal: the systems that make this a factory game: water networks, belts, machines with ports, logistics, the kaiten belt, rules, menu planning, alerts and reports, and production stats. At the end, a mid-game setup runs 7 game days unattended with no stall.
+Goal: the systems that make this a factory game: water networks, belts on both maps, machines with ports, drones and the export dock, the belt-fed kitchen line and serving robots, rules, menu planning, alerts and reports, and production stats. At the end, a mid-game setup runs 7 game days unattended with no stall.
 
 Prerequisite: gate G2 feedback has been turned into cards.
 
@@ -133,58 +133,57 @@ Notes for next agent: —
 
 ---
 
-### M2-07 · Logistics: requests, provides and the delivery cart
-Status: todo · Branch: — · Workstream: FARM + SYS · Depends on: M2-04, M1-06
-Read: GDD §8.5 · TECH §4.4
+### M2-07 · Logistics: requests, provides and carrier drones
+Status: todo · Branch: — · Workstream: FARM + SYS · Depends on: M2-04, M1-06, M1-17
+Read: GDD §8.5 · CONTENT §5 (farm logistics pieces) · TECH §4.3 (drones), §4.4 · D18, D19
 
 Build:
-- Stock targets on storage (requests) and provide flags. The `LogisticsSystem` matches them and creates porter jobs, or delivery runs for farm-to-town transfers.
-- The **delivery cart**: a road vehicle driven by a driver (or the Owner), holding 40 crates, chilled. It runs on a schedule or when a request crosses its threshold.
-- Road pathing on the existing road tiles.
+- Stock targets on storage and on the export dock (requests) and provide flags. The `LogisticsSystem` matches them, per map, and creates porter jobs or drone jobs.
+- **Drone hubs** (farm map only): hubs, drones as movers (straight-line flight, one crate, reservations), service radius, a drone count per hub. Drones only carry; they never harvest.
+- Export dock stock targets driven by the linked restaurant ("keep 40 rice, 30 salmon portions in the kitchen").
 - Replace the M1-15 auto-haul stub with this system.
 
 Acceptance:
-- [ ] Tests: the pantry request is fulfilled from farm cold storage by cart. Two requests for one scarce item split fairly by priority.
-- [ ] A cart can't be loaded beyond 40 crates.
-- [ ] Screenshot: the cart on the road carrying visible crates.
+- [ ] Tests: the export dock's request is fulfilled from farm cold storage by drones; two requests for one scarce item split fairly by priority; a drone never picks up outside its hub radius; a drone that can't drop waits and loses nothing; save and load mid-flight keeps every crate.
+- [ ] Screenshot: drones carrying visible crates from cold storage to the export dock.
 
 Notes for next agent: —
 
 ---
 
-### M2-08 · Kaiten belt (sim)
-Status: todo · Branch: — · Workstream: RESTO · Depends on: M1-11
-Read: GDD §9.4 · CONTENT §5, §7 (plate tiers) · TECH §4.5 · D16
+### M2-08 · Kitchen line on belts and serving robots (sim)
+Status: todo · Branch: — · Workstream: RESTO · Depends on: M1-11, M2-04, M2-06
+Read: GDD §9.3, §9.4 · CONTENT §5 · TECH §4.5 · D16
 
 Build:
-- Placing the kaiten loop (it must be a closed loop), seats along the outside, and replenishment stations on the inside.
-- The slot ring buffer and belt speed.
-- The quota policy, with a sensible automatic default: min and max per active dish, weighted by observed demand.
-- Customer pick logic, with plates counted per customer.
-- Freshness removal at T, which turns plates into waste and compost. Checkout by plate tiers.
-- Metrics: plates per hour, pick rate, waste percentage.
+- Belts on interior maps (the M2-04 system, per map): import hatch output ports → stations and machines → the pass.
+- Recipe switching on kitchen machines by line demand, with a manual override per machine.
+- Automatic versions replacing stations (nigiri assembler, maki roller) using the M2-06 tier upgrade path. Mixer, oven and slicer from CONTENT §5 that M2 needs.
+- **Serving robots** (H1): a dock by the pass, robots as movers that take the same serve jobs as servers, up to 3 plates per trip.
+- The dishwasher (H1).
+- Metrics: plates per hour, average ticket time, pass waiting time, waste %.
 
 Acceptance:
-- [ ] Integration test: a 20-tile loop with 10 seats and 2 chefs serves the lunch rush with waste < 15% and seated customers served at > 90% of the counter-only rate per seat.
-- [ ] Plate prices snap to tiers correctly.
-- [ ] Stale plates are removed at T ± 1 tick.
+- [ ] Integration test: a belt-fed line (hatch → rice cooker + portions → nigiri assembler → pass) with 2 serving robots serves the lunch rush with average ticket time under 10 game minutes and waste < 10%, with no staff in the kitchen.
+- [ ] A blocked pass backs the line up to the hatch, then the dock, without losing items.
 
 Notes for next agent: —
 
 ---
 
-### M2-09 · Kaiten visuals
-Status: todo · Branch: — · Workstream: VIEW + ART · Depends on: M2-08 (stub the data if needed)
-Read: ART §6, §8, §11 (M2 row)
+### M2-09 · Kitchen line, drone and dock visuals
+Status: todo · Branch: — · Workstream: VIEW + ART · Depends on: M2-07, M2-08 (stub the data if needed)
+Read: ART §4a, §6, §8, §11 (M2 row)
 
 Build:
-- Belt pieces that auto-tile into a loop, with moving plates (6 colors) carrying dish models.
-- The chef's placing flourish.
-- The customer grab animation, and plate stacks growing per customer.
-- The plate clatter sound.
+- Kitchen machine models and their working animations: rice cooker steam, the nigiri assembler's press, the maki roller, oven glow, mixer whirl.
+- Plates popping onto the pass. Servers and serving robots carrying plates. Plate clatter.
+- Drones: bobbing flight, a little shadow, a crate hanging underneath, landing and takeoff at hubs.
+- Export dock chute and import hatch arrival animations.
 
 Acceptance:
-- [ ] A screenshot sequence of the belt at a rush. It's the hero shot of the game and should be the most satisfying thing on screen. The agent self-reviews it against ART §1.
+- [ ] A screenshot sequence of the kitchen line at a rush, from hatch to table. It's the hero shot of the restaurant and should be the most satisfying thing on screen. The agent self-reviews it against ART §1 and §4a.
+- [ ] A screenshot sequence of drones feeding the export dock.
 
 Notes for next agent: —
 
@@ -197,7 +196,7 @@ Read: GDD §10 · TECH §4.6 · `data/rules_templates.json`
 Build:
 - The rule-card data model, the evaluator (every 10 ticks), cooldowns, and actions emitted as commands.
 - Every condition and action from GDD §10 whose systems exist at this point.
-- Default rule templates per building type, applied when the building is placed: tank harvest at market size and restock, pantry stock targets, belt quotas, supplier auto-buy with a cap.
+- Default rule templates per building type, applied when the building is placed: tank harvest at market size and restock, export dock stock targets, kitchen recipe switching, supplier auto-buy with a cap.
 - The rules editor UI: a card list on the inspector, condition and action pickers, a template picker, and the debugger line ("last fired / why not").
 - The rule glyph pulse in the view.
 
@@ -288,12 +287,12 @@ Status: todo · Branch: — · Workstream: QA · Depends on: M2-01 to M2-14
 Read: GDD §4, §14 · CONTENT §12
 
 Build:
-- The `mid_game` scenario, roughly the 3-hour row of the pacing table: water treatment, belts, the feed loop, the delivery cart, a kaiten belt and 8 dishes.
+- The `mid_game` scenario, roughly the 3-hour row of the pacing table: water treatment, belts, the feed loop, a drone hub feeding the export dock, a belt-fed kitchen line with serving robots, and 8 dishes.
 - A deadlock and stall detector (debug and balance): it flags any production chain with zero throughput for more than 2 game hours while it has inputs or demand, and names the blocking entity.
 - Balance tuning for M2 content so the run passes.
 
 Acceptance:
-- [ ] `tools/balance.ps1 -Scenario mid_game -Days 7` with no input: profit > 0 every day, no stall reported, fish losses < 1%, belt waste < 15%.
+- [ ] `tools/balance.ps1 -Scenario mid_game -Days 7` with no input: profit > 0 every day, no stall reported, fish losses < 1%, kitchen waste < 10%.
 - [ ] `tools/bench.ps1 -Scenario mid_game`: tick ≤ 3 ms on average.
 
 Notes for next agent: —
@@ -304,7 +303,7 @@ Notes for next agent: —
 Status: todo · Branch: — · Workstream: QA
 
 Build:
-- `docs/PLAYTEST_M2.md`: a guided session that starts from the slice and builds up to `mid_game`. Focus questions: does automating feel satisfying, is the kaiten belt fun to watch, and are the rules understandable?
+- `docs/PLAYTEST_M2.md`: a guided session that starts from the slice and builds up to `mid_game`. Focus questions: does automating feel satisfying, is the kitchen line fun to watch, do the two maps feel connected, and are the rules understandable?
 
 Acceptance:
 - [ ] **The user plays and gives feedback.** It's turned into cards, and the M3–M6 cards are refined.

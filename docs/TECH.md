@@ -47,7 +47,7 @@ var world_seed: int              # world seed (saved as a decimal string; JSON l
 var tick: int                    # ticks since world creation
 var clock: GameClock             # day, minute, weekday, season
 var content: ContentDB           # read-only definitions from data/
-var grid: WorldGrid              # tiles, occupancy, land ownership
+var maps: Dictionary[StringName, WorldGrid]  # &"farm" plus one interior per restaurant (D4); all simulate
 var entities: EntityStore        # id allocation + kind lookup
 var events: EventQueue           # SimEvents emitted this tick (view drains)
 var economy: Ledger              # coins, history
@@ -78,9 +78,9 @@ func load_state(data: Dictionary) -> void
 6. `CropSystem`: moisture, fertility, growth
 7. `MachineSystem`: recipes, buffers, breakdowns
 8. `BeltSystem`: item movement, transfers through ports
-9. `LogisticsSystem`: requests and provides; creates haul and delivery jobs
+9. `LogisticsSystem`: requests and provides; haul jobs, drone jobs (D18), export dock → import hatch transfers (D19)
 10. `JobSystem` and `StaffSystem`: job assignment, pathing, work progress, shifts
-11. `RestaurantSystem`: customer arrival and states, kitchen tickets, kaiten belt, service
+11. `RestaurantSystem`: customer arrival and states, tickets and line demand, the pass, servers and serving automation (incl. the late kaiten loop)
 12. `EconomySystem`: wages, running costs, market prices, loans
 13. `ReputationSystem`: reviews, star rating
 14. `RulesSystem`: evaluates rule cards and queues the resulting actions as commands for the next tick
@@ -114,11 +114,14 @@ func load_state(data: Dictionary) -> void
 - Floating point is fine. We only guarantee determinism on the same build and machine.
 
 ## 4. Domain models (key algorithms)
-### 4.1 Grid and placement
-- `WorldGrid`:
-  - tile terrain (land, sand, sea, shallow, rock, road)
+### 4.1 Maps, grid and placement
+- **Maps (D4):** `world.maps` holds one `WorldGrid` per map, keyed by a StringName id: `&"farm"` (kind `outdoor`) and one per restaurant (kind `interior`, for example `&"shack"`). Map definitions come from `data/map.json`. Every map is simulated every tick; nothing is paused because the view shows another map.
+- Every placed entity stores its `map_id`. Commands that place, remove or paint carry a `map_id`. Systems iterate all maps; per-map state (belt lines, water networks, path grids) is keyed by map id.
+- Maps don't share tiles. The only cross-map links are export dock → import hatch pairs (§4.3) and characters moving through a restaurant door (§4.4).
+- `WorldGrid`, per map:
+  - tile terrain (land, sand, sea, shallow, rock, road; interiors use `floor` and `wall`)
   - an `occupant_id` per layer: ground, building, pipe, belt
-  - land plot ownership
+  - land plot ownership (the farm only; an interior's size grows by expansion purchases)
 - **Placement** is checked against a footprint, rotation, layer, terrain rules, ownership and cost.
 - **Multi-layer:** pipes and belts can sit under or over certain buildings, as each definition specifies.
 
@@ -135,6 +138,8 @@ func load_state(data: Dictionary) -> void
 - Each line stores its items as a packed array of `(item_ref, gap_to_next)`, the gap-based approach: an item moves only when there's room in front of it. Movement per tick is O(#lines), not O(#items).
 - At a line's end, the item transfers to the next line, a splitter or merger node, or a machine or storage port, if that target accepts it. Otherwise the line backs up. **No item is ever deleted.**
 - The view gets per-line item offsets and interpolates between ticks.
+- **Drones (D18), farm only:** a drone is a mover with `pos_prev`/`pos_curr`, a state (idle, to_pickup, to_drop, returning) and one carried crate. Hubs take drone jobs from LogisticsSystem within their radius. Flight is a straight line at constant speed (no pathing, no collision). Reserved pickups and drops prevent double-booking, and a drone that can't drop waits hovering (the crate is never lost).
+- **Export dock → import hatch (D19):** a dock holds a buffer and a `link` (restaurant map id). Each tick it moves up to `throughput × dt` crates to the linked hatch's buffer if the hatch has room; a fractional accumulator keeps the rate exact. The hatch pushes crates out of its output ports like a machine output. The return chute is the same transfer in reverse, into the dock's return bay.
 
 ### 4.4 Jobs, staff and pathing
 - **JobBoard:** jobs have a kind, a target, required role or skill, a priority and a reservation.
@@ -144,19 +149,23 @@ func load_state(data: Dictionary) -> void
   - It's rebuilt incrementally when walkability changes.
   - Paths are cached.
   - At most N path requests are served per tick (default 20); the rest queue.
-- **Movers** store `pos_prev` and `pos_curr` in tile space so the view can interpolate.
+- **Movers** store `map_id`, `pos_prev` and `pos_curr` in tile space so the view can interpolate.
+- **Maps:** one path grid per map. Staff are assigned to a map. The Owner changes map through a restaurant door: a fixed transfer time (CONTENT §1), then reappears at the linked door tile on the other map.
 
 ### 4.5 Restaurant
+- Each restaurant is an interior map plus a `Restaurant` state record (menu, prices, style, reputation, tickets) keyed by that map id.
 - **Arrival generator** for each restaurant, per game minute:
   - λ = base × time-of-day curve × weekday × season × reputation × style affinity × price perception × menu appeal
-  - The number of groups that arrive is drawn from a Poisson distribution with mean λ.
+  - The number of groups that arrive is drawn from a Poisson distribution with mean λ. Groups spawn at the restaurant's front door.
 - **Customers** are individual FSM agents (at most about 200 in total).
-- **Kitchen:** a ticket queue for each station type. Stations pull tickets they have the ingredients for.
-- **Kaiten belt:**
+- **Tickets and line demand:** an order creates a ticket (dish, table, tick). The restaurant keeps `demand[dish] = open tickets − plates on the pass for that dish`. Machines and assemblers on that map with recipe-switching on pick the highest-demand recipe they can make from their buffers (ties by dish id for determinism). Lines don't route by ticket; any matching plate can serve any ticket.
+- **Pass:** a storage with N plate slots. A plate matches the oldest open ticket for its dish. Servers take serve jobs (pass → table) from the JobBoard; serving robots are movers that take the same jobs.
+- **Table conveyor:** a belt line whose end node is a table group; plates on it are pre-assigned to a ticket at that table.
+- **Kaiten loop (late):**
   - A ring buffer of slots with an integer head offset.
   - Each seat maps to a slot index.
   - When a plate passes a seat, run the pick check for that seat.
-  - Replenishment stations insert plates into empty slots according to the quota policy.
+  - Plates enter from a belt port according to the quota policy.
   - Each plate stores the tick it was placed on, used for the freshness removal.
 
 ### 4.6 Rules
@@ -169,7 +178,7 @@ func load_state(data: Dictionary) -> void
 - Machines track their utilization: working, starved and blocked time.
 
 ## 5. View layer
-- **One view controller per domain:** `TerrainView`, `WaterView`, `TankView`, `CropView`, `BeltView`, `MachineView`, `CharacterView`, `RestaurantView`, `KaitenView`, `OverlayView`. Each one listens to events plus dirty flags, and never polls every entity every frame.
+- **One view controller per domain:** `TerrainView`, `WaterView`, `TankView`, `CropView`, `BeltView`, `MachineView`, `CharacterView`, `DroneView`, `RestaurantView`, `KaitenView` (late), `OverlayView`. Each one listens to events plus dirty flags, and never polls every entity every frame.
 - **Interpolation:** `alpha = accumulator / tick_length`. Positions are lerped between `pos_prev` and `pos_curr`.
 - **Rendering at scale:**
   - **Fish** are visual only. The sim stores only cohorts. Each tank renders a `MultiMeshInstance3D` school of min(count, 40) fish with boids, plus a vertex-shader swim cycle.
@@ -177,7 +186,8 @@ func load_state(data: Dictionary) -> void
   - **Belt items and kaiten plates:** a MultiMesh per item mesh.
   - **Characters:** a Node3D each (at most about 300), with procedural animation (ART §6). If profiling demands it, move to MultiMesh with shader animation.
 - **Chunking:** split the map into 32 × 32 chunks for culling and batch rebuilds.
-- **Cutaway:** roof meshes fade out when zoomed in past a threshold or when the cursor is inside the enclosure. Front-facing walls (relative to the camera's rotation) drop to a 0.5 m stub.
+- **Maps in the view:** a `MapView` root per map; only the active map's views are in the tree and rendering. Switching map frees or hides the old views and builds the new ones from sim state (the sim never notices). Events for other maps still drive alerts and sounds-at-a-distance (a soft chime), never visuals.
+- **Interior walls:** in interior maps, the two walls facing the camera (relative to its rotation) render as 0.5 m stubs, so the floor is always visible. Outdoor farm buildings are single placeables with roofs, not enterable.
 - **Status icons:** billboard sprites, pooled. Hidden when zoomed out unless the status is critical.
 
 ## 6. Background runtime and focus states
@@ -227,7 +237,7 @@ func load_state(data: Dictionary) -> void
   - `world.json.gz`: **real gzip** (`PackedByteArray.compress(COMPRESSION_GZIP)`). In 4.7, `FileAccess.open_compressed` writes Godot's own GCPF format, not gzip. The reader accepts both.
   - `meta.json`: version, saved_at_utc, playtime, coins, stars, thumbnail path
   - `thumb.png`
-- **Format:** `{ "schema": N, "seed": …, "tick": …, "systems": { name: save_state() }, "grid": …, "entities": … }`.
+- **Format:** `{ "schema": N, "seed": …, "tick": …, "systems": { name: save_state() }, "maps": { id: grid }, "entities": … }`.
 - **Migrations:** `src/core/save/migrations/mNNNN.gd` holds one function per schema bump. Old saves migrate step by step.
 - **Rotation:** `autosave_1..3`, plus manual slots.
 - **Atomic per slot (as built in M0-04):** the whole slot is written to `<slot>.tmp/` and checked. Then `<slot>` is renamed to `.old`, `.tmp` to `<slot>`, and `.old` is deleted. An interrupted save is repaired on the next access, so the world file, `meta.json` and `thumb.png` always come from the same save.
@@ -289,7 +299,7 @@ src/
   sim/
     world/  water/  livestock/  crops/  production/  logistics/  staff/
     restaurant/  economy/  rules/  alerts/  stats/  fastforward/
-  view/                     # domain views, camera, cutaway, overlays, director camera
+  view/                     # domain views, camera, map switching, overlays, director camera
   ui/                       # HUD, panels, theme, watch mode
   app/                      # autoloads: SimDriver, FocusManager, SaveManager, AudioDirector, Settings
   debug/                    # console, overlay, scenario recorder, screenshot runner

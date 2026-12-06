@@ -43,7 +43,7 @@ Read: CONTENT §2 (tuna), §7 (tuna dishes)
 ### M5-04 · Multiple restaurants
 Status: todo · Workstream: RESTO + SYS + UI · Depends on: M3-08, M3-05 (H6)
 
-- A second and third restaurant lot, each with its own style, menu, staff and pantry.
+- A second and third restaurant, each its own interior map with its own export dock link, style, menu and staff.
 - A shared farm supply with priority settings.
 - Comparison stats per restaurant.
 

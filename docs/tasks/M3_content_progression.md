@@ -70,7 +70,7 @@ Read: CONTENT §5, §7 · GDD §9.3
 
 Build:
 - Every dish in CONTENT §7 except the tuna dishes (M5-03), plus dish models for plates and the belt.
-- Stations: sashimi, torch and grill, fryer, soup pot, tea urn, wasabi grater, rice robot, maki roller, belt replenisher arm.
+- Stations and machines: torch and grill, fryer, soup pot, tea urn, wasabi grater, mixer, oven, slicer, nigiri assembler, maki roller, auto slicer.
 - Multi-step dishes (fryer → maki).
 - Omakase at the counter (counter only, chef skill 4+).
 
@@ -189,37 +189,38 @@ Notes for next agent: —
 
 ---
 
-### M3-11 · Service modes
-Status: todo · Branch: — · Workstream: RESTO · Depends on: M2-08, M2-14
-Read: GDD §9.2
+### M3-11 · Service modes and the kaiten loop
+Status: todo · Branch: — · Workstream: RESTO + VIEW · Depends on: M2-08, M2-14
+Read: GDD §9.2, §9.4 · CONTENT §5, §7 (plate tiers) · TECH §4.5
 
 Build:
-- Table service with waiters.
-- Order tablets.
-- The express lane, a rail straight to the seat.
+- **Table conveyors** (H3): belts from the pass that end at a table group, plates pre-assigned to that table's tickets.
 - The takeout window with bentos.
-- The dish-return chute and dishwasher.
+- **The kaiten loop** (H4): a closed loop the player draws, seats along the outside, plates fed from a belt port by the quota policy (min and max per dish, weighted by observed demand), customer pick logic, plate tiers and checkout by plate count, freshness removal at T into the waste bin. Visuals: moving colored plates, the customer grab, growing plate stacks.
 
 Acceptance:
 - [ ] Integration tests for each mode.
-- [ ] A mixed restaurant (counter + belt + tables) serves a weekend rush without deadlock.
+- [ ] A kaiten test: a 20-tile loop with 10 seats fed by a belt line serves the lunch rush with waste < 15%. Plate prices snap to tiers; stale plates are removed at T ± 1 tick.
+- [ ] A mixed restaurant (counter + tables + kaiten) serves a weekend rush without deadlock.
 
 Notes for next agent: —
 
 ---
 
-### M3-12 · Logistics tier 2 and the cold-chain line
+### M3-12 · Logistics tier 2 and drone upgrades
 Status: todo · Branch: — · Workstream: FARM + VIEW · Depends on: M2-07
-Read: GDD §8.5 · CONTENT §10 (L4–L5)
+Read: GDD §8.5 · CONTENT §5, §10 (L4–L5)
 
 Build:
-- Tier-2 belts (4 per second).
+- Tier-2 belts (4 per second), on both kinds of map.
 - The freezer.
-- The **cold-chain line**: a long rail-belt from the farm to the restaurant's back door that can cross roads with a bridge, carrying chilled crates. Make it a visual showpiece.
+- Dock and hatch throughput ×2 (L4) and a second hatch output port.
+- The drone upgrade (speed, radius) and extra drones per hub (L5).
+- One export dock feeding several restaurants with a split rule (L5).
 
 Acceptance:
-- [ ] A test of cold-chain throughput and freshness on the way.
-- [ ] A screenshot sequence of crates crossing the island.
+- [ ] Tests: upgraded throughput matches data; a split dock shares fairly between two restaurants by their requests.
+- [ ] A screenshot sequence of a busy drone network at dusk.
 
 Notes for next agent: —
 
