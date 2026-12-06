@@ -53,7 +53,7 @@ Notes for next agent: —
 ---
 
 ### M1-03 · Crops core (sim)
-Status: todo · Branch: — · Workstream: FARM · Depends on: M0-03, M0-05
+Status: in-progress · Branch: task/M1-03-crops-core · Workstream: FARM · Depends on: M0-03, M0-05
 Read: GDD §8.3 · CONTENT §3 (rice, cucumber, shiso)
 
 Build:
