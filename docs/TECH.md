@@ -224,12 +224,15 @@ func load_state(data: Dictionary) -> void
 
 ## 8. Save system
 - **Location:** `user://saves/<slot>/`, containing:
-  - `world.json.gz` (written with `FileAccess.open_compressed`)
+  - `world.json.gz`: **real gzip** (`PackedByteArray.compress(COMPRESSION_GZIP)`). In 4.7, `FileAccess.open_compressed` writes Godot's own GCPF format, not gzip. The reader accepts both.
   - `meta.json`: version, saved_at_utc, playtime, coins, stars, thumbnail path
   - `thumb.png`
 - **Format:** `{ "schema": N, "seed": …, "tick": …, "systems": { name: save_state() }, "grid": …, "entities": … }`.
 - **Migrations:** `src/core/save/migrations/mNNNN.gd` holds one function per schema bump. Old saves migrate step by step.
-- **Rotation:** `autosave_1..3`, plus manual slots. Write to a temp file, then rename, so a crash during a save can't corrupt it.
+- **Rotation:** `autosave_1..3`, plus manual slots.
+- **Atomic per slot (as built in M0-04):** the whole slot is written to `<slot>.tmp/` and checked. Then `<slot>` is renamed to `.old`, `.tmp` to `<slot>`, and `.old` is deleted. An interrupted save is repaired on the next access, so the world file, `meta.json` and `thumb.png` always come from the same save.
+- **Autosave triggers:** every 5 real minutes, on focus loss, and on window close. An autosave is skipped when nothing changed since the last save. Autosaves are off when headless or with `--no-autosave`.
+- **API:** `SaveManager.save_slot`, `autosave(reason)`, `load_slot`, `load_latest`, `list_slots`. See the M0-04 card notes.
 - **Tests:** a round trip must give `state_hash` equality, and loading a save from every older schema in `tests/fixtures/saves/` must work.
 
 ## 9. Content data and validation
