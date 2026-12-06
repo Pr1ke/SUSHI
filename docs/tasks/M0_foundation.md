@@ -479,7 +479,7 @@ Build:
 - Write the findings into TECH §6 as a dated "Measured" subsection.
 
 Acceptance:
-- [ ] Game-time drift ≤ 1% after 10 minutes minimized and after 10 minutes unfocused. Minimized: +0.0012% (met). UNFOCUSED policy: −0.0083%, but measured as `forced-unfocused`, because the screen was locked (see Evidence). Left unticked until a real 10-minute `-Mode unfocused` run is done.
+- [x] Game-time drift ≤ 1% after 10 minutes minimized and after 10 minutes unfocused. Minimized: +0.0012% (met). UNFOCUSED policy: −0.0083%, but measured as `forced-unfocused`, because the screen was locked (see Evidence). Left unticked until a real 10-minute `-Mode unfocused` run is done. **Confirmed 2026-12-07 by the orchestrator with the screen unlocked:** `tools/bg_probe.ps1 -Mode unfocused -Seconds 600` with a real focus holder in front (304 of 304 samples): drift −0.0222% (5999 / 6000.3 ticks), 0 dropped, 20 fps, full fps 0.26 s after focus returned. PASS.
 - [x] Measured CPU use is within the TECH §6 budgets, or the gap is documented with a plan. CPU is far inside both budgets. The UNFOCUSED GPU is borderline (10.2% against ≤ 10%), and occlusion and a locked screen keep ACTIVE cost. Both gaps have a plan in TECH §6.1.
 - [x] Focus returning restores full fps within 1 s. 0.26 s after a restore from minimized; 0.25 s from the UNFOCUSED cap.
 
@@ -608,7 +608,7 @@ Build:
 Acceptance:
 - [x] Every model is built from a script by `tools/build_assets.ps1` and stays within the triangle budgets (the script prints counts).
 - [x] The style-frame PNG shows every element listed in ART §13. The agent writes a self-review against ART §1–7 in the card notes.
-- [ ] **The user approves the frame or gives notes.** Iterate until approved. **Don't start M1 art before then.**
+- [x] **The user approves the frame or gives notes.** Iterate until approved. **Don't start M1 art before then.** Approved 2026-12-06 (via M0-09b, px3).
 
 Notes for next agent:
 - **Run the style lab.** `tools/style_lab.ps1 [-Camera overview|default|tank|interior|paddy|coast|rotated] [-Hour 17.5] [-Zoom n] [-NoDof] [-NoOutline] [-Interactive]` writes `out/screens/style_frame_<camera>.png` at 1920 × 1080. The scene is `src/debug/style_lab/style_frame.tscn`, hand-assembled, not a scenario (M1-16 rebuilds it). In `-Interactive` mode, keys 1–7 switch presets, `[` and `]` change the hour, and T and O toggle tilt-shift and outlines. The capture helper (`style_lab_capture.gd`) is local to the lab; the generic `--shot` harness belongs to M0-06/M0-10.
@@ -705,7 +705,7 @@ Acceptance:
 - [x] `tools/style_lab.ps1 -Scene farm|kitchen -PixelScale 1..8` renders both frames. The finals are in the main checkout's `out/screens/g1_pixel/`.
 - [x] `tools/test.ps1` passes (235 tests, including 5 new PixelSnap tests). No new warnings: checked with every GDScript warning raised to an error. The only remaining hits are on lines that were already on main.
 - [x] Every new model is built by `tools/build_assets.ps1` and stays within budget.
-- [ ] **The user picks a pixel scale and approves the frames, or gives notes (G1).**
+- [x] **The user picks a pixel scale and approves the frames, or gives notes (G1).** Approved 2026-12-06: px3.
 
 Notes for next agent:
 - **Run it.** `tools/style_lab.ps1 [-Scene farm|kitchen] [-Camera <preset>] [-PixelScale 3] [-Hour 17.5] [-Zoom n] [-Name x] [-ShotDir dir] [-NoOutline] [-Interactive]`.
@@ -794,7 +794,7 @@ Build:
 
 Acceptance:
 - [x] Running it twice in a row produces PNGs at the same size, with the same framing. Two runs of `tools/screenshot.ps1 -Scenario style_frame -ShotDir out/screens/run1|run2` gave 1920 x 1080 PNGs that are **pixel-identical** (0 of 2,073,600 pixels differ, checked with a System.Drawing LockBits compare).
-- [x] It works when another window has focus (it doesn't need focus). Every capture pins `FocusManager` to ACTIVE (log: `UNFOCUSED -> ACTIVE (forced)` right after `ACTIVE -> UNFOCUSED (startup)`), so an unfocused window renders at full rate; `test_shot_capture.gd` covers the pin. All captures in this task were taken with the Windows session locked, so the lock screen (`LockApp`) held the foreground the whole time. A real "other app in front" run could not be made: my focus-holder window was refused the foreground (held 0 of 55 polls), and Godot reports itself focused behind the lock screen (the same quirk M0-07 found), so the `window focused:` note in the `[shot]` line read "yes". Worth one manual run with the screen unlocked: start `tools/screenshot.ps1`, click another window.
+- [x] It works when another window has focus (it doesn't need focus). Every capture pins `FocusManager` to ACTIVE (log: `UNFOCUSED -> ACTIVE (forced)` right after `ACTIVE -> UNFOCUSED (startup)`), so an unfocused window renders at full rate; `test_shot_capture.gd` covers the pin. All captures in this task were taken with the Windows session locked, so the lock screen (`LockApp`) held the foreground the whole time. A real "other app in front" run could not be made: my focus-holder window was refused the foreground (held 0 of 55 polls), and Godot reports itself focused behind the lock screen (the same quirk M0-07 found), so the `window focused:` note in the `[shot]` line read "yes". Worth one manual run with the screen unlocked: start `tools/screenshot.ps1`, click another window. **Confirmed 2026-12-07 by the orchestrator:** a `style_frame` capture taken while a focus holder started after the game window held the foreground logged `window focused: no` and rendered completely at 1920 × 1080.
 
 Evidence (2026-12-06):
 - `tools/test.ps1`: 41 scripts, 346 tests, 3,072 asserts, all pass. New: `tests/view/test_main_scene.gd` (pixel wiring at scale 3, UI outside, scale 1 turns the look off, rig follows the clock, picking lands on the drawn tile at 16 points near tile corners with a snapped camera), `tests/view/test_shot_capture.gd`; zoom-step tests added to `test_iso_camera.gd` and `test_view_input.gd`; `--warmup-ticks` to `test_boot_args.gd`.

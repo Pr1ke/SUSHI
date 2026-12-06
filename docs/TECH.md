@@ -233,6 +233,7 @@ func load_state(data: Dictionary) -> void
 | ACTIVE (`active`, baseline) | −0.0000 % (6000 / 6000.0 ticks) | 180 / 180 | 15.8 % | 1.32 % | 18.2 % / 45 % |
 | UNFOCUSED (`forced-unfocused`) | −0.0083 % (6000 / 6000.5) | 20 / 20 | 5.8 % | 0.49 % | 10.2 % / 90 % (one spike) |
 | MINIMIZED (`minimized`) | +0.0012 % (6001 / 6000.9) | 10 / 0 | 0.6 % | 0.05 % | 0.0 % / 0 % |
+| UNFOCUSED (`unfocused`, real focus holder, 2026-12-07, pixel pipeline in) | −0.0222 % (5999 / 6000.3) | 20 / 20 | 1.9 % | 0.16 % | per-process counter 88.7 % / 115 % (see below); whole GPU, all apps, by nvidia-smi: 6.1 % |
 
 No ticks were dropped in any run. The largest frame gap was 109 ms (UNFOCUSED) and 101 ms (MINIMIZED).
 
@@ -241,6 +242,7 @@ No ticks were dropped in any run. The largest frame gap was 109 ms (UNFOCUSED) a
 **Conclusions.**
 - **`_process` keeps running while minimized on Windows 11.** The engine already skips drawing when no window can draw, and FocusManager also turns `RenderingServer.render_loop_enabled` off. The main loop runs at the MINIMIZED cap of 10 fps, and game time stays exact. **The threaded SimDriver fallback is not needed.**
 - **CPU budgets are met by a wide margin** on this scene. 0.49 % of all threads UNFOCUSED, against a budget of ≤ 5 % of an 8-core; 0.05 % MINIMIZED, against ≤ 3 %. Even counted against an 8-thread machine, that is 0.73 % and 0.08 %.
+- **GPU re-measured 2026-12-07 (real unfocus, pixel pipeline in):** the per-process 3D-engine counter read 88.7 % avg and 115 % max. A value over 100 % means it adds up several engine instances, so it isn't a usable budget number. nvidia-smi put the whole GPU, all apps included, at 6.1 %, which is within the ≤ 10 % budget. M4-04 should budget against whole-GPU utilization, or fix the counter query.
 - **GPU is borderline when UNFOCUSED.** It averages 10.2 % on the 3D engine, against a budget of ≤ 10 %. The per-process counter reads the share of time the 3D engine is busy, which probably depends on clocks: at 20 fps the GPU likely drops to low clocks, so each frame looks "longer". Plan:
   - re-measure in M4-04 with real content
   - if it is still over, lower UNFOCUSED to 15 fps, or apply the optional SSAO / DOF / shadow reductions from the table above
