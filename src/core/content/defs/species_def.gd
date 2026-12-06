@@ -23,6 +23,10 @@ var temp_max: float = 0.0
 var grow_days: float = 1.0
 ## Fish per round tank (2 × 2), the reference container of CONTENT §2.
 var tank_capacity: int = 1
+## Weight of one fry when stocked, kg.
+var fry_weight_kg: float = 0.0
+## Weight of one fish at market size, kg. A fish stops growing there.
+var market_weight_kg: float = 0.0
 ## The item a harvested fish becomes (for example the whole [code]salmon[/code]).
 var harvest_item: StringName = &""
 ## The feed item eaten; [code]&""[/code] for species that need no feed.
@@ -52,6 +56,10 @@ static func read(r: ContentEntryReader) -> SpeciesDef:
 		r.error("temp_max", "must be >= temp_min (%s)" % ContentText.format_number(def.temp_min))
 	def.grow_days = r.req_float("grow_days", 0.0, 365.0, true)
 	def.tank_capacity = r.req_int("tank_capacity", 1)
+	def.fry_weight_kg = r.req_float("fry_weight_kg", 0.0, 1000.0, true)
+	def.market_weight_kg = r.req_float("market_weight_kg", 0.0, 1000.0, true)
+	if r.has("fry_weight_kg") and r.has("market_weight_kg") and def.market_weight_kg <= def.fry_weight_kg:
+		r.error("market_weight_kg", "must be > fry_weight_kg (%s)" % ContentText.format_number(def.fry_weight_kg))
 	def.harvest_item = r.req_ref("harvest_item", &"items")
 	def.feed_item = r.opt_ref("feed_item", &"items")
 	def.feed_per_day = r.opt_float("feed_per_day", 0.0, 0.0)
