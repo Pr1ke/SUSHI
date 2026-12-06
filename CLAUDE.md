@@ -35,7 +35,8 @@ These scripts are created during M0 (`docs/tasks/M0_foundation.md`). The last co
 | Unit and integration tests (headless) | `tools/test.ps1 [-Filter <script>] [-Test <test>]` | M0-01 |
 | Screenshot of a scenario | `tools/screenshot.ps1 -Scenario <name> [-Camera <preset>] [-Time 17:30] [-Sequence]` → `out/screens/*.png` | M0-10 |
 | Balance run (headless, fast) | `tools/balance.ps1 -Scenario <name> -Days <n>` → `out/balance/*.md` and `*.csv` | M0-08 |
-| Benchmark | `tools/bench.ps1 -Scenario late_game` | M0-11 |
+| Benchmark (windowed, real time) | `tools/bench.ps1 -Scenario <name> [-Seconds 10] [-Speed 1] [-Headless]` → `out/bench/<scenario>.md` | M0-11 |
+| Warnings lint (every warning is an error) | `tools/lint.ps1` → `out/logs/lint.log` | M0-11 |
 | Rebuild 3D assets (needs Blender) | `tools/build_assets.ps1 [-Only <name>]` | M0-09 |
 
 - **Calling them.** In a PowerShell session, run `tools/test.ps1`. From Git Bash, or any shell where script execution is disabled (the Windows default), run `powershell -NoProfile -ExecutionPolicy Bypass -File tools/test.ps1`.
@@ -45,7 +46,7 @@ These scripts are created during M0 (`docs/tasks/M0_foundation.md`). The last co
 - **Import pass.** `run.ps1` and `test.ps1` first run `godot --headless --import` whenever `.godot/` is missing or any project file changed since the last import. Fresh worktrees need this for `class_name` lookups. It takes about 5 to 10 s. Force it with `-Import`.
 - **`test.ps1`.** Runs every `test_*.gd` under `tests/`, recursively. Exit code 0 means pass. `-Filter` matches test script file names, and `-Test` matches test function names. The run also fails when any script fails to parse (GUT by itself only warns about that) and when no tests ran. The full log is in `out/logs/test.log`.
 - **`run.ps1`.** It blocks until the window closes, so agents should pass `-QuitAfter 300` (frames). In debug builds the window title reads "Reel to Roll (DEBUG)", because the engine adds the suffix.
-- **Warnings.** Untyped declarations are errors, so they show up in the test run. `unsafe_*` and other warnings are not printed by headless runs. Only the editor shows them.
+- **Warnings.** Untyped declarations are errors, so they show up in the test run. Headless runs (tests included) don't print `unsafe_*` and the other warnings, so `tools/lint.ps1` checks them: it writes a temporary, git-ignored `override.cfg` that raises every GDScript warning to an error (except `return_value_discarded`, which the project turns off), compiles every `.gd` under `src/` and `tests/`, lists each problem as `path:line: message`, and removes the override again. Silence a warning on purpose with `@warning_ignore("<name>")` on the statement.
 - **New tool scripts.** Dot-source `tools/godot.ps1` (it gives you `$GodotBin`, `Update-GodotImport` and `Invoke-Godot`) or `tools/blender.ps1` (`$BlenderBin`, `Invoke-Blender`). Keep them compatible with PowerShell 5.1 and ASCII-only (see the header of `tools/common.ps1`).
 
 ## Workflow for each task
@@ -55,7 +56,7 @@ These scripts are created during M0 (`docs/tasks/M0_foundation.md`). The last co
 4. A task is done when:
    - its acceptance criteria are met
    - `tools/test.ps1` passes
-   - there are no new warnings
+   - `tools/lint.ps1` passes, so there are no new warnings
    - for visual tasks, you have checked a screenshot against `docs/ART_AUDIO.md`
    - the card is updated: `Status: review`, plus a few lines under "Notes for next agent"
 5. If you find a gap in the design:

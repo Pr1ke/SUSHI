@@ -25,11 +25,20 @@ extends RefCounted
 ##   [code]--balance-out=<dir>[/code] (default [code]out/balance[/code]) and
 ##   [code]--balance-stamp=<text>[/code] (default: the local date and time)
 ##   name the output files [code]<dir>/<scenario>_<stamp>.csv[/code] and [code].md[/code].
+## - [code]--bench=<seconds>[/code]: benchmark ([BenchProbe]): after
+##   [code]--bench-warmup=<seconds>[/code] (default [constant DEFAULT_BENCH_WARMUP]),
+##   measure frames and ticks for that long, write the report to
+##   [code]--bench-out=<file.md>[/code] (default [code]out/bench/<scenario>.md[/code])
+##   and exit. Combine with [code]--sim-speed=<x>[/code] for other speeds.
 ## Other arguments ([code]--sim-speed[/code], [code]--cam-*[/code],
 ## [code]--no-autosave[/code]...) belong to other nodes and are ignored here.
 
 ## Default folder of balance output, relative to the project folder.
 const DEFAULT_BALANCE_OUT: String = "out/balance"
+## Default folder of bench reports, relative to the project folder.
+const DEFAULT_BENCH_DIR: String = "out/bench"
+## Default bench warm-up in seconds (shaders compile, caches fill).
+const DEFAULT_BENCH_WARMUP: float = 2.0
 
 ## Scenario name or .json path; empty for a normal new game.
 var scenario: String = ""
@@ -51,6 +60,14 @@ var headless_requested: bool = false
 var balance_out: String = DEFAULT_BALANCE_OUT
 ## Balance output file stamp; empty means "now".
 var balance_stamp: String = ""
+## Seconds to measure in a bench run; 0 when [code]--bench[/code] is absent.
+var bench_seconds: float = 0.0
+## True when [code]--bench[/code] was given, even with a bad value.
+var bench_requested: bool = false
+## Seconds of warm-up before a bench measures.
+var bench_warmup: float = DEFAULT_BENCH_WARMUP
+## Bench report path; empty means [code]out/bench/<scenario>.md[/code].
+var bench_out: String = ""
 ## One line per bad argument.
 var errors: PackedStringArray = PackedStringArray()
 
@@ -94,15 +111,28 @@ static func parse(args: PackedStringArray) -> BootArgs:
 				b.balance_out = value
 			"balance-stamp":
 				b.balance_stamp = value
+			"bench":
+				b.bench_requested = true
+				if not value.is_valid_float() or value.to_float() <= 0.0:
+					b.errors.append("--bench: expected a number of seconds > 0, got \"%s\"" % value)
+				else:
+					b.bench_seconds = value.to_float()
+			"bench-warmup":
+				if not value.is_valid_float() or value.to_float() < 0.0:
+					b.errors.append("--bench-warmup: expected a number of seconds >= 0, got \"%s\"" % value)
+				else:
+					b.bench_warmup = value.to_float()
+			"bench-out":
+				b.bench_out = value
 	if not b.camera.is_empty() and b.scenario.is_empty() and b.headless_days == 0:
 		b.errors.append("--camera=%s: camera presets come from a scenario; add --scenario=<name>" % b.camera)
 	return b
 
 
 ## True when this is a scripted run that must exit with code 1 on a problem
-## ([code]--quit[/code], [code]--shot[/code] or [code]--headless-run[/code]).
+## ([code]--quit[/code], [code]--shot[/code], [code]--headless-run[/code] or [code]--bench[/code]).
 func is_scripted() -> bool:
-	return quit or not shot.is_empty() or headless_requested
+	return quit or not shot.is_empty() or headless_requested or bench_requested
 
 
 ## True when [code]--time[/code] was given.

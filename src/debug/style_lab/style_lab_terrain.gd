@@ -164,10 +164,14 @@ func _slope_tile(t: Vector2i) -> void:
 	var c10: Vector2i = t + Vector2i(1, 0)
 	var c01: Vector2i = t + Vector2i(0, 1)
 	var c11: Vector2i = t + Vector2i(1, 1)
-	var p00: Vector3 = Vector3(float(c00.x), _corner_h[c00], float(c00.y))
-	var p10: Vector3 = Vector3(float(c10.x), _corner_h[c10], float(c10.y))
-	var p01: Vector3 = Vector3(float(c01.x), _corner_h[c01], float(c01.y))
-	var p11: Vector3 = Vector3(float(c11.x), _corner_h[c11], float(c11.y))
+	var h00: float = _corner_h[c00]
+	var p00: Vector3 = Vector3(float(c00.x), h00, float(c00.y))
+	var h10: float = _corner_h[c10]
+	var p10: Vector3 = Vector3(float(c10.x), h10, float(c10.y))
+	var h01: float = _corner_h[c01]
+	var p01: Vector3 = Vector3(float(c01.x), h01, float(c01.y))
+	var h11: float = _corner_h[c11]
+	var p11: Vector3 = Vector3(float(c11.x), h11, float(c11.y))
 	_tri(p00, p10, p11, _sand_swatch(p00, p10, p11))
 	_tri(p00, p11, p01, _sand_swatch(p00, p11, p01))
 

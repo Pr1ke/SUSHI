@@ -186,7 +186,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	var dir: Vector2 = Input.get_vector("cam_pan_left", "cam_pan_right", "cam_pan_up", "cam_pan_down")
+	var dir: Vector2 = Vector2.ZERO
+	if not _text_field_focused():
+		dir = Input.get_vector("cam_pan_left", "cam_pan_right", "cam_pan_up", "cam_pan_down")
 	if dir != Vector2.ZERO:
 		# Pan in screen space: the view moves at the same on-screen speed in
 		# every direction. Moving the view right means dragging the ground left.
@@ -197,6 +199,15 @@ func _process(delta: float) -> void:
 	# Ease the zoom in log space so it feels even at every size.
 	size = exp(lerpf(log(size), log(target_size), t))
 	_apply_transform()
+
+
+# True while a text field (the debug console, later a rename box) has the
+# keyboard: WASD and the arrows type there instead of panning.
+func _text_field_focused() -> bool:
+	if not is_inside_tree():
+		return false
+	var owner_control: Control = get_tree().root.gui_get_focus_owner()
+	return owner_control is LineEdit or owner_control is TextEdit
 
 
 func _apply_transform() -> void:
