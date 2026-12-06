@@ -20,6 +20,8 @@ extends Node3D
 ## - `--cam-yaw-step=N`: rotation step 0 to 3.
 ## - `--cam-size=S`: ortho size (8 to 60).
 ## - `--cursor=center`: pick at the screen centre instead of the mouse.
+## - `--cursor=none`: no hover frame (the default in `--shot` runs, so a
+##   screenshot never depends on where the mouse is).
 ## - `--ghost`: show the demo placement ghost.
 
 ## Where the camera starts when the map has no start_focus: Grandma's farmyard,
@@ -126,7 +128,12 @@ func _apply_debug_args() -> void:
 	if size_text.is_valid_float():
 		ortho = size_text.to_float()
 	camera.snap_to(focus_xz, step, ortho)
-	if UserArgs.get_value("cursor") == "center":
+	var cursor_mode: String = UserArgs.get_value("cursor", "none" if UserArgs.has_flag("shot") else "")
+	if cursor_mode == "none":
+		# Screenshots must not depend on where the mouse happens to be.
+		cursor.visible = false
+		cursor.process_mode = Node.PROCESS_MODE_DISABLED
+	elif cursor_mode == "center":
 		# Deferred: a PixelViewport parent sizes our viewport after this _ready.
 		_center_cursor.call_deferred()
 	if UserArgs.has_flag("ghost"):

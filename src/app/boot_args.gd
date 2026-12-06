@@ -15,6 +15,9 @@ extends RefCounted
 ##   of day (no simulation in between, like the console's [code]time[/code]).
 ## - [code]--shot=<png>[/code], [code]--shot-delay-frames=<n>[/code]: a
 ##   screenshot, taken by the [code]ShotCapture[/code] autoload (M0-06).
+## - [code]--warmup-ticks=<n>[/code]: after the scenario is built, simulate
+##   [code]n[/code] more ticks before the game starts (screenshots: things look
+##   alive). Runs before [code]--time[/code], so the clock still shows that time.
 ## - [code]--quit[/code]: exit after the screenshot, or right after setup when
 ##   there is no [code]--shot[/code] (exit code 1 on any problem).
 ## - [code]--headless-run=<days>[/code]: balance run ([BalanceRun]) of the
@@ -38,6 +41,8 @@ var time: Vector2i = Vector2i(-1, -1)
 var shot: String = ""
 ## True with [code]--quit[/code].
 var quit: bool = false
+## Ticks to simulate after setup ([code]--warmup-ticks[/code]); 0 = none.
+var warmup_ticks: int = 0
 ## Game days of a balance run; 0 when [code]--headless-run[/code] is absent.
 var headless_days: int = 0
 ## True when [code]--headless-run[/code] was given, even with a bad value.
@@ -74,6 +79,11 @@ static func parse(args: PackedStringArray) -> BootArgs:
 					b.errors.append("--time: expected HH:MM between 00:00 and 23:59, got \"%s\"" % value)
 			"shot":
 				b.shot = value
+			"warmup-ticks":
+				if not value.is_valid_int() or value.to_int() < 0:
+					b.errors.append("--warmup-ticks: expected a whole number of ticks >= 0, got \"%s\"" % value)
+				else:
+					b.warmup_ticks = value.to_int()
 			"headless-run":
 				b.headless_requested = true
 				if not value.is_valid_int() or value.to_int() < 1:

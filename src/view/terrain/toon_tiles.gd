@@ -24,13 +24,18 @@ const SEA_DEPTH: float = 1.25
 const OCEAN_FLOOR_DEPTH: float = 1.6
 ## Bottom of every block (m), below the deepest seabed tile.
 const BLOCK_BOTTOM: float = -1.8
-## Land blocks (not rocks) get a sloped skirt reaching this far (m) past
-## their edges, dropping SKIRT_DROP (m). Under water it is the beach slope
-## that gives the shore its foam line and shallow band; next to higher land
-## it hides inside the neighbour.
+## Land blocks (not rocks) get a skirt past their edges: a steep bank down to
+## just above the water line within SKIRT_BANK (m), then a gentle underwater
+## beach slope reaching SKIRT_OUT (m) and dropping SKIRT_DROP (m). The slope
+## gives the shore its foam line and shallow band; next to other land the
+## skirt hides inside the neighbour.
 const SKIRT_OUT: float = 1.0
-## How far (m) the skirt drops over SKIRT_OUT.
+## How far (m) the underwater slope drops over SKIRT_OUT.
 const SKIRT_DROP: float = 0.8
+## Width (m) of the steep bank down to the water line.
+const SKIRT_BANK: float = 0.06
+## Height (m) above the water where the bank ends and the slope starts.
+const SKIRT_WATERLINE: float = 0.03
 ## The skirt starts this far (m) below the block top, so it never z-fights
 ## with a neighbour's top face at the shared edge.
 const SKIRT_SINK: float = 0.02
@@ -91,28 +96,45 @@ static func build_mesh(kind: int) -> ArrayMesh:
 	return st.commit()
 
 
-## The sloped skirt around a land block: one quad per edge plus a chamfer
-## triangle per corner, from the top edge down SKIRT_DROP over SKIRT_OUT.
+## The skirt around a land block (see SKIRT_OUT): a profile of (distance out,
+## height) points, swept along each edge, with chamfered corners.
 static func _skirt(st: SurfaceTool, half: float, top: float, swatch: String) -> void:
-	var low: float = top - SKIRT_SINK - SKIRT_DROP
+	var start: float = top - SKIRT_SINK
+	var bank_y: float = minf(start, PlaceholderTiles.WATER_Y + SKIRT_WATERLINE)
+	var profile: Array[Vector2] = [Vector2(0.0, start)]
+	if bank_y < start - 0.001:
+		profile.append(Vector2(SKIRT_BANK, bank_y))
+	profile.append(Vector2(SKIRT_OUT, bank_y - SKIRT_DROP))
 	var corners: Array[Vector2] = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
 	for i: int in 4:
-		var a: Vector2 = corners[i]
-		var b: Vector2 = corners[(i + 1) % 4]
-		var out: Vector2 = (a + b) * 0.5
-		var up: Vector3 = (Vector3(out.x, 0.0, out.y) * SKIRT_DROP + Vector3.UP * SKIRT_OUT).normalized()
-		var push: Vector3 = Vector3(out.x, 0.0, out.y) * SKIRT_OUT
-		var a_top: Vector3 = Vector3(a.x * half, top - SKIRT_SINK, a.y * half)
-		var b_top: Vector3 = Vector3(b.x * half, top - SKIRT_SINK, b.y * half)
-		_quad(st, [a_top, b_top, b_top + push + Vector3.DOWN * SKIRT_DROP, a_top + push + Vector3.DOWN * SKIRT_DROP],
-				up, swatch)
-		# Corner b: chamfer between this edge's skirt and the next one's.
-		var c: Vector2 = corners[(i + 2) % 4]
-		var next_out: Vector2 = (b + c) * 0.5
-		var p1: Vector3 = Vector3(b.x * half + out.x * SKIRT_OUT, low, b.y * half + out.y * SKIRT_OUT)
-		var p2: Vector3 = Vector3(b.x * half + next_out.x * SKIRT_OUT, low, b.y * half + next_out.y * SKIRT_OUT)
-		_tri(st, b_top, p1, p2, (Vector3(b.x, 0.0, b.y).normalized() * SKIRT_DROP + Vector3.UP * SKIRT_OUT).normalized(),
-				swatch)
+		var a: Vector2 = corners[i] * half
+		var b: Vector2 = corners[(i + 1) % 4] * half
+		var n: Vector2 = (corners[i] + corners[(i + 1) % 4]) * 0.5
+		var n_next: Vector2 = (corners[(i + 1) % 4] + corners[(i + 2) % 4]) * 0.5
+		var facing: Vector3 = Vector3(n.x, 1.0, n.y)
+		var corner_facing: Vector3 = Vector3(n.x + n_next.x, 1.0, n.y + n_next.y)
+		for k: int in profile.size() - 1:
+			var p: Vector2 = profile[k]
+			var q: Vector2 = profile[k + 1]
+			# The edge strip.
+			_quad(st, [_at(a, n, p), _at(b, n, p), _at(b, n, q), _at(a, n, q)], facing, swatch)
+			# The corner at b, between this edge and the next one.
+			var q1: Vector3 = _at(b, n, q)
+			var q2: Vector3 = _at(b, n_next, q)
+			if p.x <= 0.0:
+				_tri(st, _at(b, n, p), q1, q2, corner_facing, swatch)
+			else:
+				var p1: Vector3 = _at(b, n, p)
+				var p2: Vector3 = _at(b, n_next, p)
+				_tri(st, p1, q1, q2, corner_facing, swatch)
+				_tri(st, p1, q2, p2, corner_facing, swatch)
+
+
+## A point of the skirt profile: `edge_point` (x, z) pushed `profile.x` metres
+## along `normal`, at height `profile.y`.
+static func _at(edge_point: Vector2, normal: Vector2, profile: Vector2) -> Vector3:
+	var xz: Vector2 = edge_point + normal * profile.x
+	return Vector3(xz.x, profile.y, xz.y)
 
 
 ## A flat open-sea floor of `size` metres, centred on the origin, at the deep
