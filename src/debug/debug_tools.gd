@@ -37,10 +37,11 @@ func _ready() -> void:
 	layer.name = "DebugLayer"
 	layer.layer = LAYER
 	add_child(layer)
-	overlay = DebugOverlay.new()
-	layer.add_child(overlay)
 	console = DebugConsole.new()
 	layer.add_child(console)
+	# Added last, so it draws over the console.
+	overlay = DebugOverlay.new()
+	layer.add_child(overlay)
 	if UserArgs.has_flag("debug-overlay"):
 		overlay.toggle()
 	if UserArgs.has_flag("debug-console"):

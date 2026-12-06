@@ -49,5 +49,5 @@ func run(ctx: ConsoleContext, args: PackedStringArray) -> ConsoleReply:
 	var ms: float = (Time.get_ticks_usec() - started) / 1000.0
 	var how: String = "%d coarse steps" % SimAdvance.coarse_steps(minutes) if coarse else "live"
 	var clock: GameClock = ctx.get_world().clock
-	return ConsoleReply.ok("ff %s: %d ticks (%s) in %.0f ms; now day %d %s"
+	return ConsoleReply.ok("ff %s: %d ticks (%s) in %.1f ms; now day %d %s"
 			% [ConsoleArgs.format_duration(minutes), ticks, how, ms, clock.day(), clock.time_string()])

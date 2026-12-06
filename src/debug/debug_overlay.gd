@@ -13,9 +13,12 @@ const REFRESH_SECONDS: float = 0.25
 const MAX_KINDS: int = 12
 ## Font size of the overlay text.
 const FONT_SIZE: int = 14
+## Frames averaged for the fps reading.
+const FPS_WINDOW_FRAMES: int = 60
 
 var _label: Label
 var _since_refresh: float = 0.0
+var _frames: TickStats = TickStats.new(FPS_WINDOW_FRAMES)
 
 
 func _init() -> void:
@@ -51,6 +54,7 @@ func toggle() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	_frames.add_ms(delta * 1000.0)
 	_since_refresh += delta
 	if _since_refresh >= REFRESH_SECONDS:
 		refresh()
@@ -63,7 +67,11 @@ func refresh() -> void:
 	var focus: String = FocusPolicy.state_name(FocusManager.state)
 	if not FocusManager.is_rendering():
 		focus += " (not rendering)"
-	_label.text = "\n".join(compose(SimDriver.world, Engine.get_frames_per_second(), SimDriver.tick_stats,
+	# Averaged over the last frames: Engine.get_frames_per_second() only updates
+	# once a second and reads 1 right after startup.
+	var frame_ms: float = _frames.average_ms()
+	var fps: float = 1000.0 / frame_ms if frame_ms > 0.0 else Engine.get_frames_per_second()
+	_label.text = "\n".join(compose(SimDriver.world, fps, SimDriver.tick_stats,
 			stepper.backlog(), stepper.dropped_total, SimDriver.speed, SimDriver.paused, focus))
 
 
