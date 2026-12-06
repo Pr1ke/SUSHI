@@ -34,6 +34,9 @@ func build(root: Node3D) -> void:
 	_add_sea()
 	_add_paddy_water()
 	_add_tank()
+	_add_water_network()
+	_add_rice()
+	StyleFrameRestaurant.new(root, self).build()
 	_add_nature()
 
 
@@ -52,6 +55,37 @@ func _add_tank() -> void:
 	tank.add_child(school)
 	for i: int in 240:
 		school.simulate(1.0 / 30.0)
+
+
+## Well pump (tile −8, −3) feeding the tank through a T; the T's branch runs
+## south to the paddy. Pipe pieces: straight along X = yaw 90, T with its
+## branch to the south = yaw −90 (models: straight along Z, T branch to +X).
+func _add_water_network() -> void:
+	var pump: Node3D = place("machine_well_pump", -7.5, -2.5, 0.0)
+	if pump != null:
+		var wheel: Node3D = ModelLibrary.find_part(pump, "wheel")
+		if wheel != null:
+			var spin: StyleLabSpin = StyleLabSpin.new()
+			spin.target = wheel
+			spin.axis = Vector3(0.0, 0.0, 1.0)
+			spin.speed = 2.4
+			pump.add_child(spin)
+	place("pipe_straight", -6.5, -2.5, 90.0)
+	place("pipe_t", -5.5, -2.5, -90.0)
+	place("pipe_straight", -4.5, -2.5, 90.0)
+	place("pipe_straight", -5.5, -1.5, 0.0)
+	place("pipe_straight", -5.5, -0.5, 0.0)
+
+
+## Six rice tiles in mixed stages (ART §13), on the paddy mud.
+func _add_rice() -> void:
+	var k: int = 0
+	for z: int in range(PADDY_RECT.position.y, PADDY_RECT.end.y):
+		for x: int in range(PADDY_RECT.position.x, PADDY_RECT.end.x):
+			var stage: int = RICE_STAGES[k % RICE_STAGES.size()]
+			place("crop_rice_stage%d" % stage, float(x) + 0.5, float(z) + 0.5, float((k * 7) % 4) * 90.0,
+					StyleLabTerrain.PADDY_FLOOR)
+			k += 1
 
 
 func _map_rows() -> PackedStringArray:
@@ -102,9 +136,9 @@ func _coast_z(x: int) -> int:
 
 func _is_path(x: int, z: int) -> bool:
 	# From the shack door south, then west toward the tank and pump.
-	if x == 5 and z >= 0 and z <= 3:
+	if x == 6 and z >= -1 and z <= 3:
 		return true
-	if z == 3 and x >= -1 and x <= 5:
+	if z == 3 and x >= -1 and x <= 6:
 		return true
 	if x == -1 and z >= 0 and z <= 3:
 		return true

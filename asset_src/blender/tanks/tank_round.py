@@ -41,13 +41,15 @@ def tank_round(m):
         r = R_OUT - 0.04
         shell.box((0.07, TOP_Y - FLOOR_Y - 0.12, 0.07), at=(x * r, FLOOR_Y + 0.04, z * r),
                   rot=(0, 45 * ang, 0), paint="steel:2", bevel=0.015)
-    # Inlet spout on the -X side: up the wall, over the rim, pouring in.
-    spout = [(-1.02, 0.25, 0.0), (-1.0, 0.25, 0.0), (-0.99, 0.25, 0.0), (-0.99, 1.32, 0.0),
-             (-0.72, 1.32, 0.0), (-0.72, 1.14, 0.0)]
+    # Inlet port on the -X edge at the tile centre z = -0.5 (pipe height 0.25):
+    # a riser beside the wall, over the rim, pouring in.
+    spout = [(-1.0, 0.25, -0.5), (-0.97, 0.25, -0.5), (-0.95, 0.25, -0.5), (-0.95, 1.32, -0.5),
+             (-0.62, 1.32, -0.42), (-0.62, 1.14, -0.42)]
     shell.tube(spout, 0.065, segments=8, paint="steel")
-    shell.cylinder(0.1, 0.05, at=(-0.99, 0.25, 0.0), rot=(0, 0, 90), segments=8, paint="roof_teal",
+    shell.cylinder(0.12, 0.03, at=(-1.0, 0.25, -0.5), rot=(0, 0, -90), segments=10, paint="steel:2",
                    bevel=0.0)
-    shell.cylinder(0.085, 0.06, at=(-0.72, 1.1, 0.0), segments=8, paint="steel:2", bevel=0.0)
+    shell.cylinder(0.08, 0.06, at=(-0.95, 0.5, -0.5), segments=8, paint="roof_teal", bevel=0.0)
+    shell.cylinder(0.085, 0.06, at=(-0.62, 1.1, -0.42), segments=8, paint="steel:2", bevel=0.0)
     # Feeder hopper on the rim (+X, front right): a cream box with a teal lid.
     shell.box((0.3, 0.22, 0.26), at=(0.78, TOP_Y, 0.42), rot=(0, -28, 0), paint="hamachi_cream",
               top="hamachi_cream:0", bevel=0.03)
