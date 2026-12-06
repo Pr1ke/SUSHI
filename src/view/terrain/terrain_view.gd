@@ -4,9 +4,9 @@ extends Node3D
 ## terrain kind per chunk (TECH §5). Chunks are the unit of culling and of
 ## rebuilds: mark_tile_dirty() rebuilds the tile's chunk on the next frame.
 ##
-## Uses placeholder meshes and colours (PlaceholderTiles) until M0-09's tile
-## models land. To show the real map after M0-05, call set_source() with an
-## adapter over WorldGrid.
+## Tiles are palette-UV toon blocks (ToonTiles, the G1 look); water kinds are
+## drawn as their seabed under WorldView's sea plane. The map comes from an
+## adapter over WorldGrid (WorldGridTerrainSource).
 
 ## Emitted after every rebuild, with the chunk coordinates that were rebuilt.
 signal chunks_rebuilt(coords: Array[Vector2i])
@@ -105,8 +105,8 @@ func _rebuild(coords: Array[Vector2i]) -> void:
 
 
 func _build_meshes() -> void:
-	var material: StandardMaterial3D = PlaceholderTiles.build_material()
+	var material: Material = ToonTiles.material()
 	for kind: int in TerrainSource.KIND_COUNT:
-		var mesh: ArrayMesh = PlaceholderTiles.build_mesh(kind)
+		var mesh: ArrayMesh = ToonTiles.build_mesh(kind)
 		mesh.surface_set_material(0, material)
 		_meshes.append(mesh)
