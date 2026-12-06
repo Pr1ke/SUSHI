@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/debug/style_lab/style_frame.gd" id="1_frame"]
+[ext_resource type="Script" path="res://src/view/environment/time_of_day_rig.gd" id="2_rig"]
+[ext_resource type="Script" path="res://src/view/environment/screen_post_fx.gd" id="3_post"]
+[ext_resource type="Script" path="res://src/debug/style_lab/style_lab_capture.gd" id="4_capture"]
+
+[node name="StyleFrame" type="Node3D"]
+script = ExtResource("1_frame")
+
+[node name="TimeOfDayRig" type="Node3D" parent="."]
+script = ExtResource("2_rig")
+
+[node name="ScreenPostFx" type="Node3D" parent="."]
+script = ExtResource("3_post")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+projection = 1
+size = 15.5
+near = 1.0
+far = 200.0
+current = true
+
+[node name="World" type="Node3D" parent="."]
+
+[node name="StyleLabCapture" type="Node" parent="."]
+script = ExtResource("4_capture")
