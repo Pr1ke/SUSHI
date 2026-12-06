@@ -7,7 +7,7 @@ Card format: **Status** is one of todo, in-progress, review or done. **Branch** 
 ---
 
 ### M0-01 · Repo, Godot project and tooling
-Status: review · Branch: task/M0-01-repo-tooling · Workstream: CORE · Depends on: —
+Status: done · Branch: task/M0-01-repo-tooling · Workstream: CORE · Depends on: —
 Read: TECH §1, §12 · CLAUDE.md
 
 Build:
@@ -66,7 +66,7 @@ Notes for next agent:
 ---
 
 ### M0-02 · Sim core skeleton
-Status: review · Branch: task/M0-02-sim-core · Workstream: CORE · Depends on: M0-01
+Status: done · Branch: task/M0-02-sim-core · Workstream: CORE · Depends on: M0-01
 Read: TECH §2–3
 
 Build:
@@ -144,7 +144,7 @@ Notes for next agent:
 ---
 
 ### M0-03 · Content database and validation
-Status: review · Branch: task/M0-03-content-db · Workstream: CORE · Depends on: M0-02
+Status: done · Branch: task/M0-03-content-db · Workstream: CORE · Depends on: M0-02
 Read: TECH §9 · CONTENT (all of it, for the shapes)
 
 Build:
@@ -254,7 +254,7 @@ Notes for next agent:
 ---
 
 ### M0-04 · Save and load
-Status: review · Branch: task/M0-04-save-load · Workstream: CORE · Depends on: M0-02
+Status: done · Branch: task/M0-04-save-load · Workstream: CORE · Depends on: M0-02
 Read: TECH §8
 
 Build:
@@ -315,7 +315,7 @@ Notes for next agent:
 ---
 
 ### M0-05 · Grid and placement model (sim)
-Status: review · Branch: task/M0-05-grid-model · Workstream: CORE · Depends on: M0-02, M0-03
+Status: done · Branch: task/M0-05-grid-model · Workstream: CORE · Depends on: M0-02, M0-03
 Read: TECH §4.1 · GDD §7
 
 Build:
@@ -419,7 +419,7 @@ Notes for next agent:
 ---
 
 ### M0-06 · Isometric camera and grid view shell
-Status: review · Branch: task/M0-06-iso-camera · Workstream: VIEW · Depends on: M0-01 (uses stubs until M0-05 is done)
+Status: done · Branch: task/M0-06-iso-camera · Workstream: VIEW · Depends on: M0-01 (uses stubs until M0-05 is done)
 Read: ART §2 · TECH §5
 
 Build:
@@ -467,7 +467,7 @@ Notes for next agent:
 ---
 
 ### M0-07 · Background runtime spike (FocusManager)
-Status: review · Branch: task/M0-07-background-spike · Workstream: VIEW · Depends on: M0-02
+Status: done · Branch: task/M0-07-background-spike · Workstream: VIEW · Depends on: M0-02
 Read: TECH §6 · GDD §4
 
 Build:
@@ -537,7 +537,7 @@ Notes for next agent:
 ---
 
 ### M0-08 · Scenario format and runner
-Status: review · Branch: task/M0-08-scenarios · Workstream: CORE · Depends on: M0-02, M0-05
+Status: done · Branch: task/M0-08-scenarios · Workstream: CORE · Depends on: M0-02, M0-05
 Read: TECH §10
 
 Build:
@@ -784,7 +784,7 @@ Notes for next agent:
 ---
 
 ### M0-10 · Screenshot harness
-Status: review · Branch: task/M0-10-screenshot-harness · Workstream: VIEW · Depends on: M0-06, M0-08
+Status: done · Branch: task/M0-10-screenshot-harness · Workstream: VIEW · Depends on: M0-06, M0-08
 
 Build:
 - `tools/screenshot.ps1 -Scenario -Camera -Time [-Size 1920x1080]`. It launches windowed, warms up 200 ticks, waits for shaders to compile (a fixed number of frames), saves the PNG and quits.
@@ -820,7 +820,7 @@ Notes for next agent:
 ---
 
 ### M0-11 · Debug console and overlay
-Status: review · Branch: task/M0-11-debug-tools · Workstream: CORE · Depends on: M0-02, M0-08
+Status: done · Branch: task/M0-11-debug-tools · Workstream: CORE · Depends on: M0-02, M0-08
 Read: TECH §10
 
 Build:

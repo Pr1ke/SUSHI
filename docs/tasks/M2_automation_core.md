@@ -291,6 +291,7 @@ Build:
 - A deadlock and stall detector (debug and balance): it flags any production chain with zero throughput for more than 2 game hours while it has inputs or demand, and names the blocking entity.
 - Balance tuning for M2 content so the run passes.
 
+- Orchestrator note (M0-11): build the `ScenarioRecorder` behind the console's `scenario save <name>` stub. It needs an optional per-command `at_minute` field in the scenario format (TECH §10).
 Acceptance:
 - [ ] `tools/balance.ps1 -Scenario mid_game -Days 7` with no input: profit > 0 every day, no stall reported, fish losses < 1%, kitchen waste < 10%.
 - [ ] `tools/bench.ps1 -Scenario mid_game`: tick ≤ 3 ms on average.

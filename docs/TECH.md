@@ -105,7 +105,7 @@ func load_state(data: Dictionary) -> void
 ### 3.6 Clock and speed
 - 10 ticks per real second at 1×, with each tick = 0.12 game minutes (CONTENT §1).
 - 2× runs 20 ticks/s and 4× runs 40. Speed raises the tick count, never the tick size, which keeps runs deterministic.
-- `SimDriver` runs at most 8 ticks per frame. If it falls behind, it reduces the effective speed and logs `sim_behind`. It never spirals.
+- `SimDriver` runs at most 8 ticks per frame. If it falls behind, it reduces the effective speed and logs `sim_behind`. It never spirals. At 60 fps that caps debug speeds near 48× (64× needs a 144 Hz+ display); M0-02's test pins this cap, so raising it for debug speeds needs that test changed first.
 
 ### 3.7 Determinism rules
 - RNG comes only from `world.rng(stream)`, and each stream is seeded from the world seed plus a hash of the stream name.
@@ -304,6 +304,7 @@ No ticks were dropped in any run. The largest frame gap was 109 ms (UNFOCUSED) a
 | Balance | `tools/balance.ps1` | Headless max-speed run → CSV of per-hour metrics + a markdown summary checked against CONTENT §12 |
 | Visual | `tools/screenshot.ps1` | Renders a scenario to PNG. The agent opens and checks the image |
 | Performance | `tools/bench.ps1` | ms per tick (average and p99), fps, entity counts, written to `out/bench/` |
+| Lint | `tools/lint.ps1` | Raises every GDScript warning to an error in a temporary `override.cfg`, compiles every `.gd`, lists `path:line: message`, removes the override |
 
 - **Scenarios** live in `scenarios/<name>.json`: `{ "description", "seed", "time": "HH:MM" (start time), "commands": [{ "type", "args" }], "advance_minutes": N, "camera_presets": { name: { "map", "focus": [x, z], "yaw_step", "size" } }, "default_camera" }`. Keys starting with `_` are comments. Commands use the `SimCommand.to_dict()` form, so `args` carries the map id. A run is `NewGame.create_world(seed)`, then the clock set to `time`, then every command on tick 0, then `advance_minutes` of ticks (`ScenarioRun`, M0-08).
   - They're built from an empty world by commands, so they stay valid when the save format changes.
@@ -311,7 +312,7 @@ No ticks were dropped in any run. The largest frame gap was 109 ms (UNFOCUSED) a
 - **Required scenarios:** `empty`, `style_frame`, `slice`, `mid_game`, `late_game`, `stress_belts`, `stress_customers`.
 - **Screenshot runs:** `godot --path . -- --scenario=X --camera=Y --time=HH:MM --shot=out/screens/X_Y.png --quit`. This needs a real window, not `--headless`. Fixed resolution 1920 × 1080. It warms up 200 ticks first so things look alive. Use `tools/screenshot.ps1` (M0-10): it runs with `--fixed-fps 60` so repeat runs are pixel-identical, warms up with `--warmup-ticks`, checks the size with `--shot-size`, supports `--shot-sequence`/`--shot-interval`, pins FocusManager to ACTIVE during capture, and hides the tile cursor.
 - **Headless runs:** tests and balance runs use `godot --headless`.
-- **Dev console** (backtick key, debug builds): `coins <n>`, `time <hh:mm>`, `speed <n>` (up to 64× in debug), `ff <dur>`, `unlock all`, `spawn customer <segment>`, `scenario save <name>`.
+- **Dev console** (backtick key, debug builds): `coins <n>`, `time <hh:mm>`, `speed <n>` (up to 64× in debug), `ff <dur>`, `unlock all`, `spawn customer <segment>`, `scenario save <name>`. As built (M0-11): `coins` and `time` push the SimCommands `debug_set_coins` and `debug_set_time`; `ff <dur> [live]` takes durations like `1d6h30m` (a bare number is minutes) and uses the fast-forward path unless `live`. Systems add commands with `class_name X extends ConsoleCommand` (found automatically). Game args: `--debug-console`, `--debug-overlay`, `--console-exec=<line>;<line>`. F3 toggles the overlay (fps, tick ms, ticks behind, focus state, entity counts).
 - **Debug overlay** (F3): fps, tick ms, ticks behind, entity counts per kind, the current focus state.
 
 ## 11. Performance budgets
@@ -337,7 +338,7 @@ src/
   view/                     # domain views, camera, map switching, overlays, director camera
   ui/                       # HUD, panels, theme, watch mode
   app/                      # autoloads: SimDriver, FocusManager, SaveManager, AudioDirector, Settings
-  debug/                    # console, overlay, scenario recorder, screenshot runner, metrics/ (MetricSource registry), balance/ (BalanceRun)
+  debug/                    # console/, bench/, lint/, overlay, scenario recorder, screenshot runner, metrics/ (MetricSource registry), balance/ (BalanceRun)
 assets/
   models/  textures/  shaders/  audio/{music,sfx,ambience}/  fonts/  icons/{ui,generated}/  LICENSES.md
 asset_src/
