@@ -7,7 +7,7 @@ Prerequisite: gate G1 approved (M0-09).
 ---
 
 ### M1-01 · Livestock core (sim)
-Status: todo · Branch: — · Workstream: FARM · Depends on: M0-03, M0-05
+Status: in-progress · Branch: task/M1-01-livestock-core · Workstream: FARM · Depends on: M0-03, M0-05
 Read: GDD §8.2 · CONTENT §2 (salmon), §1
 
 Build:
