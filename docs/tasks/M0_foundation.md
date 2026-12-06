@@ -222,7 +222,7 @@ Notes for next agent: —
 ---
 
 ### M0-09 · Art pipeline proof and style frame — **GATE G1**
-Status: in-progress · Branch: task/M0-09-art-pipeline · Workstream: ART + VIEW · Depends on: M0-06 (M0-10 for the screenshot)
+Status: review · Branch: task/M0-09-art-pipeline · Workstream: ART + VIEW · Depends on: M0-06 (M0-10 for the screenshot)
 Read: ART (all of it)
 
 Build:
@@ -243,11 +243,89 @@ Build:
 - **Meshy:** don't use it unless the user has answered Q3.
 
 Acceptance:
-- [ ] Every model is built from a script by `tools/build_assets.ps1` and stays within the triangle budgets (the script prints counts).
-- [ ] The style-frame PNG shows every element listed in ART §13. The agent writes a self-review against ART §1–7 in the card notes.
+- [x] Every model is built from a script by `tools/build_assets.ps1` and stays within the triangle budgets (the script prints counts).
+- [x] The style-frame PNG shows every element listed in ART §13. The agent writes a self-review against ART §1–7 in the card notes.
 - [ ] **The user approves the frame or gives notes.** Iterate until approved. **Don't start M1 art before then.**
 
-Notes for next agent: —
+Notes for next agent:
+- **Run the style lab.** `tools/style_lab.ps1 [-Camera overview|default|tank|interior|paddy|coast|rotated] [-Hour 17.5] [-Zoom n] [-NoDof] [-NoOutline] [-Interactive]` writes `out/screens/style_frame_<camera>.png` at 1920 × 1080. The scene is `src/debug/style_lab/style_frame.tscn`, hand-assembled, not a scenario (M1-16 rebuilds it). In `-Interactive` mode, keys 1–7 switch presets, `[` and `]` change the hour, and T and O toggle tilt-shift and outlines. The capture helper (`style_lab_capture.gd`) is local to the lab; the generic `--shot` harness belongs to M0-06/M0-10.
+- **Add a model.**
+  - Write `asset_src/blender/<family>/<name>.py`: `import lowpoly_kit as K`, then one function per model that builds parts (`m.part(name, origin=, parent=)`) from primitives (`box`, `cylinder`, `ring`, `lathe`, `sphere`, `capsule`, `prism`, `tube`, `blob`, `plane`, `disc`), and end with `K.main({"<category>_<name>": (fn, "<budget kind>")})`.
+  - Coordinates are **Godot space** (Y up, front −Z, pivot at the bottom centre); the kit converts to Blender.
+  - Colours are palette refs: `paint="wood_mid"`, `"wood_mid:2"` for tone 2, plus `top=`, `bottom=` or `fn(center, normal)` rules. Materials are slot names: `palette` (default), `mat_foliage`, `mat_water`, `mat_glass`, `mat_emissive`.
+  - `tools/build_assets.ps1 [-Only <name>]` builds the model, prints triangle counts against ART §5 and fails when a model is over budget. Animated parts are separate parts with their own origin (see the well pump's `wheel`).
+  - In Godot, `ModelLibrary.instantiate("<name>")` swaps the slot materials for the shared ones in `assets/materials/`. Use `ModelLibrary.mesh()` for a MultiMesh.
+- **Palette.** 16 × 16 cells of 16 px, 4 tone columns each (0 light, 1 base = the ART hex, 2 shade, 3 deep; the shade tones lean toward the plum shadow tint). The alpha channel is the emission mask.
+  - Swatch names, in ART §3 order: `sea_deep sea_mid sea_shallow sea_foam sand_light sand_dark grass_light grass_mid grass_dark soil stone paddy_water rice_young rice_ripe cucumber avocado wasabi wood_light wood_mid wood_dark roof_red roof_teal noren_indigo paper salmon tuna_red otoro_pink hamachi_cream rice_white nori ginger_pink tamago steel glass_tint lantern_glow* neon_pink* neon_cyan* outline shadow_tint ui_paper ui_ink ui_accent ui_good ui_warn ui_bad`. The ones marked * are emissive.
+  - **Proposed additions** (not yet in ART §3; confirm at G1): `skin_light skin_mid skin_tan skin_deep steel_dark`.
+  - Key swatches in row 15 (`key_skin key_outfit key_hair key_accent`) are recoloured per instance by `toon_character.gdshader`.
+  - The source of truth is `asset_src/blender/palette_def.py`. `src/view/common/palette.gd` (`Palette.color/uv`) reads the generated `palette.json`.
+- **Shaders and their parameters** (in `assets/shaders/`; the shared materials are in `assets/materials/*.tres`):
+  - `toon_common.gdshaderinc`: `band_lit_threshold`, `band_mid_threshold`, `band_mid_level`, `band_softness`, `shadow_tint` + `shadow_tint_strength`, `rim_color/strength/power`, `glow_energy` (lanterns; set by the rig), and the caustic settings.
+    - Per-instance uniforms: `fade` (dithered cutaway fade) and `caustics` (tank floors).
+    - `toon.gdshader` is the generic toon. `toon_character.gdshader` adds `key_*` instance colours. `foliage_sway.gdshader` adds `sway_amplitude/speed/height`, `wind_dir`.
+    - `fish_swim.gdshader` adds `body_half`, `beat_hz`, `amplitude` and `wave_count`. Its MultiMesh custom data is phase, speed and stress (stress desaturates by up to 30%).
+  - `outline_post.gdshader`: `line_width_px` (1.5 at 1080p, scales with height), `depth_threshold`, `normal_threshold`, `crease_strength`, `opacity`, `surface_tint`, `soft_line_strength`.
+    - **Outline mask convention:** a surface that writes `ROUGHNESS` below 0.8 gets soft lines and no creases (foliage writes 0.6); toon surfaces write 1.0.
+  - `water_sea`: the depth bands `shallow_depth`/`deep_depth`, `foam_width`, `ring_depth/speed`, `wave_*`, `streak_strength`, `sparkle_strength`.
+  - `water_tank`: `fog_density`, `min/max_alpha`, `ripple_*`, `light_level`, and `murk` (for M1-02 clarity).
+  - `water_paddy`: `base_alpha`, `reflect_strength`, `shimmer_strength`, and `rain` (rings).
+  - `glass`: `rim_*`, `glint_*`. `sky_gradient`: top, horizon and bottom colours.
+  - `vignette_post`: `strength`, `start`, `softness`.
+- **Outline technique:** a full-screen quad (`ScreenPostFx`, `src/view/environment/screen_post_fx.gd`).
+  - Its spatial shader pins it to the screen. It reads the depth buffer (a second-derivative test, so flat planes never get lines) and the normal-roughness buffer, and draws only on the near side of silhouettes.
+  - It uses `render_priority −128`, so it draws first in the transparent pass, and water and glass draw over it.
+  - I chose it over a `CompositorEffect` because it's one small `.gdshader`, works with any camera, and needed no RenderingDevice code. Toggle it with `ScreenPostFx.outlines_enabled`.
+  - It needs Forward+.
+- **Environment:** `TimeOfDayRig` (`src/view/environment/time_of_day_rig.gd`).
+  - Set `hour`. 17.5 is the golden-hour preset.
+  - Keyframes: dawn, day, golden hour, dusk, night. It also drives lantern glow, rim colour and tank water brightness.
+  - It holds scene-local Environment settings: linear tonemap, glow above an HDR threshold of 1.05, low SSAO, a 1D grading LUT with lifted plum shadows and slightly warm highlights, `adjustment` contrast 1.04 and saturation 1.08.
+  - Tilt-shift is DOF through `CameraAttributesPractical`. It **does work with the orthographic camera** in 4.7. Set `focus_distance` to the camera distance.
+  - The sun uses `SHADOW_ORTHOGONAL`. Keep the camera close (30 m here) and `shadow_distance` at about 50, or shadow edges go jagged.
+  - **No project settings were changed.** The style lab sets MSAA 4× on its own viewport.
+- **Reusable view scripts.**
+  - `FishSchool` (`src/view/fish/fish_school.gd`): a MultiMesh school using boids with 7 neighbours per fish, a circular current and soft cylinder bounds. Styles: `cruise`/`tight`/`creep`. Exports: `count` (max 40), `radius`, `y_min/y_max`, `fish_scale`, `stress`, `seed_value`. `simulate(dt)` pre-warms. M1-02 should profile 30 tanks; the per-frame cost is in GDScript.
+  - `BeanLook.build({role, hair, skin, outfit, hair_color, accent})` returns a dressed bean. `BeanAnimator` (states IDLE, SIT, WORK, WALK, plus blinking every 2–6 s) finds `body`, `eye_l/r` and `hand_l/r` by name. The bean model is pre-scaled (1.15, 0.92, 1.15) in `bean.py`, so its hair and hats keep fitting.
+  - `StyleFrameRestaurant.set_cutaway(shack, ["wall_front", "wall_left"], hide_roof)` shows a cutaway: every shack wall has a `_stub` twin (D4).
+  - The code-built terrain look reference is `src/debug/style_lab/style_lab_terrain.gd`: a flat grass plateau, a turf lip (grass_dark over soil), a sand slope under the sea and a paddy basin with bunds. M0-06 can copy the heights and swatches.
+- **Triangle counts** (budget):
+  - Terrain props: rocks 100 / 56 / 114, bushes 260 / 246, tuft 40 (prop ≤ 600).
+  - `tank_round` 1,990 (machine ≤ 2,000).
+  - `fish_salmon` 300 (fish ≤ 400).
+  - Pipes: straight 156, corner 236, T 292, cross 328 (prop ≤ 600).
+  - `machine_well_pump` 828.
+  - Rice stages 243 / 324 / 531.
+  - `building_shack` 2,826, which includes both full and stub walls (≤ 4,000).
+  - `restaurant_counter` 740, `restaurant_stool` 440, `machine_rice_cooker` 642, `decor_lantern_paper` 584.
+  - `char_bean` 876, hair 160–248, accessories 56–256. A dressed chef is 1,312 (character ≤ 1,500).
+- **Meshy:** not used. The scripted salmon and accessories read well at game scale. 0 generations, 0 credits.
+- **Gotchas.**
+  - **Blender 5.3 and the kit.**
+    - Bevel the edges in insertion order (a dict, not a `set`), or the export bytes change between runs.
+    - `tank_round.glb` is still not byte-identical between builds. The geometry and normals are identical (checked); only the vertex order inside a rotated, bevelled primitive varies.
+    - Pass `--python-exit-code 1`, or Python errors exit 0.
+  - **Godot 4.7.**
+    - `SurfaceTool` and `ArrayMesh` front faces are **clockwise**.
+    - The normal-roughness buffer stores roughness plainly in `.w` (checked).
+    - `hint_screen_texture` holds only the opaque pass.
+    - Varyings must be written in `vertex()`/`fragment()`, not in helper functions.
+- **Self-review against ART §1–7 and §13** (final: `out/screens/style_frame_overview.png`; history `style_frame_v1.png` … `v5.png`).
+  - *Strengths:*
+    - It reads as a warm toy diorama: tilt-shift bands, soft plum outlines with no artifacts on flat ground, and long violet-tinted golden-hour shadows.
+    - The coast has a crisp foam line, a turquoise shallow band and drifting crests.
+    - The tank clearly shows salmon, floor caustics and a glass rim.
+    - Every machine has a distinct silhouette and accent colour: the red well roof, the teal tank band, the red valve.
+    - The cutaway shack reads instantly: warm lit interior, noren, glowing lantern with a light pool, chef with hachimaki, two cute customers with faces.
+    - Everything stays on the palette. Dusk and night shots (`style_frame_dusk.png`, `style_frame_night.png`) show the rig and the window and lantern glow.
+  - *Weaknesses:*
+    - The lawn is a large flat green; it is uniform on purpose, because tone patches exposed the grid.
+    - The coastline is blocky (axis-aligned tile steps).
+    - The paddy water reads a little grey, and the branch pipe stops just short of the bund.
+    - The chef's face only just clears the neta case.
+    - At default zoom 22 the beans and fish are small, and the sea crest marks look busy.
+    - The sea has no visible depth gradient far from shore.
+    - There is no steam from the rice cooker and no fireflies (night).
 
 ---
 
