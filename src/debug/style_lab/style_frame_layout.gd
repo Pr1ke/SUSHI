@@ -16,6 +16,8 @@ const PADDY_RECT: Rect2i = Rect2i(-8, 0, 3, 2)
 const RICE_STAGES: Array[int] = [3, 2, 1, 3, 3, 2]
 
 var terrain: StyleLabTerrain
+## Lantern lights; their energy follows the time of day (set_glow).
+var lantern_lights: Array[OmniLight3D] = []
 var _root: Node3D
 var _rng: RandomNumberGenerator
 
@@ -38,6 +40,13 @@ func build(root: Node3D) -> void:
 	_add_rice()
 	StyleFrameRestaurant.new(root, self).build()
 	_add_nature()
+
+
+## Scales the lantern lights with the rig's glow level (0.2 noon .. 2.6 night):
+## a faint pool at golden hour, a clear one at night.
+func set_glow(glow: float) -> void:
+	for light: OmniLight3D in lantern_lights:
+		light.light_energy = 0.32 * glow
 
 
 ## The round tank (tiles x −4..−2, z −3..−1) with a salmon school and caustics.

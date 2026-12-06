@@ -41,6 +41,7 @@ void vertex() {
 void fragment() {
 	vec3 albedo;
 	vec3 emission;
+	v_pix = pd_pixel(v_world_pos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 	toon_surface(UV, FRAGCOORD.xy, NORMAL, VIEW, TIME, albedo, emission);
 	float grey = dot(albedo, vec3(0.299, 0.587, 0.114));
 	ALBEDO = mix(albedo, vec3(grey), clamp(v_desat, 0.0, 1.0) * 0.3);

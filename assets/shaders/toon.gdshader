@@ -11,7 +11,11 @@ void vertex() {
 void fragment() {
 	vec3 albedo;
 	vec3 emission;
-	toon_surface(UV, FRAGCOORD.xy, NORMAL, VIEW, TIME, albedo, emission);
+	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	vec2 pix = pd_pixel(v_world_pos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
+	v_pix = pix;
+	vec2 uv = pd_apply(UV, v_world_pos, wn, pix);
+	toon_surface(uv, FRAGCOORD.xy, NORMAL, VIEW, TIME, albedo, emission);
 	ALBEDO = albedo;
 	EMISSION = emission;
 	ROUGHNESS = 1.0;

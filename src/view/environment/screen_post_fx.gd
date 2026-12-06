@@ -27,13 +27,24 @@ const VIGNETTE_MATERIAL: String = "res://assets/materials/vignette.tres"
 		if _vignette != null:
 			_vignette.visible = value
 
+## Pixel-art mode (ART §4a): solid outlines exactly 1 internal pixel wide.
+## Turn on when the scene renders inside a PixelViewport.
+@export var pixel_mode: bool = false:
+	set(value):
+		pixel_mode = value
+		if _outline != null:
+			outline_material().set_shader_parameter(&"pixel_lines", value)
+
 var _outline: MeshInstance3D
 var _vignette: MeshInstance3D
 
 
 func _ready() -> void:
-	_outline = _make_quad("OutlinePass", load(OUTLINE_MATERIAL) as Material)
+	# A private copy, so pixel and smooth scenes can run side by side.
+	var outline_mat: Material = (load(OUTLINE_MATERIAL) as Material).duplicate()
+	_outline = _make_quad("OutlinePass", outline_mat)
 	_outline.visible = outlines_enabled
+	outline_material().set_shader_parameter(&"pixel_lines", pixel_mode)
 	_vignette = _make_quad("VignettePass", load(VIGNETTE_MATERIAL) as Material)
 	_vignette.visible = vignette_enabled
 

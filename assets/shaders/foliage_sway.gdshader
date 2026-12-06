@@ -4,6 +4,7 @@
 // Works on plain MeshInstance3D and on MultiMesh instances.
 shader_type spatial;
 
+#define PD_FOLIAGE
 #include "res://assets/shaders/toon_common.gdshaderinc"
 
 group_uniforms sway;
@@ -29,7 +30,11 @@ void vertex() {
 void fragment() {
 	vec3 albedo;
 	vec3 emission;
-	toon_surface(UV, FRAGCOORD.xy, NORMAL, VIEW, TIME, albedo, emission);
+	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	vec2 pix = pd_pixel(v_world_pos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
+	v_pix = pix;
+	vec2 uv = pd_apply(UV, v_world_pos, wn, pix);
+	toon_surface(uv, FRAGCOORD.xy, NORMAL, VIEW, TIME, albedo, emission);
 	ALBEDO = albedo;
 	EMISSION = emission;
 	// 0.6 = "soft outline" mask for the outline pass (outline_post.gdshader).

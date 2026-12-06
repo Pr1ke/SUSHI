@@ -88,3 +88,4 @@ func _add_lantern(hook: Vector3) -> void:
 	light.shadow_enabled = false
 	light.position = Vector3(0.0, -0.45, 0.0)
 	lantern.add_child(light)
+	_layout.lantern_lights.append(light)
