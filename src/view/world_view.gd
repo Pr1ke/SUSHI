@@ -9,8 +9,9 @@ extends Node3D
 ## The placement ghost is green when PlaceStructureCommand.validate passes for
 ## DEMO_DEF (a dry run; nothing is placed), until the M1 build menu exists.
 ##
-## Interim debug arguments (after `--`), until M0-08/M0-10 add scenario camera
-## presets:
+## The camera starts at the scenario camera preset the Boot autoload picked
+## (`--scenario=<name> [--camera=<preset>]`, M0-08), else at the map's start
+## focus. Interim debug arguments (after `--`) override single fields:
 ## - `--cam-focus=X,Z`: ground point to look at (world metres = tiles).
 ## - `--cam-yaw-step=N`: rotation step 0 to 3.
 ## - `--cam-size=S`: ortho size (8 to 60).
@@ -85,15 +86,26 @@ func _stub_can_place(origin: Vector2i, size: Vector2i) -> bool:
 	return true
 
 
-## Places the camera at the start view, or where the debug arguments say.
+## Places the camera at the start view: the map's start focus, or the
+## scenario camera preset the Boot autoload picked (`--scenario`, `--camera`).
+## The interim `--cam-*` arguments override single fields of either.
 func _apply_debug_args() -> void:
 	var start: Vector2 = START_FOCUS
+	var step: int = 0
+	var ortho: float = IsoCamera.DEFAULT_SIZE
 	var map_def: MapDef = SimDriver.world.content.map_def(MAP_ID) if SimDriver.world != null else null
 	if map_def != null:
 		start = Vector2(map_def.start_focus) + Vector2(0.5, 0.5)
+	var preset: ScenarioCamera = _boot_camera()
+	if preset != null:
+		if preset.map_id != MAP_ID:
+			push_warning("WorldView: camera preset '%s' shows map '%s'; only '%s' can be shown until M1-09"
+					% [preset.name, preset.map_id, MAP_ID])
+		start = preset.focus
+		step = preset.yaw_step
+		ortho = preset.size
 	var focus_xz: Vector2 = UserArgs.parse_vector2(UserArgs.get_value("cam-focus"), start)
-	var step: int = UserArgs.get_int("cam-yaw-step", 0)
-	var ortho: float = IsoCamera.DEFAULT_SIZE
+	step = UserArgs.get_int("cam-yaw-step", step)
 	var size_text: String = UserArgs.get_value("cam-size")
 	if size_text.is_valid_float():
 		ortho = size_text.to_float()
@@ -102,3 +114,13 @@ func _apply_debug_args() -> void:
 		cursor.fixed_screen_pos = get_viewport().get_visible_rect().size * 0.5
 	if UserArgs.has_flag("ghost"):
 		cursor.begin_placement(cursor.demo_footprint)
+
+
+## The camera preset picked by the Boot autoload, or null (no scenario, or no
+## Boot node, as in tests that build this scene on their own).
+func _boot_camera() -> ScenarioCamera:
+	var boot: Node = get_node_or_null(^"/root/Boot")
+	if boot == null:
+		return null
+	var preset: Object = boot.get(&"camera")
+	return preset as ScenarioCamera

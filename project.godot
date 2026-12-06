@@ -23,6 +23,7 @@ ContentDebug="*res://src/debug/content_debug.gd"
 ShotCapture="*res://src/debug/shot_capture.gd"
 SaveManager="*res://src/app/save_manager.gd"
 FocusManager="*res://src/app/focus_manager.gd"
+Boot="*res://src/app/boot.gd"
 
 [debug]
 

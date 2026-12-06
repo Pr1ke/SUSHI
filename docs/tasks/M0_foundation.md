@@ -537,7 +537,7 @@ Notes for next agent:
 ---
 
 ### M0-08 · Scenario format and runner
-Status: todo · Branch: — · Workstream: CORE · Depends on: M0-02, M0-05
+Status: review · Branch: task/M0-08-scenarios · Workstream: CORE · Depends on: M0-02, M0-05
 Read: TECH §10
 
 Build:
@@ -548,10 +548,39 @@ Build:
 - Orchestrator note (M0-05): scenarios start from `NewGame.create_world(seed)` (both start maps, coins), not `SimWorld.create_default`. Systems that track structures must read the grid on their first tick and after a load, since starting structures emit no events.
 
 Acceptance:
-- [ ] `tools/balance.ps1 -Scenario empty -Days 1` writes a CSV with 24 rows and a markdown summary.
-- [ ] A scenario loaded twice produces an identical `state_hash`.
+- [x] `tools/balance.ps1 -Scenario empty -Days 1` writes a CSV with 24 rows and a markdown summary.
+- [x] A scenario loaded twice produces an identical `state_hash`.
 
-Notes for next agent: —
+Evidence (2026-12-06):
+- `tools/test.ps1` after merging main: 39 scripts, 333 tests, 2,998 asserts, all pass. M0-08 adds 5 scripts and 31 tests: `tests/sim/test_scenario_loader.gd`, `tests/integration/test_{scenarios,balance_run,boot_args}.gd`, `tests/view/test_structure_placeholders.gd`.
+- Balance: `tools/balance.ps1 -Scenario empty -Days 1` printed `PASS: 24 rows` and wrote `out/balance/empty_<stamp>.csv` (header + 24 rows, `1,500,1,7,20000` to `24,12000,2,6,20000`) and `.md`. 12,000 ticks step in 0.03 to 0.04 s; the whole run takes about 1.2 s with engine start.
+- Determinism (`test_scenarios.gd`): `empty` and `style_frame` each built twice give equal `state_hash`, still equal after 600 more ticks; a different seed differs. The same balance run twice gives the same CSV and final hash (`test_balance_run.gd`).
+- Loader errors: 25 broken scenario texts each give exactly one line naming the file and field (bad JSON with line number, not an object, unknown key, missing/bad seed, bad time, bad advance_minutes, commands not a list, entry not an object, missing type, unknown command type (lists the known ones), unknown entry key, args not an object, unknown argument (lists the expected ones), each camera preset field, unknown default_camera), plus a missing file. A rejected command at run time gives one line: `rej.json: commands[2] (place_structure): rejected: Unknown map "shack"`.
+- Boot: `tools/run.ps1 -Scenario style_frame -QuitAfter 300` exits 0 and logs `[boot] scenario 'style_frame': seed 20261206, 7 command(s), now day 1 17:30 (tick 1)`. Headless checks: `--scenario=nope --quit` and `--camera=bogus --quit` exit 1 with one clear line; `--time=08:15 --quit` exits 0; a bad `--headless-run=x` exits 1.
+- Screenshots (opened and checked): `out/screens/m0-08_style_frame_default.png`, `_tank.png`, `_overview.png` (`tools/run.ps1 -Scenario style_frame -Shot ... --camera=<preset>`). They show the farm terrain framed by each preset with the placeholder boxes: both teal tanks, the fillet station, the pipe run ending at the sea intake in the shallows, the paddy beside the red well pump, the brown field, and (overview) the shack facade by the road. These are placeholder boxes, not art; the ART check is limited to camera framing (ART §2: -30 deg pitch, sea on the coast side, no horizon).
+- Warnings lint: every M0-08 file is clean under a temporary root `override.cfg` raising every GDScript warning to error (`StructurePlaceholders` was checked through a copy without its `Palette`/autoload references, because the existing `palette.gd` warnings stop its dependents from compiling). Remaining hits are pre-existing: `palette.gd`, `fish_school.gd`, `style_lab_terrain.gd`, `style_frame*.gd`, `time_of_day_rig.gd`, `test_project_settings.gd`. The override was removed.
+
+Notes for next agent:
+- **What exists.**
+  - `src/core/scenario/` (pure): `Scenario` (data + `to_dict()`), `ScenarioCamera` (one preset), `ScenarioLoader` (file/text to `Scenario`, all errors collected), `ScenarioRun` (builds the world).
+  - `src/app/boot_args.gd` (`BootArgs`, pure parsing) and `src/app/boot.gd`, the `Boot` autoload, registered **last** in `project.godot` so SimDriver and SaveManager are ready and the main scene isn't built yet.
+  - `src/debug/metrics/`: `MetricSource` (abstract), `MetricsRegistry`, `CoreMetrics`. `src/debug/balance/balance_run.gd` (`BalanceRun`). `tools/balance.ps1`.
+  - `src/view/structures/structure_placeholders.gd` (`StructurePlaceholders`, node `Structures` in `world_view.tscn`): **placeholder** flat-coloured boxes for every farm structure, so scenarios show up in screenshots. Delete it once M1-02/M1-04/M1-09 draw the real structures.
+  - `scenarios/empty.json` (new-game start, seed 1) and `scenarios/style_frame.json` (seed 20261206, 17:30; adds a sea intake at the end of the starting pipe run, a second tank plus pipe, a 3 x 2 paddy piped to the well, a fillet station; presets `default`, `overview`, `tank`, `rotated`).
+- **Scenario format** (doc on `Scenario`): `{"description", "seed", "time": "HH:MM", "commands": [{"type", "args"}], "advance_minutes", "camera_presets": {name: {"map", "focus": [x, z], "yaw_step", "size"}}, "default_camera"}`. Only `seed` is required; `_`-keys are comments (also inside command entries). Commands are the normal command-log form (`SimCommand.to_dict()`), so every command carries its map id in `args` (D4). Run order: `NewGame.create_world(seed)`, clock jumps to `time`, all commands pushed and applied on one tick (tick 0), then `advance_minutes` simulated tick by tick. Use `scenario.make_commands()` for fresh command objects each run.
+- **Boot args** (doc on `BootArgs`): `--scenario=<name|path.json>`, `--camera=<preset>` (default: the scenario's `default_camera`), `--time=HH:MM` (after setup the clock moves forward to that time, like the console's `time`; no jump if it already reads that minute), `--shot`/`--shot-delay-frames` (still read by `ShotCapture`), `--quit` (after the shot, or right after setup without one), `--headless-run=<days>` with `--balance-out=<dir>` and `--balance-stamp=<text>`. A problem prints one `[boot]` error; scripted runs (`--quit`, `--shot`, `--headless-run`) then exit 1, interactive runs keep going. Scenario worlds turn autosave off. `--sim-speed`, `--sim-rate-probe` and `--cam-*` stay with SimDriver and WorldView; `--cam-*` now override single fields of the preset.
+- **Camera presets in the view.** `WorldView._apply_debug_args` reads `/root/Boot`'s `camera` (a `ScenarioCamera` or null) and calls `IsoCamera.snap_to(focus, yaw_step, size)`. A preset for another map only warns until M1-09 adds map switching. **For M0-10:** `screenshot.ps1` can pass `--scenario --camera --time --shot --quit`; the 200-tick warm-up, fixed size and `-Sequence` are yours. M0-10 also wires `PixelViewport` into `main.tscn` (not done here).
+- **Adding metrics** (doc on `MetricSource`): a `class_name X extends MetricSource` anywhere under `src/` with `source_id()`, `columns()` and `sample(world) -> Array` (one int/float per column, read-only, deterministic); `order()` sets column position (core = 0, default 100). It's found automatically; column names must be unique. CONTENT §12 checks aren't implemented: the markdown has a placeholder section for them.
+- **For M0-11:** `bench.ps1` can reuse `ScenarioLoader`/`ScenarioRun` and the `Boot` pattern (add a `--bench=<s>` branch). `scenario save <name>` (TECH §10 console) can write `Scenario.to_dict()`; a recorder needs commands with timing, which the format doesn't have yet (all apply on tick 0). Add an optional `"at_minute"` per entry if needed.
+- **Decisions** (small gaps, decided here).
+  - `time` in a scenario is its **start** time (before commands); `--time` on the command line jumps the clock **after** setup. Both skip the clock without simulating.
+  - Scenario commands that are rejected are errors (the scenario is stale), but the world is still built; `ScenarioRun.is_ok()` is false.
+  - The balance CSV has one row per game hour **after** the scenario setup (no row 0; the start values are in the markdown table). Columns: `run_hour`, then the metric sources.
+  - The headless balance run happens synchronously in `Boot._ready`; the main scene is still instanced once before the quit (cheap: about 1 s total).
+- **Gotchas.**
+  - `godot.ps1`/`common.ps1` set `$outDir` in the caller's scope, and PowerShell names are case-insensitive, so a script parameter called `$OutDir` gets overwritten when you dot-source them. `balance.ps1` copies it to `$balanceOut` first.
+  - `--check-only -s` can't resolve autoload names, and any script depending on `palette.gd` fails to compile under the all-warnings override until `palette.gd`'s `unsafe_*` warnings are fixed.
+  - Godot imports nothing for `scenarios/*.json`; an export build must include them in the export filter (M6), like `data/*.json`.
 
 ---
 

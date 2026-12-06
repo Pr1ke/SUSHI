@@ -1,0 +1,23 @@
+{
+  "_note": "Placeholder for the G1 style frame (ART 13), built from commands next to the new-game structures (tank, pipes, well pump, field, shack facade). M0-09 hand-built the real showcase as src/debug/style_lab/style_frame.tscn; M1-16 rebuilds this scenario with fish, crops and the shack interior once those systems exist.",
+  "description": "Golden-hour farmyard: the starting tank piped to a new sea intake, a second tank, a small paddy fed from the well, a fillet station.",
+  "seed": 20261206,
+  "time": "17:30",
+  "commands": [
+    {"type": "place_structure", "args": {"map": "farm", "def": "sea_intake", "x": 35, "y": 117, "rotation": 0}, "_note": "Completes the starting pipe run (36-41, 117) to the sea."},
+    {"type": "place_structure", "args": {"map": "farm", "def": "round_tank", "x": 42, "y": 120, "rotation": 0}, "_note": "Second tank, south of the starting one (42-44 x 116-118)."},
+    {"type": "place_structure", "args": {"map": "farm", "def": "pipe", "x": 43, "y": 119, "rotation": 0}},
+    {"type": "paint_area", "args": {"map": "farm", "def": "paddy_plot", "x": 62, "y": 124, "w": 3, "h": 2}, "_note": "6 paddy tiles west of the well pump (66, 126)."},
+    {"type": "place_structure", "args": {"map": "farm", "def": "pipe", "x": 65, "y": 126, "rotation": 0}},
+    {"type": "place_structure", "args": {"map": "farm", "def": "pipe", "x": 65, "y": 125, "rotation": 0}},
+    {"type": "place_structure", "args": {"map": "farm", "def": "fillet_station", "x": 46, "y": 117, "rotation": 0}, "_note": "2 x 1, east of the starting tank."}
+  ],
+  "advance_minutes": 0,
+  "camera_presets": {
+    "default": {"map": "farm", "focus": [56, 123], "yaw_step": 0, "size": 22},
+    "overview": {"map": "farm", "focus": [60, 130], "yaw_step": 0, "size": 40},
+    "tank": {"map": "farm", "focus": [44.5, 119.5], "yaw_step": 0, "size": 10},
+    "rotated": {"map": "farm", "focus": [56, 123], "yaw_step": 1, "size": 22}
+  },
+  "default_camera": "default"
+}
