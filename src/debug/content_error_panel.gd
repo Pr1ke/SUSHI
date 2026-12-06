@@ -10,10 +10,15 @@ extends CanvasLayer
 const LAYER: int = 120
 ## Lines shown before the rest are summarised (the full list is in the log).
 const MAX_LINES: int = 200
+## Height of the error list before it scrolls, in pixels.
+const MAX_LIST_HEIGHT: float = 360.0
+## Approximate height of one error line, in pixels.
+const LINE_HEIGHT: float = 26.0
 
 var _box: PanelContainer
 var _title: Label
 var _list: Label
+var _scroll: ScrollContainer
 
 
 func _init() -> void:
@@ -34,6 +39,7 @@ func show_errors(lines: PackedStringArray, source: String) -> void:
 	if lines.size() > MAX_LINES:
 		shown.append("... and %d more (see the log)" % (lines.size() - MAX_LINES))
 	_list.text = "\n".join(shown)
+	_scroll.custom_minimum_size.y = minf(MAX_LIST_HEIGHT, shown.size() * LINE_HEIGHT + 8.0)
 	_box.visible = true
 
 
@@ -81,15 +87,14 @@ func _build() -> void:
 	close.pressed.connect(hide_panel)
 	header.add_child(close)
 
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 320)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(_scroll)
 	_list = Label.new()
 	_list.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_color_override(&"font_color", Color(0.95, 0.92, 0.88))
-	scroll.add_child(_list)
+	_scroll.add_child(_list)
 
 	var hint: Label = Label.new()
 	hint.text = "Fix the files in data/ and press F5 to reload. The game keeps the previous content until the data validates."
