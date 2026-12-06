@@ -14,10 +14,16 @@ keep the feet planted):
     eye_l, eye_r        pivot at the eye centre (blink = scale y)
     face                blush and smile
     hand_l, hand_r      pivot at the hand centre
-Hair: char_hair_short, _bun, _spiky, _bob.
-Accessories: char_acc_hachimaki (chef headband, accent key, white by default),
-char_acc_apron (chef, paper), char_acc_straw_hat (farmhand), char_acc_cap
-(fish handler, accent key).
+Hair: char_hair_short, _bun, _spiky, _bob, _ponytail, _twintails, _long,
+_curly, _quiff, _buns (plus "none": 10 shapes, ART section 6).
+Role accessories: char_acc_hachimaki (chef headband, accent key),
+char_acc_apron (chef, cook; paper), char_acc_straw_hat (farmhand), char_acc_cap
+(fish handler, accent key), char_acc_coat (owner), char_acc_vest (server),
+char_acc_boots (fish handler), char_acc_backpack (porter), char_acc_bandana (cook).
+Variation (M1-07): hats char_acc_beanie, _bucket_hat, _beret, _bow, _flower (plus
+cap and straw hat), char_acc_glasses, char_acc_bag.
+Work tools (M1-07), parented to hand_r with the grip at the origin:
+char_tool_knife (chop), _net, _paddle (stir), _seedling (plant).
 The face looks toward -Z (ART section 5 front).
 """
 
@@ -127,6 +133,58 @@ def hair_bob(m):
                      paint="key_hair")
 
 
+def hair_ponytail(m):
+    hp = m.part("hair_ponytail")
+    _dome(hp, 0.8, 0.055, 0.3, 0.78)
+    hp.sphere(0.07, at=(0.0, 0.86, 0.3), segments=8, rings=4, paint="key_accent:2")
+    hp.capsule(0.085, 0.36, at=(0.0, 0.5, 0.36), segments=8, cap_rings=2, paint="key_hair",
+               scale=(1.0, 1.0, 0.8))
+
+
+def hair_twintails(m):
+    ht = m.part("hair_twintails")
+    _dome(ht, 0.8, 0.055, 0.3, 0.8)
+    for sx in (-1, 1):
+        ht.capsule(0.08, 0.3, at=(sx * 0.31, 0.5, 0.12), segments=8, cap_rings=2, paint="key_hair",
+                   rot=(0, 0, sx * 12))
+        ht.sphere(0.05, at=(sx * 0.28, 0.83, 0.12), segments=6, rings=3, paint="key_accent:2")
+
+
+def hair_long(m):
+    hl = m.part("hair_long")
+    _dome(hl, 0.79, 0.05, 0.31, 0.84)
+    # A curtain of hair down the back, flattened so it hugs the body.
+    hl.capsule(0.27, 0.62, at=(0.0, 0.3, 0.13), segments=12, cap_rings=2, paint="key_hair",
+               scale=(1.1, 1.0, 0.62))
+
+
+def hair_curly(m):
+    hc = m.part("hair_curly")
+    _dome(hc, 0.79, 0.05, 0.29, 0.78)
+    for i in range(7):
+        a = 2.0 * math.pi * i / 7.0
+        x, z = math.cos(a) * 0.22, math.sin(a) * 0.2 + 0.05
+        y = 0.9 if z < -0.05 else 0.85
+        hc.sphere(0.11, at=(x, y, z), segments=6, rings=3, paint="key_hair",
+                  fn=lambda c, n: "key_hair:0" if n.y > 0.6 else None)
+    hc.sphere(0.12, at=(0.0, 1.0, 0.05), segments=6, rings=3, paint="key_hair", top="key_hair:0")
+
+
+def hair_quiff(m):
+    hq = m.part("hair_quiff")
+    _dome(hq, 0.79, 0.06, 0.3, 0.74)
+    hq.sphere(0.14, at=(0.0, 0.98, -0.12), segments=8, rings=4, paint="key_hair",
+              scale=(1.3, 0.7, 1.35), fn=lambda c, n: "key_hair:0" if n.y > 0.5 else None)
+
+
+def hair_buns(m):
+    hb = m.part("hair_buns")
+    _dome(hb, 0.79, 0.06, 0.305, 0.8)
+    for sx in (-1, 1):
+        hb.sphere(0.1, at=(sx * 0.2, 1.0, 0.05), segments=8, rings=4, paint="key_hair",
+                  fn=lambda c, n: "key_hair:0" if n.y > 0.6 else None)
+
+
 # --- role accessories ---------------------------------------------------------
 
 def acc_hachimaki(m):
@@ -160,6 +218,169 @@ def acc_cap(m):
             bevel=0.015)
 
 
+def _front(y, x, out=0.0):
+    """z of the body's front surface at height y and offset x, pushed out by `out`."""
+    r = _radius_at(y) + out
+    return -math.sqrt(max(0.0, r * r - x * x))
+
+
+def acc_coat(m):
+    """Owner (ART 6: a distinct indigo coat): a flared hem, paper lapels, buttons."""
+    co = m.part("acc_coat")
+    co.ring(0.3, 0.335, 0.03, 0.15, segments=SEG, paint="key_outfit:2", bevel=0.0)
+    for sx in (-1, 1):
+        x = sx * 0.07
+        co.box((0.07, 0.2, 0.03), at=(x, 0.36, _front(0.45, x, 0.012)), rot=(-8, 0, sx * 22),
+               paint="paper", top="paper:0", bevel=0.0)
+    for y in (0.3, 0.2):
+        co.sphere(0.022, at=(0.0, y, _front(y, 0.0, 0.01)), segments=6, rings=3, paint="tamago")
+
+
+def acc_vest(m):
+    """Server: a dark waistcoat over a light shirt, with a red bow tie."""
+    ve = m.part("acc_vest")
+    ve.ring(0.3, 0.323, 0.2, 0.53, segments=SEG, paint="nori", top="nori:0", bevel=0.0)
+    # The shirt's V at the front, over the vest.
+    ve.prism([(-0.1, 0.53), (0.0, 0.33), (0.1, 0.53)], 0.02, at=(0.0, 0.0, _front(0.45, 0.0, 0.02)),
+             paint="paper", plane="xy")
+    for sx in (-1, 1):
+        ve.sphere(0.04, at=(sx * 0.04, 0.53, _front(0.53, 0.0, 0.035)), segments=6, rings=3,
+                  paint="roof_red", scale=(1.2, 0.8, 0.6))
+
+
+def acc_boots(m):
+    """Fish handler: yellow rubber boots poking out at the front."""
+    bo = m.part("acc_boots")
+    for sx in (-1, 1):
+        bo.cylinder(0.085, 0.16, at=(sx * 0.13, 0.0, -0.17), segments=8, paint="tamago",
+                    top="tamago:2", bevel=0.02)
+
+
+def acc_backpack(m):
+    """Porter: a wooden carrying frame on the back, with shoulder straps."""
+    bp = m.part("acc_backpack")
+    bp.box((0.36, 0.34, 0.14), at=(0.0, 0.16, 0.33), paint="wood_mid", top="wood_light",
+           bevel=0.02)
+    bp.box((0.4, 0.04, 0.16), at=(0.0, 0.5, 0.33), paint="wood_dark", bevel=0.01)
+    for sx in (-1, 1):
+        x = sx * 0.13
+        bp.tube([(x, 0.56, 0.2), (x, 0.58, _front(0.55, x, 0.0) + 0.08),
+                 (x, 0.4, _front(0.4, x, 0.015)), (x, 0.22, _front(0.22, x, 0.015))], 0.02,
+                segments=4, paint="wood_dark")
+
+
+def acc_bandana(m):
+    """Cook: a head scarf with a knot at the back."""
+    bd = m.part("acc_bandana")
+    bd.sphere(0.305, at=(0, 0.8, 0.05), segments=12, rings=5, paint="key_accent",
+              scale=(1.05, 0.7, 1.02), fn=lambda c, n: "key_accent:0" if n.y > 0.85 else None)
+    bd.sphere(0.06, at=(0.0, 0.8, 0.35), segments=6, rings=3, paint="key_accent:2")
+    for sx in (-1, 1):
+        bd.box((0.05, 0.13, 0.03), at=(sx * 0.04, 0.68, 0.36), rot=(15, 0, sx * 25),
+               paint="key_accent:2", bevel=0.0)
+
+
+def acc_glasses(m):
+    gl = m.part("acc_glasses")
+    for sx in (-1, 1):
+        x = sx * 0.105
+        z = _front(EYE_Y, x, 0.03)
+        gl.ring(0.05, 0.064, -0.008, 0.008, at=(x, EYE_Y, z), rot=(90, 0, 0), segments=8,
+                paint="outline", bevel=0.0)
+    gl.box((0.08, 0.016, 0.016), at=(0.0, EYE_Y + 0.005, _front(EYE_Y, 0.0, 0.035)), paint="outline",
+           bevel=0.0)
+
+
+def acc_bag(m):
+    """A shoulder bag on the right hip, strap across the chest."""
+    bg = m.part("acc_bag")
+    bg.box((0.09, 0.18, 0.22), at=(0.34, 0.16, 0.0), paint="key_accent", top="key_accent:0",
+           bevel=0.02)
+    path = []
+    for i in range(5):
+        t = i / 4.0
+        x = -0.24 + 0.52 * t
+        y = 0.55 - 0.3 * t
+        path.append((x, y, _front(y, x, 0.015)))
+    path.append((0.35, 0.3, -0.05))
+    bg.tube(path, 0.016, segments=4, paint="key_accent:2")
+
+
+def acc_beanie(m):
+    bn = m.part("acc_beanie")
+    bn.sphere(0.31, at=(0, 0.82, 0.04), segments=12, rings=5, paint="key_accent",
+              scale=(1.05, 0.8, 1.02))
+    bn.ring(0.3, 0.33, 0.76, 0.84, segments=SEG, paint="key_accent:2", bevel=0.0)
+    bn.sphere(0.07, at=(0.0, 1.08, 0.04), segments=8, rings=4, paint="paper")
+
+
+def acc_bucket_hat(m):
+    bk = m.part("acc_bucket_hat")
+    bk.lathe([(0.0, 0.8), (0.42, 0.8), (0.41, 0.84), (0.29, 0.9), (0.25, 1.05), (0.0, 1.07)],
+             segments=SEG, paint="key_accent", fn=lambda c, n: "key_accent:2" if n.y < -0.3 else None,
+             smooth=True)
+
+
+def acc_beret(m):
+    br = m.part("acc_beret")
+    br.sphere(0.27, at=(0.04, 0.97, 0.04), rot=(0, 0, -12), segments=12, rings=4,
+              paint="key_accent", scale=(1.15, 0.4, 1.15))
+    br.cylinder(0.02, 0.05, at=(0.04, 1.06, 0.04), segments=5, paint="key_accent:2", bevel=0.0)
+
+
+def acc_bow(m):
+    """A ribbon bow on the side of the head."""
+    bw = m.part("acc_bow")
+    c = (0.2, 0.95, 0.06)
+    for sx in (-1, 1):
+        bw.sphere(0.07, at=(c[0] + sx * 0.07, c[1], c[2]), rot=(0, 0, sx * 20), segments=6, rings=3,
+                  paint="key_accent", scale=(1.0, 0.7, 0.45))
+    bw.sphere(0.03, at=c, segments=6, rings=3, paint="key_accent:2")
+
+
+def acc_flower(m):
+    """A flower hair clip on the left."""
+    fl = m.part("acc_flower")
+    c = (-0.24, 0.9, -0.08)
+    for i in range(5):
+        a = 2.0 * math.pi * i / 5.0
+        fl.sphere(0.035, at=(c[0], c[1] + math.sin(a) * 0.045, c[2] + math.cos(a) * 0.045),
+                  segments=5, rings=3, paint="otoro_pink", scale=(0.6, 1.0, 1.0))
+    fl.sphere(0.025, at=(c[0] - 0.01, c[1], c[2]), segments=5, rings=3, paint="tamago")
+
+
+# --- work tools (parented to hand_r; the grip is at the origin) ---------------
+
+def tool_knife(m):
+    kn = m.part("tool_knife")
+    kn.box((0.04, 0.04, 0.12), at=(0.0, -0.02, 0.02), paint="wood_dark", bevel=0.008)
+    kn.box((0.015, 0.07, 0.2), at=(0.0, -0.035, -0.14), paint="steel", top="steel:0", bevel=0.0,
+           taper=(1.0, 0.7))
+
+
+def tool_net(m):
+    nt = m.part("tool_net")
+    nt.tube([(0.0, -0.06, 0.12), (0.0, 0.1, -0.52)], 0.02, segments=5, paint="wood_light")
+    nt.ring(0.1, 0.125, -0.012, 0.012, at=(0.0, 0.1, -0.64), segments=10, paint="steel", bevel=0.0)
+    nt.sphere(0.105, at=(0.0, 0.05, -0.64), segments=8, rings=4, paint="sea_foam:2",
+              scale=(1.0, 0.6, 1.0))
+
+
+def tool_paddle(m):
+    pd = m.part("tool_paddle")
+    pd.tube([(0.0, 0.1, 0.0), (0.0, -0.34, -0.06)], 0.022, segments=5, paint="wood_light")
+    pd.box((0.1, 0.14, 0.03), at=(0.0, -0.46, -0.08), rot=(-8, 0, 0), paint="wood_light",
+           top="wood_light:0", bevel=0.012)
+
+
+def tool_seedling(m):
+    sd = m.part("tool_seedling")
+    sd.sphere(0.06, at=(0.0, -0.02, -0.04), segments=6, rings=3, paint="soil")
+    for sx in (-1, 1):
+        sd.sphere(0.05, at=(sx * 0.035, 0.07, -0.04), rot=(0, 0, sx * 35), segments=5, rings=3,
+                  paint="rice_young", scale=(0.5, 1.2, 0.35))
+
+
 # Squat, friendly proportions (style lab v2: the narrow bean read as a bottle).
 # Applied to the base and every hair and hat, so they keep fitting together.
 BEAN_SCALE = (1.15, 0.92, 1.15)
@@ -182,4 +403,26 @@ K.main({name: (_scaled(fn), kind) for name, (fn, kind) in {
     "char_acc_apron": (acc_apron, "character"),
     "char_acc_straw_hat": (acc_straw_hat, "character"),
     "char_acc_cap": (acc_cap, "character"),
+    "char_hair_ponytail": (hair_ponytail, "character"),
+    "char_hair_twintails": (hair_twintails, "character"),
+    "char_hair_long": (hair_long, "character"),
+    "char_hair_curly": (hair_curly, "character"),
+    "char_hair_quiff": (hair_quiff, "character"),
+    "char_hair_buns": (hair_buns, "character"),
+    "char_acc_coat": (acc_coat, "character"),
+    "char_acc_vest": (acc_vest, "character"),
+    "char_acc_boots": (acc_boots, "character"),
+    "char_acc_backpack": (acc_backpack, "character"),
+    "char_acc_bandana": (acc_bandana, "character"),
+    "char_acc_glasses": (acc_glasses, "character"),
+    "char_acc_bag": (acc_bag, "character"),
+    "char_acc_beanie": (acc_beanie, "character"),
+    "char_acc_bucket_hat": (acc_bucket_hat, "character"),
+    "char_acc_beret": (acc_beret, "character"),
+    "char_acc_bow": (acc_bow, "character"),
+    "char_acc_flower": (acc_flower, "character"),
+    "char_tool_knife": (tool_knife, "character"),
+    "char_tool_net": (tool_net, "character"),
+    "char_tool_paddle": (tool_paddle, "character"),
+    "char_tool_seedling": (tool_seedling, "character"),
 }.items()})
