@@ -133,6 +133,7 @@ Build:
 - An inventory query API for other systems (`count(item, min_grade, min_fresh)`, `take`, `put`).
 - Placed loose items (crates on the ground) for the Owner and porters, until belts exist.
 
+- Orchestrator note (M1-03, M1-01): harvests already sit in per-structure output buffers (`CropPlot.output`, and the tank's output from M1-01), made of the shared `ItemStack` (`src/sim/items/item_stack.gd`). Extend that class rather than replacing it, give those buffers produce and seafood decay, and make sure removing a plot or tank with items in it drops them as loose crates instead of losing them (R1: nothing is ever lost). Use `ExactFloat` for saved freshness values.
 Acceptance:
 - [ ] Tests:
   - salmon portions reach 0 freshness after 24 game hours at ambient and 96 h in cold storage
