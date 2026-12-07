@@ -10,6 +10,9 @@ extends RefCounted
 ## - `stress_customers`: 300 beans on the lowlands lawn, all on screen at the
 ##   default zoom: walkers (some carrying), seated eaters with dish bubbles, an
 ##   impatient queue with clocks, happy hoppers, bowing greeters.
+## - `shack` (M1-09): a lunch service inside the shack interior: cooks at the
+##   line, a server carrying nigiri from the pass, customers at the table and
+##   the counter (on the room's own stools), one bowing at the door.
 ##
 ## Debug argument: `--stub-ticks=N` pre-advances the cast by N ticks (to take
 ## screenshots of later phases of the Owner's loop, see OWNER_PHASES).
@@ -39,6 +42,8 @@ static func source_for(scenario_name: String, map_id: StringName = &"farm") -> S
 			src = beans(map_id)
 		"stress_customers":
 			src = stress_customers(map_id)
+		"shack":
+			src = shack()
 	if src != null:
 		src.advance_ticks(maxi(UserArgs.get_int("stub-ticks", 0), 0))
 	return src
@@ -151,3 +156,40 @@ static func _pose(src: StubCharacterSource, id: int, role: StringName, map_id: S
 			as Array[StubCharacterSource.Step])
 	if activity == CharacterSnapshot.SIT or activity == CharacterSnapshot.EAT:
 		src.add_prop("restaurant_stool", pos, float(id * 37 % 90))
+
+
+## The `shack` cast (M1-09): people on the shack interior map, placed around
+## its start layout (map.json `shack`). Seated customers sit on the stools the
+## room already draws, so no stool props.
+static func shack() -> StubCharacterSource:
+	var src: StubCharacterSource = StubCharacterSource.new()
+	var m: StringName = NewGame.SHACK
+	var north: Vector2 = Vector2(0.0, -1.0)
+	_hold(src, 100, &"cook", m, Vector2(9.0, 2.45), CharacterSnapshot.WORK_CHOP, north)
+	_hold(src, 101, &"chef", m, Vector2(11.0, 2.45), CharacterSnapshot.WORK_CHOP, north)
+	_hold(src, 102, &"cook", m, Vector2(7.5, 2.45), CharacterSnapshot.WORK_STIR, north)
+	src.add_actor(CharacterSnapshot.make(103, &"server", m, Vector2(9.5, 4.5)), [
+		StubCharacterSource.act(CharacterSnapshot.IDLE, 8, north, &"salmon_nigiri"),
+		StubCharacterSource.walk_to(Vector2(10.5, 6.45), &"salmon_nigiri"),
+		StubCharacterSource.act(CharacterSnapshot.IDLE, 8, Vector2(0.0, 1.0), &"salmon_nigiri"),
+		StubCharacterSource.walk_to(Vector2(9.5, 4.5)),
+	] as Array[StubCharacterSource.Step])
+	# table_2 at (9, 7): stools 0.95 m either side of its centre (10.5, 7.5).
+	_hold(src, 110, &"customer", m, Vector2(9.55, 7.5), CharacterSnapshot.SIT, Vector2(1.0, 0.0),
+			CharacterSnapshot.BUBBLE_DISH, &"salmon_nigiri")
+	_hold(src, 111, &"customer", m, Vector2(11.45, 7.5), CharacterSnapshot.EAT, Vector2(-1.0, 0.0))
+	# The counter at (2, 5): stools 0.6 m south of its 4 x 2 footprint centre.
+	_hold(src, 112, &"customer", m, Vector2(3.5, 6.6), CharacterSnapshot.EAT, north)
+	_hold(src, 113, &"customer", m, Vector2(4.5, 6.6), CharacterSnapshot.SIT, north, CharacterSnapshot.BUBBLE_DISH,
+			&"kappa_maki")
+	_hold(src, 114, &"customer", m, Vector2(12.5, 10.2), CharacterSnapshot.BOW, north, CharacterSnapshot.BUBBLE_GREET)
+	return src
+
+
+## Adds a character that holds one activity forever (no props).
+static func _hold(src: StubCharacterSource, id: int, role: StringName, map_id: StringName, pos: Vector2,
+		activity: StringName, facing: Vector2, bubble: StringName = &"", bubble_item: StringName = &"") -> void:
+	var s: CharacterSnapshot = CharacterSnapshot.make(id, role, map_id, pos)
+	s.facing = facing
+	src.add_actor(s, [StubCharacterSource.act(activity, 1000000, facing, &"", bubble, bubble_item)]
+			as Array[StubCharacterSource.Step])

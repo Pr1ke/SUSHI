@@ -1,0 +1,17 @@
+{
+  "_note": "M1-09: the shack's interior map. Every map ticks; the view shows the preset's map. The people come from a view-side stub (src/view/characters/stub_casts.gd, cast 'shack') until M1-06 (staff) and M1-10 (customers). Presets shack, shack_r1..r3 turn the camera around the room (the walls facing the camera are cut low); farm frames the facade outside. --map-switch presses M once after start (farm <-> last restaurant).",
+  "description": "The shack interior at lunch: start kitchen, pass, table and counter, from all four sides; the facade on the farm.",
+  "seed": 1,
+  "time": "12:30",
+  "commands": [],
+  "advance_minutes": 0,
+  "camera_presets": {
+    "shack": {"map": "shack", "focus": [8, 6], "yaw_step": 0, "size": 13},
+    "shack_r1": {"map": "shack", "focus": [8, 6], "yaw_step": 1, "size": 13},
+    "shack_r2": {"map": "shack", "focus": [8, 6], "yaw_step": 2, "size": 13},
+    "shack_r3": {"map": "shack", "focus": [8, 6], "yaw_step": 3, "size": 13},
+    "kitchen": {"map": "shack", "focus": [9, 3], "yaw_step": 0, "size": 8},
+    "farm": {"map": "farm", "focus": [81, 152.5], "yaw_step": 0, "size": 16}
+  },
+  "default_camera": "shack"
+}
