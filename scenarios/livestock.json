@@ -15,7 +15,10 @@
   "advance_minutes": 0,
   "camera_presets": {
     "default": {"map": "farm", "focus": [43.5, 119], "yaw_step": 0, "size": 12},
-    "overview": {"map": "farm", "focus": [42, 120], "yaw_step": 0, "size": 24}
+    "overview": {"map": "farm", "focus": [42, 120], "yaw_step": 0, "size": 24},
+    "tank_a": {"map": "farm", "focus": [43.5, 117.6], "yaw_step": 0, "size": 8, "_note": "M1-02 close-up of the connected tank."},
+    "tank_b": {"map": "farm", "focus": [43.5, 121.6], "yaw_step": 0, "size": 8, "_note": "M1-02 close-up of the unconnected tank."},
+    "tanks": {"map": "farm", "focus": [43.5, 119.6], "yaw_step": 0, "size": 13, "_note": "M1-02: both tanks side by side."}
   },
   "default_camera": "default"
 }

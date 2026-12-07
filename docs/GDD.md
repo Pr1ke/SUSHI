@@ -82,7 +82,7 @@ Every job starts manual and climbs a ladder. Each rung should be a **visible** u
 | Buying and selling | Market screen | (none) | (none) | Auto-buy below a stock level, auto-sell surplus |
 
 ## 7. World and maps
-The game has **two kinds of map** (D4). Every map simulates all the time in one SimWorld. The view shows one map at a time, and the player switches with a map tab bar or the `M` key (farm ↔ last restaurant). Alerts name their map, and clicking one jumps there.
+The game has **two kinds of map** (D4). Every map simulates all the time in one SimWorld. The view shows one map at a time, and the player switches with a map tab bar or the `M` key (input action `map_switch`; farm ↔ last restaurant). Alerts name their map, and clicking one jumps there.
 
 ### 7.1 The farm map (open, outdoor)
 - **Grid:** one tile is 1 m. Everything snaps to the grid and has four rotations.

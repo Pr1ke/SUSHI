@@ -7,7 +7,7 @@ extends StyleLabScene
 ## Run it windowed:
 ##     godot --path . res://src/debug/style_lab/style_frame.tscn
 ## or capture it (tools/style_lab.ps1 wraps this):
-##     godot --path . res://src/debug/style_lab/style_frame.tscn -- --shot=out/screens/x.png --camera=overview
+##     godot --path . res://src/debug/style_lab/style_frame.tscn -- --shot=out/screens/x.png --lab-camera=overview
 ##
 ## See StyleLabScene for the arguments and keys.
 

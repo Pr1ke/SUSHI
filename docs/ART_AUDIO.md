@@ -22,7 +22,8 @@
   | Characters | 1.1 m tall (chibi) |
   | Doors | 1.0 × 2.0 m |
   | Walls | 2.5 m (0.5 m stub when cut away) |
-  | Round tank | 2 × 2 m, 1.2 m tall |
+  | Round tank | 2 m across, 1.2 m tall, standing in its 3 × 3 tile footprint (as in the G1 frame) |
+- **Interior camera:** a restaurant map first opens centred on the room at ortho size 14. The camera is remembered per map.
 - **Default composition:** the horizon is never visible. The sea fills the background on the coast side. (Tilt-shift depth of field was dropped at G1, see §4a.)
 
 ## 3. Palette (initial; tune at the style-frame gate)
@@ -132,7 +133,9 @@ All model colors come from a **256 × 256 palette atlas** (`assets/textures/pale
   | `water_tank` | Tinted volume: an inner box with fog and caustics projected onto the floor and the fish, a rippling surface, and a glass rim with a fresnel highlight |
   | `water_paddy` | A flat reflective tint with reeds poking through, and ripples when it rains |
   | `pipe_flow` | A scrolling stripe visible in the water overlay. The color shows the water type: fresh = blue, salt = teal, drain = olive |
-- **Feeding splash and bubbles:** GPU particles.
+- **Feeding splash, pellets, bubbles and harvest sparkles:** 1 px pixel sprites on palette, moved on the CPU and drawn by one MultiMesh per tank (decided in M1-02 instead of GPU particles: they stay crisp, screenshots repeat exactly, and an idle tank costs nothing).
+- **Murk:** a tank's water turns a dithered algae green as clarity drops, hiding the fish. Only tanks connected to water show a trickle of inlet bubbles.
+- **Fish size** follows the cohort's average weight (cube root of weight ÷ market weight), so young schools look small.
 
 ## 8. VFX and "juice" list
 Each entry is cheap and runs off a sim event:
@@ -187,7 +190,7 @@ Terrain tiles, paddy bunds, pipes and belts are built in code from small modular
 | Milestone | Assets |
 |---|---|
 | M0 style frame | Terrain (grass, sand, sea, shore), round tank + water, salmon, pipe set (straight, corner, T, cross) + well pump, 6 tiles of rice in 3 stages, shack restaurant (floor, walls, roof, door with *noren*), counter + 4 stools, rice cooker, bean character (base + chef + customer variant), paper lantern, a few rocks and bushes |
-| M1 slice | Fillet station, rice mill, storage shelf, cold storage, crates (one per item kind; color-coded label), salmon nigiri and cucumber maki dishes, plates, fridge, nigiri and maki stations, export dock, shack facade, shack interior kit (floor and wall styles, import hatch, pass, wash station, waste bin, table for 2, door), bush and tree set |
+| M1 slice | Fillet station, rice mill, storage shelf, cold storage, crates (one per item kind; color-coded label), salmon nigiri and cucumber maki dishes, plates, fridge, nigiri and maki stations, export dock, shack facade, shack interior kit (floor and wall styles, import hatch, pass, wash station, waste bin, table for 2, door), bush and tree set. Done in M1-09: `station_maki`, `kitchen_fridge`, `kitchen_wash_station`, `kitchen_waste_bin`. Still needed: the shack facade model with its name sign (the farm shows a placeholder box) |
 | M2 automation | Belts (straight, curve, splitter, merger, filter, bridge, ramps), auto-feeder, harvest pump, filter, aerator, heater/chiller, biofilter, settling pond, valve, sea intake, sprinkler, drip line, sluice gate, drone hub, drone, kitchen machines (mixer, oven, slicer, nigiri assembler, maki roller), serving robot and dock, dishwasher pieces + 6 plate colors, replenishment station, belt seats, status icons |
 | M3 content | Table conveyor and kaiten loop pieces with 6 plate colors, Every species and crop in CONTENT §2–3, every machine in §4–5, every dish in §7, decor kits for 5 styles (12–20 items each), display aquarium, *ikesu*, sea pen, raceway, pond, salt pan, fermentation cellar, nori press, market stall, terrain for the hills and stream |
 | M5 depth | Seasonal variants (cherry blossom trees, autumn foliage, snow caps), ocean pen, tuna, rain and storm effects, second restaurant shells, festival decor |

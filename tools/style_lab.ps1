@@ -62,7 +62,7 @@ if ($Scene -eq 'kitchen') { $scenePath = 'res://src/debug/style_lab/style_kitche
 if ($Name -eq '') { $Name = "style_${Scene}_$Camera" }
 $shot = ($ShotDir.TrimEnd('/', '\') + "/$Name.png").Replace('\', '/')
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
-$userArgs = @("--camera=$Camera", ('--hour=' + $Hour.ToString($inv)), "--pixel-scale=$PixelScale")
+$userArgs = @("--lab-camera=$Camera", ('--hour=' + $Hour.ToString($inv)), "--pixel-scale=$PixelScale")
 if ($Zoom -gt 0) { $userArgs += ('--zoom=' + $Zoom.ToString($inv)) }
 if ($NoOutline) { $userArgs += '--no-outline' }
 if (-not $Interactive) { $userArgs += @("--shot=$shot", "--frames=$Frames", "--size=$Size") }

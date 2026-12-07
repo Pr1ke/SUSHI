@@ -123,6 +123,8 @@ func load_state(data: Dictionary) -> void
   - tile terrain (land, sand, sea, shallow, rock, road; interiors use `floor` and `wall`)
   - an `occupant_id` per layer: ground, building, pipe, belt
   - land plot ownership (the farm only; an interior's size grows by expansion purchases)
+- **Interior surfaces (M1-09):** floor and wall styles are a content table (`data/surfaces.json`, `SurfaceDef`, one default per kind). They are painted per tile with `PaintSurfaceCommand` and stored in the restaurant's `RestaurantState`. Restaurant name, opening hours and menu also live there (`RestaurantSystem`).
+- **Fixed buildings:** `BuildingDef.fixed` marks pieces the player can't move or remove (the door, the import hatch). A door is a building placed on a `wall` tile.
 - **Placement** is checked against a footprint, rotation, layer, terrain rules, ownership and cost.
 - **Multi-layer:** pipes and belts can sit under or over certain buildings, as each definition specifies. Two structures on different layers can share a tile only if **both** definitions list the other's layer in `stacks_with`. Structures on one layer never overlap.
 
@@ -307,7 +309,7 @@ No ticks were dropped in any run. The largest frame gap was 109 ms (UNFOCUSED) a
 | Data | `tests/data/` | Every JSON file validates |
 | Balance | `tools/balance.ps1` | Headless max-speed run → CSV of per-hour metrics + a markdown summary checked against CONTENT §12 |
 | Visual | `tools/screenshot.ps1` | Renders a scenario to PNG. The agent opens and checks the image |
-| Performance | `tools/bench.ps1` | ms per tick (average and p99), fps, entity counts, written to `out/bench/` |
+| Performance | `tools/bench.ps1` | ms per tick (average and p99), fps, entity counts, render GPU and CPU ms, written to `out/bench/`. `-NoVsync` measures uncapped; extra args pass to the game (e.g. `--no-tanks` for a baseline without tank views) |
 | Lint | `tools/lint.ps1` | Raises every GDScript warning to an error in a temporary `override.cfg`, compiles every `.gd`, lists `path:line: message`, removes the override |
 
 - **Scenarios** live in `scenarios/<name>.json`: `{ "description", "seed", "time": "HH:MM" (start time), "commands": [{ "type", "args" }], "advance_minutes": N, "camera_presets": { name: { "map", "focus": [x, z], "yaw_step", "size" } }, "default_camera" }`. Keys starting with `_` are comments. Commands use the `SimCommand.to_dict()` form, so `args` carries the map id. A run is `NewGame.create_world(seed)`, then the clock set to `time`, then every command on tick 0, then `advance_minutes` of ticks (`ScenarioRun`, M0-08).

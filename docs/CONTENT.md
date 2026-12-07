@@ -200,7 +200,9 @@ Farm logistics pieces (GDD §8.5):
 | Extra drone | — | +1 drone at a hub (max 8) | 1,500 | 2 | L3 |
 | Drone upgrade | — | Speed 5 tiles/s, radius 40 | 6,000 per hub | +5 | L5 |
 
-Restaurant interior: starts at 16 × 12 tiles. Expansions add 4 tiles of depth or width for 5,000 / 10,000 / 20,000 (max 32 × 24).
+Interior footprints (set in M1-09, see `data/buildings.json` and `data/machines.json`): pass 3 × 1, wash station 2 × 1, waste bin 1 × 1, pantry fridge 1 × 1, nigiri and maki stations 2 × 1, rice cooker 1 × 1, table for 2 3 × 1 (with its chairs), counter 4 × 2 (with 4 stools). The counter and the table for 2 have no price yet, so they can't be built; they come with the starting shack. The door is a fixed building on a wall tile.
+
+Restaurant interior: starts at 16 × 12 tiles, counting the 1-tile wall ring (so the floor is 14 × 10). Expansions add 4 tiles of depth or width for 5,000 / 10,000 / 20,000 (max 32 × 24).
 
 ## 6. Items and freshness
 - **Raw seafood portions:** freshness starts at 100.
@@ -389,7 +391,7 @@ Times are in **real play time** at 1×, assuming competent but unhurried play.
   - 1 empty round tank, connected by a short pipe to a sea intake that is stubbed but unbuilt
   - a free **supply crate** (2 × 1, 8 crates, ambient) by the farm gate beside the road, where the supplier van unloads feed (M1-12)
   - an export dock linked to the shack, and the shack's facade at the town edge (a farm structure carrying `interior_map: "shack"`)
-- **The shack (interior map, 16 × 12):** the import hatch, a 4-tile belt from the hatch, a rice cooker, a nigiri station, a maki station, a pass, a wash station, a waste bin, a 4-seat counter and one table for 2, and a fridge
+- **The shack (interior map, 16 × 12 including walls):** the import hatch, a 4-tile belt from the hatch (deferred to M2-04, when belts exist; its tiles are kept free), a rice cooker, a nigiri station, a maki station, a pass, a wash station, a waste bin, a 4-seat counter and one table for 2, and a fridge
 - **The Owner**, 20,000 c, and full supplier access.
 - Notebook goals 1–3: "Stock your first tank", "Plant rice", "Serve your first plate".
 

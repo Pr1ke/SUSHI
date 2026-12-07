@@ -8,7 +8,7 @@ extends Node3D
 ## ancestor container; `--pixel-scale=N` sets its scale (1 = smooth, full
 ## resolution, the pre-G1 look without pixel detail).
 ##
-## User arguments (after `--`): --camera=<preset>, --hour=<h>, --zoom=<size>,
+## User arguments (after `--`): --lab-camera=<preset>, --hour=<h>, --zoom=<size>,
 ## --pixel-scale=<1..4>, --no-outline, --no-vignette, plus StyleLabCapture's
 ## --shot/--size/--frames.
 ##
@@ -36,8 +36,8 @@ func _ready() -> void:
 	_pixel_view = _find_pixel_viewport()
 	var px_scale: int = DEFAULT_PIXEL_SCALE
 	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--camera="):
-			_preset = arg.substr(9)
+		if arg.begins_with("--lab-camera="):
+			_preset = arg.substr(13)
 		elif arg.begins_with("--hour="):
 			_hour = float(arg.substr(7))
 		elif arg.begins_with("--zoom="):

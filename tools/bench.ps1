@@ -23,6 +23,8 @@ for reference. Exit code: 0 when the report was written, else non-zero
 tools/bench.ps1 -Scenario empty
 .EXAMPLE
 tools/bench.ps1 -Scenario style_frame -Seconds 30 -Speed 4
+.EXAMPLE
+tools/bench.ps1 -Scenario stress_tanks -NoVsync -OutDir out/bench/no_tanks --no-tanks
 #>
 [CmdletBinding()]
 param(
@@ -42,8 +44,13 @@ param(
     [string]$OutDir = 'out/bench',
     # Force the import pass even if .godot/ looks up to date.
     [switch]$Import,
+    # Turn vsync off, so frame times show the real cost (a 60 Hz monitor caps
+    # every vsynced run at 60 fps).
+    [switch]$NoVsync,
     # Kill the run after this many seconds (0 = no limit). Default: generous.
-    [int]$TimeoutSec = 0
+    [int]$TimeoutSec = 0,
+    # Extra arguments for the game, placed after `--` (for example --no-tanks).
+    [Parameter(ValueFromRemainingArguments = $true)][string[]]$GameArgs = @()
 )
 
 # godot.ps1 (through common.ps1) sets its own $outDir, and PowerShell names are
@@ -69,6 +76,7 @@ if ($TimeoutSec -le 0) { $TimeoutSec = [int]($Warmup + $Seconds) + 120 }
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
 $runArgs = @()
 if ($Headless) { $runArgs += '--headless' } else { $runArgs += @('--resolution', $Resolution) }
+if ($NoVsync -and -not $Headless) { $runArgs += @('--disable-vsync') }
 $runArgs += @(
     '--',
     "--scenario=$Scenario",
@@ -77,6 +85,7 @@ $runArgs += @(
     "--bench-out=$md",
     ('--sim-speed=' + $Speed.ToString($inv))
 )
+if ($GameArgs.Count -gt 0) { $runArgs += $GameArgs }
 
 Write-Host "[bench] $GodotBin"
 Write-Host ("[bench] scenario '{0}', {1} s after {2} s warm-up, speed {3}x{4}" -f $Scenario, $Seconds, $Warmup, $Speed,
