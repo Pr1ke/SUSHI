@@ -1,0 +1,20 @@
+{
+  "_note": "M1-01 livestock: the starting tank (42-44 x 116-118) connected to a new sea intake at the end of its pipe run, plus a second tank south of it with no water source (the M1-01 placeholder rule: it drifts toward bad water). 10 salmon each so one hopper fill (40) lasts a full 3-day grow-out. For balance runs, M1-02 fish visuals and the tank inspector.",
+  "description": "Two salmon tanks at dawn: one piped to the sea, one standing in still water.",
+  "seed": 1101,
+  "time": "06:00",
+  "commands": [
+    {"type": "place_structure", "args": {"map": "farm", "def": "sea_intake", "x": 35, "y": 117, "rotation": 0}, "_note": "Completes the starting pipe run (36-41, 117)."},
+    {"type": "place_structure", "args": {"map": "farm", "def": "round_tank", "x": 42, "y": 120, "rotation": 0}, "_note": "Tank B, no pipe: unconnected."},
+    {"type": "stock_fry", "args": {"map": "farm", "x": 42, "y": 116, "species": "salmon", "count": 10}},
+    {"type": "feed_tank", "args": {"map": "farm", "x": 42, "y": 116, "amount": 0}},
+    {"type": "stock_fry", "args": {"map": "farm", "x": 42, "y": 120, "species": "salmon", "count": 10}},
+    {"type": "feed_tank", "args": {"map": "farm", "x": 42, "y": 120, "amount": 0}}
+  ],
+  "advance_minutes": 0,
+  "camera_presets": {
+    "default": {"map": "farm", "focus": [43.5, 119], "yaw_step": 0, "size": 12},
+    "overview": {"map": "farm", "focus": [42, 120], "yaw_step": 0, "size": 24}
+  },
+  "default_camera": "default"
+}
