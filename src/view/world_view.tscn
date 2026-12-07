@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://src/view/structures/structure_placeholders.gd" id="5_structures"]
 [ext_resource type="Script" path="res://src/view/environment/time_of_day_rig.gd" id="6_rig"]
 [ext_resource type="Script" path="res://src/view/environment/screen_post_fx.gd" id="7_post"]
+[ext_resource type="Script" path="res://src/view/characters/character_view.gd" id="8_chars"]
 
 [node name="WorldView" type="Node3D"]
 script = ExtResource("1_world")
@@ -22,6 +23,9 @@ script = ExtResource("2_terrain")
 
 [node name="Structures" type="Node3D" parent="."]
 script = ExtResource("5_structures")
+
+[node name="Characters" type="Node3D" parent="."]
+script = ExtResource("8_chars")
 
 [node name="Camera" type="Camera3D" parent="."]
 current = true
