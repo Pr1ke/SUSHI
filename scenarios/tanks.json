@@ -4,6 +4,7 @@
   "seed": 1103,
   "time": "01:30",
   "commands": [
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 63, "y": 131, "item": "feed_pellet", "qty": 120, "grade": 1, "freshness": 100}, "_note": "Feed pellets by the supply crate, out of frame (feed_tank takes pellets from the map's storage and loose crates since M1-12)."},
     {"type": "place_structure", "args": {"map": "farm", "def": "sea_intake", "x": 35, "y": 117, "rotation": 0}, "_note": "Completes the starting pipe run (36-41, 117): tank A is connected."},
     {"type": "place_structure", "args": {"map": "farm", "def": "sea_intake", "x": 36, "y": 112, "rotation": 0}, "_note": "In the shallows, touching tank B."},
     {"type": "place_structure", "args": {"map": "farm", "def": "round_tank", "x": 37, "y": 111, "rotation": 0}, "_note": "Tank B, on the sand."},
