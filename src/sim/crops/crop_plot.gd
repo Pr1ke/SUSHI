@@ -211,7 +211,7 @@ func to_dict() -> Dictionary:
 		out_list.append(s.to_dict())
 	var carry: Dictionary = {}
 	for item: StringName in yield_carry:
-		carry[String(item)] = yield_carry[item]
+		carry[String(item)] = ExactFloat.encode(yield_carry[item])
 	return {
 		"id": id,
 		"map": String(map_id),
@@ -221,11 +221,11 @@ func to_dict() -> Dictionary:
 		"synced_tick": synced_tick,
 		"crop": crops,
 		"stage": Array(stage),
-		"growth_min": Array(growth_min),
-		"mature_min": Array(mature_min),
+		"growth_min": ExactFloat.encode_array(growth_min),
+		"mature_min": ExactFloat.encode_array(mature_min),
 		"harvests": Array(harvests),
-		"water": Array(water),
-		"fertility": Array(fertility),
+		"water": ExactFloat.encode_array(water),
+		"fertility": ExactFloat.encode_array(fertility),
 		"output": out_list,
 		"yield_carry": carry,
 	}
@@ -246,25 +246,17 @@ static func from_dict(data: Dictionary) -> CropPlot:
 	for i: int in mini(n, crops.size()):
 		plot.crop[i] = DataRead.as_string_name(crops[i])
 	plot.stage = _bytes(DataRead.as_array(data.get("stage")), n)
-	plot.growth_min = _floats(DataRead.as_array(data.get("growth_min")), n)
-	plot.mature_min = _floats(DataRead.as_array(data.get("mature_min")), n)
+	plot.growth_min = ExactFloat.decode_array(data.get("growth_min"), n)
+	plot.mature_min = ExactFloat.decode_array(data.get("mature_min"), n)
 	plot.harvests = _ints(DataRead.as_array(data.get("harvests")), n)
-	plot.water = _floats(DataRead.as_array(data.get("water")), n)
-	plot.fertility = _floats(DataRead.as_array(data.get("fertility")), n)
+	plot.water = ExactFloat.decode_array(data.get("water"), n)
+	plot.fertility = ExactFloat.decode_array(data.get("fertility"), n)
 	for value: Variant in DataRead.as_array(data.get("output")):
 		plot.output.append(ItemStack.from_dict(DataRead.as_dict(value)))
 	var carry: Dictionary = DataRead.as_dict(data.get("yield_carry"))
 	for key: Variant in carry:
-		plot.yield_carry[StringName(str(key))] = DataRead.as_float(carry[key])
+		plot.yield_carry[StringName(str(key))] = ExactFloat.decode(carry[key])
 	return plot
-
-
-static func _floats(values: Array, n: int) -> PackedFloat64Array:
-	var out: PackedFloat64Array = PackedFloat64Array()
-	out.resize(n)
-	for i: int in mini(n, values.size()):
-		out[i] = DataRead.as_float(values[i])
-	return out
 
 
 static func _ints(values: Array, n: int) -> PackedInt32Array:

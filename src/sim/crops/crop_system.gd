@@ -284,7 +284,8 @@ func save_state() -> Dictionary:
 		var cells: Array = []
 		var by_cell: Dictionary = _soil[map_id]
 		for cell: Vector2i in by_cell:
-			cells.append([cell.x, cell.y, by_cell[cell]])
+			var fertility: float = DataRead.as_float(by_cell[cell])
+			cells.append([cell.x, cell.y, ExactFloat.encode(fertility)])
 		soil[String(map_id)] = cells
 	var totals: Dictionary = {}
 	for item: StringName in harvested_total:
@@ -310,7 +311,7 @@ func load_state(data: Dictionary) -> void:
 		for entry: Variant in DataRead.as_array(soil[key]):
 			var e: Array = DataRead.as_array(entry)
 			if e.size() == 3:
-				by_cell[Vector2i(DataRead.as_int(e[0]), DataRead.as_int(e[1]))] = DataRead.as_float(e[2])
+				by_cell[Vector2i(DataRead.as_int(e[0]), DataRead.as_int(e[1]))] = ExactFloat.decode(e[2])
 		_soil[StringName(str(key))] = by_cell
 	var totals: Dictionary = DataRead.as_dict(data.get("harvested"))
 	for key: Variant in totals:
