@@ -39,6 +39,9 @@ var kind: StringName = &"seating"
 var seats: int = 0
 ## Storage climate, one of [constant STORAGE]; required for [code]storage[/code] buildings.
 var storage: StringName = &""
+## How many crates it holds ([code]storage[/code] only). A crate is
+## [member BalanceDef.crate_units] units of one item (CONTENT §6).
+var capacity: int = 0
 ## Water volume in m³ ([code]container[/code] only).
 var volume_m3: float = 0.0
 ## Litres per minute it draws from its network ([code]container[/code] only).
@@ -72,8 +75,11 @@ static func read(r: ContentEntryReader) -> BuildingDef:
 		r.error("seats", "must be > 0 for a seating building")
 	if def.kind == &"storage":
 		def.storage = r.req_enum("storage", STORAGE)
-	elif r.has("storage"):
-		r.error("storage", "only applies to storage buildings")
+		def.capacity = r.req_int("capacity", 1, 100000)
+	else:
+		for field: String in ["storage", "capacity"]:
+			if r.has(field):
+				r.error(field, "only applies to storage buildings")
 	def._read_water(r)
 	if def.kind == &"plot":
 		def.plot_type = r.req_enum("plot_type", CropDef.PLOTS)

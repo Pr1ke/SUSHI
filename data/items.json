@@ -13,5 +13,6 @@
   {"id": "nori_sheet", "name": "Nori sheet", "decay": "none"},
   {"id": "egg", "name": "Egg", "decay": "produce"},
   {"id": "sugar", "name": "Sugar", "decay": "none"},
-  {"id": "feed_pellet", "name": "Feed pellet", "decay": "none"}
+  {"id": "feed_pellet", "name": "Feed pellet", "decay": "none"},
+  {"id": "compost", "name": "Compost", "decay": "none", "_note": "M1-05: what spoiled food turns into (balance spoiled_item, CONTENT 6); composter input (organic waste) from Ag1."}
 ]

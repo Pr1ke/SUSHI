@@ -6,8 +6,8 @@
   },
   {
     "id": "fridge", "name": "Pantry fridge", "kind": "storage", "category": "restaurant", "size": [1, 1],
-    "storage": "cold", "unlock": "start",
-    "_note": "The shack's fridge (CONTENT 13), a cold storage subtype. CONTENT gives no price or capacity yet. 1 x 1 (M1-09)."
+    "storage": "cold", "capacity": 4, "cost": 1200, "running_cost_per_hour": 3, "unlock": "start",
+    "_note": "The shack's fridge (CONTENT 13), a cold storage subtype (x0.25 decay). Capacity, price and running cost added by M1-05 (CONTENT 6 Storage). 1 x 1 (M1-09)."
   },
   {
     "id": "pass", "name": "Pass", "kind": "pass", "category": "restaurant", "size": [3, 1],
@@ -66,14 +66,14 @@
     "_note": "GDD 8.3, painted as an area; bunds are drawn automatically (M1-04). Free for now, like the field (M0-05)."
   },
   {
-    "id": "storage_shelf", "name": "Storage shelf", "kind": "storage", "category": "farm",
-    "storage": "ambient", "unlock": "start",
-    "_note": "GDD 8.5 shelves. CONTENT gives no price, size or capacity yet: not buildable until M1-05 adds them."
+    "id": "storage_shelf", "name": "Storage shelf", "kind": "storage", "category": "farm", "size": [2, 1],
+    "storage": "ambient", "capacity": 6, "cost": 300, "unlock": "start",
+    "_note": "GDD 8.5 shelves (ambient, no effect on freshness). Size, capacity and price added by M1-05 (CONTENT 6 Storage)."
   },
   {
-    "id": "cold_storage", "name": "Cold storage", "kind": "storage", "category": "farm",
-    "storage": "cold", "unlock": "start",
-    "_note": "GDD 8.5 cold storage (x0.25 decay). CONTENT gives no price, size or capacity yet: not buildable until M1-05 adds them."
+    "id": "cold_storage", "name": "Cold storage", "kind": "storage", "category": "farm", "size": [2, 2],
+    "storage": "cold", "capacity": 16, "cost": 2500, "running_cost_per_hour": 10, "unlock": "start",
+    "_note": "GDD 8.5 cold storage (x0.25 decay). Size, capacity, price and running cost added by M1-05 (CONTENT 6 Storage). CONTENT 10 lists cold storage under L2; it stays at start until research exists (M3)."
   },
   {
     "id": "shack", "name": "Old shack", "kind": "restaurant", "category": "restaurant", "size": [6, 5],

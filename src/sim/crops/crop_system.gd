@@ -1,5 +1,5 @@
 class_name CropSystem
-extends SimSystem
+extends ItemHolderSystem
 ## Fields and paddies (GDD §8.3, CONTENT §3): per-tile crops, growth, water,
 ## fertility and harvests, on every map. Slot 6 of the tick order.
 ##
@@ -50,7 +50,9 @@ const EVENT_OVERRIPE: StringName = &"crop_overripe"
 const EVENT_DRIED: StringName = &"plot_dried"
 ## Data: map, item, qty. Items were taken from a plot's output.
 const EVENT_OUTPUT_TAKEN: StringName = &"crop_output_taken"
-## Data: map, lost (Array of [method ItemStack.to_dict]). The area was removed.
+## Data: map, lost (Array of [method ItemStack.to_dict]). The area was removed;
+## its output was put down as loose crates on its first tile ([Inventory]), so
+## [code]lost[/code] is empty unless the world has no [StorageSystem].
 const EVENT_PLOT_REMOVED: StringName = &"plot_removed"
 
 var _plots: Dictionary[int, CropPlot] = {}
@@ -95,6 +97,24 @@ func fast_forward(world: SimWorld, dt_min: float) -> void:
 	var until: int = world.tick + GameClock.ticks_from_minutes(dt_min)
 	for id: int in _ids:
 		_catch_up(world, _plots[id], until)
+
+
+# --- item buffers (M1-05) ---------------------------------------------------------
+
+## See [method ItemHolderSystem.item_buffers]: a plot's harvest output.
+func item_buffers(structure_id: int) -> Array[ItemBuffer]:
+	var out: Array[ItemBuffer] = []
+	if _plots.has(structure_id):
+		out.append(_plots[structure_id].output)
+	return out
+
+
+## See [method ItemHolderSystem.all_item_buffers]: every plot's output, by plot id.
+func all_item_buffers() -> Array[ItemBuffer]:
+	var out: Array[ItemBuffer] = []
+	for id: int in _ids:
+		out.append(_plots[id].output)
+	return out
 
 
 # --- queries -----------------------------------------------------------------------
@@ -387,8 +407,11 @@ func _drop(world: SimWorld, id: int) -> void:
 		if p.fertility[i] != start:
 			remembered[p.cell_of(i)] = p.fertility[i]
 	var lost: Array = []
-	for s: ItemStack in p.output:
-		lost.append(s.to_dict())
+	p.output.closed = true
+	var items: Array[ItemStack] = p.output.take_all()
+	if not Inventory.drop_loose(world, p.map_id, p.rect.position, items, id):
+		for s: ItemStack in items:
+			lost.append(s.to_dict())
 	_plots.erase(id)
 	_ids.erase(id)
 	world.events.push(EVENT_PLOT_REMOVED, id, {"map": String(p.map_id), "lost": lost})

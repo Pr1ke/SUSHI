@@ -84,5 +84,11 @@
     "pathogen_growth_per_hour": 0.1,
     "water_change_fraction": 0.5,
     "_note": "CONTENT 2 (Need tolerances, Livestock model). Oxygen and nutrient limits are per species. The water numbers (sea_temp_c to water_change_fraction) are the M1-01 placeholder until M2-01 water networks. ff_efficiency is the CONTENT 1 catch-up factor."
+  },
+  {
+    "id": "storage",
+    "crate_units": 10,
+    "spoiled_item": "compost",
+    "_note": "CONTENT 6 (Crates and storage), added by M1-05: one crate holds 10 units of one item; storage capacity is in crates. Spoiled food becomes compost."
   }
 ]

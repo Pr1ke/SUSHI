@@ -41,7 +41,7 @@ func test_the_m1_subset_and_nothing_else() -> void:
 	assert_eq(db.ids(&"dishes"), [&"kappa_maki", &"salmon_nigiri", &"tamago_nigiri"] as Array[StringName])
 	assert_eq(db.ids(&"customers"), [&"family", &"local", &"office"] as Array[StringName])
 	assert_eq(db.ids(&"styles"), [&"kawaii", &"modern", &"neon_night", &"seaside", &"traditional"] as Array[StringName])
-	assert_eq(db.ids(&"items"), [&"cucumber", &"egg", &"feed_pellet", &"fish_scraps", &"nori_sheet", &"paddy_rice",
+	assert_eq(db.ids(&"items"), [&"compost", &"cucumber", &"egg", &"feed_pellet", &"fish_scraps", &"nori_sheet", &"paddy_rice",
 			&"rice", &"rice_bran", &"rice_vinegar", &"salmon", &"salmon_portion", &"salmon_roe", &"shari", &"shiso",
 			&"sugar"] as Array[StringName])
 	assert_eq(db.all_decor().size(), 0, "no decor in CONTENT yet")
@@ -121,7 +121,7 @@ func test_interior_pieces_content_5() -> void:
 		"waste_bin": [&"waste", Vector2i(1, 1), 200, 0],
 		"table_2": [&"seating", Vector2i(3, 1), -1, 2],
 		"counter": [&"seating", Vector2i(4, 2), -1, 4],
-		"fridge": [&"storage", Vector2i(1, 1), -1, 0],
+		"fridge": [&"storage", Vector2i(1, 1), 1200, 0],
 		"door": [&"door", Vector2i(1, 1), -1, 0],
 	}
 	for id: String in rows:
@@ -220,8 +220,26 @@ func test_item_decay_content_6() -> void:
 	for it: ItemDef in db.all_items():
 		decay[String(it.id)] = String(it.decay)
 	assert_eq(decay, {
-		"cucumber": "produce", "egg": "produce", "feed_pellet": "none", "fish_scraps": "seafood",
+		"compost": "none", "cucumber": "produce", "egg": "produce", "feed_pellet": "none", "fish_scraps": "seafood",
 		"nori_sheet": "none", "paddy_rice": "none", "rice": "none", "rice_bran": "none", "rice_vinegar": "none",
 		"salmon": "seafood", "salmon_portion": "seafood", "salmon_roe": "seafood", "shari": "none",
 		"shiso": "produce", "sugar": "none",
 	})
+
+
+func test_storage_content_6() -> void:
+	var b: BalanceDef = db.balance()
+	assert_eq(b.crate_units, 10, "a crate holds 10 units")
+	assert_eq(b.spoiled_item, &"compost", "spoiled food becomes compost")
+	assert_eq(b.freshness_hours_ambient, 24.0)
+	assert_eq(b.freshness_hours_cold, 96.0)
+	var rows: Dictionary = {
+		"storage_shelf": [Vector2i(2, 1), &"ambient", 6, 300, 0],
+		"cold_storage": [Vector2i(2, 2), &"cold", 16, 2500, 10],
+		"fridge": [Vector2i(1, 1), &"cold", 4, 1200, 3],
+	}
+	for id: String in rows:
+		var d: BuildingDef = db.building(StringName(id))
+		var expected: Array = rows[id]
+		assert_eq([d.size, d.storage, d.capacity, d.cost, d.running_cost_per_hour], expected, id)
+	assert_eq(db.item(&"compost").decay, &"none")

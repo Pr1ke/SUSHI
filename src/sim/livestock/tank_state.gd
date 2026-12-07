@@ -21,8 +21,10 @@ var feed: float = 0.0
 var cohort: Cohort = null
 ## Harvested items waiting to be collected (whole fish), oldest first. Hauling
 ## (M1-06) and storage (M1-05) take from here through
-## [method LivestockSystem.take_output].
-var output: Array[ItemStack] = []
+## [method LivestockSystem.take_output]. An [ItemBuffer] (role
+## [constant ItemBuffer.OUTPUT], at the tank's origin) that decays as ambient
+## ([StorageSystem]); other systems take from it with [Inventory].
+var output: ItemBuffer = ItemBuffer.create(ItemBuffer.OUTPUT, &"", Vector2i.ZERO)
 
 # Derived from the grid by WaterLink on every rescan. Not saved.
 ## True when a water source reaches the tank (see [WaterLink]).
@@ -45,29 +47,16 @@ func fish_count() -> int:
 
 ## Units of [param item] waiting in [member output] (any grade).
 func output_count(item: StringName) -> int:
-	var n: int = 0
-	for stack: ItemStack in output:
-		if stack.item == item:
-			n += stack.qty
-	return n
+	return output.units(item)
 
 
 ## Adds [param stack] to [member output], merging it into a matching stack.
 func put_output(stack: ItemStack) -> void:
-	if stack == null or stack.is_empty():
-		return
-	for existing: ItemStack in output:
-		if existing.can_merge(stack):
-			existing.qty += stack.qty
-			return
-	output.append(stack.duplicate_stack())
+	output.add(stack)
 
 
 ## The saved form (derived water-link fields are left out).
 func to_dict() -> Dictionary:
-	var out_list: Array = []
-	for stack: ItemStack in output:
-		out_list.append(stack.to_dict())
 	var cohort_data: Variant = null
 	if cohort != null:
 		cohort_data = cohort.to_dict()
@@ -75,7 +64,8 @@ func to_dict() -> Dictionary:
 		"id": id, "map": String(map_id), "def": String(def_id),
 		"water": water.to_dict(), "feed": ExactFloat.encode(feed),
 		"cohort": cohort_data,
-		"output": out_list,
+		"output": output.stacks_to_save(),
+		"cell": [output.cell.x, output.cell.y],
 	}
 
 
@@ -91,6 +81,10 @@ static func from_dict(data: Dictionary) -> TankState:
 	if cohort_data is Dictionary:
 		var cd: Dictionary = cohort_data
 		t.cohort = Cohort.from_dict(cd)
-	for entry: Variant in DataRead.as_array(data.get("output")):
-		t.output.append(ItemStack.from_dict(DataRead.as_dict(entry)))
+	# The tank's origin tile, so a tank removed before the first rescan after a
+	# load still drops its harvest where it stood (older saves: 0, 0).
+	var c: Array = DataRead.as_array(data.get("cell"))
+	var cell: Vector2i = Vector2i(DataRead.as_int(c[0]), DataRead.as_int(c[1])) if c.size() == 2 else Vector2i.ZERO
+	t.output = ItemBuffer.create(ItemBuffer.OUTPUT, t.map_id, cell, t.id)
+	t.output.stacks_from_save(data.get("output"))
 	return t

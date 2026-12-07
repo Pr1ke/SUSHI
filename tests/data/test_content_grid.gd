@@ -104,7 +104,7 @@ func test_a_facade_must_link_an_interior_map() -> void:
 func test_machine_and_building_ids_must_not_collide() -> void:
 	var texts: Dictionary[String, String] = ContentLoader.read_dir(ContentDB.DATA_DIR)
 	var entries: Array = DataRead.as_array(JSON.parse_string(texts["buildings.json"]))
-	entries.append({"id": "rice_mill", "name": "Mill shed", "kind": "storage", "storage": "ambient",
+	entries.append({"id": "rice_mill", "name": "Mill shed", "kind": "storage", "storage": "ambient", "capacity": 4,
 			"category": "farm", "unlock": "start"})
 	texts["buildings.json"] = JSON.stringify(entries)
 	assert_eq(ContentDB.from_texts(texts).error_lines(), PackedStringArray([

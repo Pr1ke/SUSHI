@@ -8,5 +8,6 @@
   {"id": "rice_vinegar", "name": "Rice vinegar", "decay": "none"},
   {"id": "shari", "name": "Sushi rice", "decay": "none", "hold_hours": 3},
   {"id": "feed_pellet", "name": "Feed pellet", "decay": "none"},
+  {"id": "compost", "name": "Compost", "decay": "none", "_note": "M1-05: what spoiled food turns into (balance spoiled_item, CONTENT 6); composter input (organic waste) from Ag1."},
   {"id": "wasabi", "name": "Wasabi", "decay": "produce"}
 ]

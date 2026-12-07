@@ -170,9 +170,9 @@ func test_the_grade_comes_from_lifetime_conditions() -> void:
 	t.cohort.quality_sum = 0.7 * 1000.0
 	assert_eq(ls.grade_of(world, tank_id), 0, "poor water: C")
 	ls.harvest(world, tank_id, 0.0)
-	assert_eq(t.output[0].grade, 0)
-	assert_eq(t.output[0].item, &"salmon")
-	assert_eq(t.output[0].freshness, 100.0)
+	assert_eq(t.output.stacks[0].grade, 0)
+	assert_eq(t.output.stacks[0].item, &"salmon")
+	assert_eq(t.output.stacks[0].freshness, 100.0)
 
 
 func test_take_output_hands_items_over() -> void:
@@ -184,7 +184,7 @@ func test_take_output_hands_items_over() -> void:
 	assert_eq(ls.tank(tank_id).output_count(&"salmon"), 15)
 	var rest: Array[ItemStack] = ls.take_output(tank_id, &"salmon")
 	assert_eq(rest[0].qty, 15)
-	assert_eq(ls.tank(tank_id).output.size(), 0)
+	assert_eq(ls.tank(tank_id).output.stacks.size(), 0)
 	assert_eq(ls.take_output(tank_id, &"salmon").size(), 0)
 
 

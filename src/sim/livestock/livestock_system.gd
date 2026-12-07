@@ -1,5 +1,5 @@
 class_name LivestockSystem
-extends SimSystem
+extends ItemHolderSystem
 ## Tanks and the fish in them (GDD §8.2, TECH §3.3 slot 5). Owns one [TankState]
 ## per placed [code]container[/code] building on every map, keyed by the
 ## structure's entity id. The rules live in [LivestockModel]; the placeholder
@@ -106,6 +106,22 @@ func load_state(data: Dictionary) -> void:
 ## The livestock system of [param world], or null (bare test worlds).
 static func of(world: SimWorld) -> LivestockSystem:
 	return world.system(ID) as LivestockSystem
+
+
+## See [method ItemHolderSystem.item_buffers]: a tank's harvest output (M1-05).
+func item_buffers(structure_id: int) -> Array[ItemBuffer]:
+	var out: Array[ItemBuffer] = []
+	if tanks.has(structure_id):
+		out.append(tanks[structure_id].output)
+	return out
+
+
+## See [method ItemHolderSystem.all_item_buffers]: every tank's output, by tank id.
+func all_item_buffers() -> Array[ItemBuffer]:
+	var out: Array[ItemBuffer] = []
+	for id: int in tanks:
+		out.append(tanks[id].output)
+	return out
 
 
 # --- queries ------------------------------------------------------------------------
@@ -307,28 +323,14 @@ func water_change(world: SimWorld, id: int) -> void:
 	world.events.push(EVENT_WATER_CHANGED, id, {"map": String(t.map_id), "fraction": tuning.water_change_fraction})
 
 
-## Takes up to [param max_qty] units of [param item] (any grade, oldest first;
+## Takes up to [param max_qty] units of [param item] (any grade, least fresh first;
 ## all of them when [param max_qty] < 0) from tank [param id]'s output. Returns
 ## the stacks taken.
 func take_output(id: int, item: StringName, max_qty: int = -1) -> Array[ItemStack]:
-	var taken: Array[ItemStack] = []
 	var t: TankState = tank(id)
 	if t == null:
-		return taken
-	var left: int = max_qty if max_qty >= 0 else 1 << 30
-	var kept: Array[ItemStack] = []
-	for stack: ItemStack in t.output:
-		if stack.item != item or left <= 0:
-			kept.append(stack)
-			continue
-		var n: int = mini(stack.qty, left)
-		taken.append(ItemStack.of(stack.item, n, stack.grade, stack.freshness))
-		left -= n
-		stack.qty -= n
-		if not stack.is_empty():
-			kept.append(stack)
-	t.output = kept
-	return taken
+		return []
+	return t.output.take(item, max_qty if max_qty >= 0 else 1 << 30)
 
 
 ## Records [param n] fish lost from [param tank] (pushes [constant EVENT_FISH_LOST];
@@ -363,9 +365,15 @@ func rescan(world: SimWorld) -> void:
 			var t: TankState = tanks.get(s.id, null)
 			if t == null:
 				t = _new_tank(world, map_id, s)
+			t.output.map_id = map_id
+			t.output.cell = s.origin
 			WaterLink.refresh(world, grid, s, t)
 			next[s.id] = t
 	for id: int in tanks:
+		if not next.has(id):
+			var out: ItemBuffer = tanks[id].output
+			out.closed = true
+			Inventory.drop_loose(world, out.map_id, out.cell, out.take_all(), id)
 		if not next.has(id) and tanks[id].is_stocked():
 			var gone: TankState = tanks[id]
 			var n: int = gone.cohort.count
@@ -387,6 +395,7 @@ func _new_tank(world: SimWorld, map_id: StringName, s: PlacedStructure) -> TankS
 	t.id = s.id
 	t.map_id = map_id
 	t.def_id = s.def_id
+	t.output = ItemBuffer.create(ItemBuffer.OUTPUT, map_id, s.origin, s.id)
 	t.water = TankWater.clean_sea(world.content.balance().livestock)
 	return t
 

@@ -110,7 +110,7 @@ func test_take_output_removes_items_from_the_buffer() -> void:
 	assert_eq(field.output_count(&"cucumber"), 6)
 	assert_eq(DataRead.as_int(world.events.of_type(CropSystem.EVENT_OUTPUT_TAKEN)[0].data.get("qty")), 10)
 	assert_eq(crops.take_output(world, field.id, &"cucumber", 10)[0].qty, 6, "only what is left")
-	assert_eq(field.output, [] as Array[ItemStack], "empty stacks are dropped")
+	assert_eq(field.output.stacks, [] as Array[ItemStack], "empty stacks are dropped")
 	assert_eq(crops.take_output(world, field.id, &"cucumber", 10), [] as Array[ItemStack])
 	assert_eq(crops.harvested(), 16, "the harvest counter keeps the total")
 
@@ -159,7 +159,9 @@ func test_removing_and_repainting_keeps_the_soil_fertility() -> void:
 	assert_null(crops.plot(field.id), "the plot is gone")
 	var removed: Array[SimEvent] = world.events.of_type(CropSystem.EVENT_PLOT_REMOVED)
 	assert_eq(removed.size(), 1)
-	assert_eq(DataRead.as_array(removed[0].data.get("lost")).size(), 1, "its unpicked harvest is reported")
+	assert_eq(DataRead.as_array(removed[0].data.get("lost")).size(), 0, "nothing is lost (M1-05)")
+	var pile: ItemBuffer = StorageSystem.of(world).loose_at(MAP, Vector2i(10, 8))
+	assert_eq(pile.units(&"cucumber"), 16, "its unpicked harvest lies there as loose crates")
 	var again: CropPlot = _paint(&"field_plot", Rect2i(9, 8, 3, 2))
 	assert_eq(Array(again.fertility), [100.0, 90.0, 90.0, 100.0, 90.0, 90.0],
 			"farmed tiles remember their fertility; new ground starts fresh")
