@@ -78,10 +78,13 @@ func camera_bounds() -> Rect2:
 	return Rect2(Vector2.ZERO, Vector2(grid.size)) if grid != null else Rect2()
 
 
-## See [method MapView.start_view]: the room's start focus, close enough to
-## fill the screen.
+## See [method MapView.start_view]: the middle of the room, close enough for
+## the whole room (walls included) to fill the screen.
 func start_view(world: SimWorld) -> Array:
 	var view: Array = super.start_view(world)
+	var bounds: Rect2 = camera_bounds()
+	if bounds.has_area():
+		view[0] = bounds.get_center()
 	view[2] = START_SIZE
 	return view
 

@@ -345,7 +345,7 @@ Notes for next agent: —
 ---
 
 ### M1-09 · Restaurant interior map and map switching
-Status: in-progress · Branch: task/M1-09-interior-map · Workstream: RESTO + VIEW · Depends on: M0-05, M0-09
+Status: review · Branch: task/M1-09-interior-map · Workstream: RESTO + VIEW · Depends on: M0-05, M0-09
 Read: GDD §7.2, §9.1 · TECH §4.1, §5 (maps in the view, interior walls) · D4 · ART §4a
 
 Build:
@@ -359,10 +359,37 @@ Build:
 - Data: add the interior pieces from CONTENT §5 that M1 needs (pass, wash station, waste bin, table for 2) to `data/buildings.json`. The import hatch and export dock defs come with M1-17.
 
 Acceptance:
-- [ ] Tests: a new game has both maps; a placement on the shack map never touches farm tiles; both maps tick while the view shows either; the opening-hours state at boundary times.
-- [ ] Screenshot: the shack interior from all 4 camera rotations, floor fully readable. Screenshot: the farm with the shack facade, then the switch to the interior.
+- [x] Tests: a new game has both maps; a placement on the shack map never touches farm tiles; both maps tick while the view shows either; the opening-hours state at boundary times.
+- [x] Screenshot: the shack interior from all 4 camera rotations, floor fully readable. Screenshot: the farm with the shack facade, then the switch to the interior.
 
-Notes for next agent: —
+Evidence (2026-12-07, after merging main with M1-05):
+- `tools/test.ps1`: 66 scripts, 535 tests, all pass. `tools/lint.ps1`: no warnings.
+- `tests/sim/test_interior_map.gd`: both maps exist in a new game; the CONTENT §13 start pieces; 6 seats; the door in the south wall; the hatch site kept free; `test_a_placement_on_the_shack_never_touches_farm_tiles` (a pass at (3, 8) on the shack leaves every farm layer and structure unchanged, and a farm placement leaves the shack unchanged); interior placement rules (floor only, walls only for the door); the room's fixed pieces can't be removed; save round trip.
+- `tests/sim/test_restaurant.gd`: defaults (name from map.json, balance opening hours, start menu, start floor styles); `test_opening_hours_at_their_boundaries` (10:59 closed, 11:00 open + `restaurant_opened`, 14:29 open, 14:30 closed + `restaurant_closed`, 16:59/17:00, 21:59/22:00, 23:59, 00:00); `SetOpeningHours` and its rejections; `RenameRestaurant`; floor and wall painting; validation never registers state; commands on tick 0 and the command-log round trip; save round trip; fast-forward = live.
+- `tests/view/test_map_switching.gd` (main scene): one MapView root in the tree, the cursor and camera bounds follow; the start layout is drawn; the camera is remembered per map; `M` toggles farm <-> last restaurant; clicking the facade opens the shack; near walls follow the camera (stubs on the camera side at steps 0 and 2); `test_every_map_ticks_whichever_is_shown` (a farm command applies and the shack opens at 11:30 while the shack is shown; a shack command applies and the shack closes at 14:30 while the farm is shown; the room then draws the new piece); the shown room's rig follows the clock; the tab bar lists, switches, follows `M` and renames; every surface swatch is in the palette.
+- Screenshots (`tools/screenshot.ps1 -Scenario shack -Camera <preset>`): `out/screens/shack_shack.png`, `shack_shack_r1.png`, `shack_shack_r2.png`, `shack_shack_r3.png` (all 4 rotations; the two near walls are 0.5 m stubs, the door is a gap in the stub or a dark doorway with a noren in the full wall), `shack_kitchen.png` (close-up of the line), `shack_shack_2100.png` (night: lamp pools over the tables and the pass), `shack_farm.png` (the facade on the farm, still a placeholder box), `out/screens/switch/shack_farm.png` (same farm preset plus `--map-switch`: the shack after pressing M). Compared with `docs/art/g1/g1b_kitchen_overview_px3.png` and `_night_px3.png`: same warm wood room with cream plaster over a wood wainscot and a dark rail, stone checker kitchen and board dining floor, plinth and the plum void; the room is larger (16 x 12 vs the frame's ~12 x 8) so it reads sparser, has no windows, lanterns or plants yet (decor), and the noon plaster is lighter than the frame's golden hour.
+
+Notes for next agent:
+- **What exists.**
+  - Content: `data/surfaces.json` (new table: floor and wall styles, `SurfaceDef`, exactly one `default` per kind), `MapDef.start_surface_*` (`start_surfaces` in map.json, interiors only), `BuildingDef.fixed` (can't be removed), new building kinds `pass`, `wash`, `waste`, `door`. Buildings: `pass` 3 x 1, `wash_station` 2 x 1, `waste_bin` 1 x 1, `table_2` 3 x 1 (2 seats), `door` 1 x 1 (wall terrain, fixed); `counter` 4 x 2, `fridge` 1 x 1; machines `nigiri_station` and `maki_station` 2 x 1, `rice_cooker` 1 x 1. MapContentChecks: a facade's `interior_map` must name an interior map.
+  - Map `shack` (map.json): 16 x 12, a wall ring around a 14 x 10 floor; back wall = north (y 0), front door at (12, 11) in the south wall. Zones `kitchen` [1,1,14,3], `dining` [1,4,14,7], `import_hatch` [2,0,2,1]. Every piece faces south at rotation 0.
+  - Sim (`src/sim/restaurant/`): `RestaurantSystem` (id `restaurant`, order `TickOrder.RESTAURANT`): one `RestaurantState` per interior map (`map_id`, `name`, `opening_hours: Array[TimeWindow]`, `menu: Array[StringName]`, `is_open`, `surfaces`). Statics: `of`, `peek(world, map)` (read without registering), `is_open_now(world, map)`, `surface_at(world, map, cell)`. Events `restaurant_opened` / `restaurant_closed` (data `map`, `time`), `restaurant_renamed`, `opening_hours_changed`, `surface_painted`. Commands (map first): `RenameRestaurantCommand(map, name)` (1-32 chars), `SetOpeningHoursCommand(map, windows)` (at most 4, no overlap, empty = closed all day), `PaintSurfaceCommand(map, surface, rect)` (floor styles on floor tiles, wall styles on wall tiles). `RestaurantHours` has the time helpers (`is_open`, `parse_time`, `to_text`).
+  - View (`src/view/maps/`): `MapView` (base), `FarmMapView` (the `FarmMap` node of world_view.tscn: day/night rig, terrain, structures, characters, sea, stub props), `InteriorMapView` (`InteriorLightRig`, `InteriorRoom`, `InteriorFurniture`, its own `CharacterView`), `MapSwitcher`, `InteriorLayout` (floor rect, painted cells, wall segments; `near_sides(yaw)`), `PaletteBoxes` (palette-UV box meshes, `src/view/common/`). `InteriorFurniture.LOOKS`/`LAMPS` say which models and lamps each def gets; unknown defs get a box.
+  - **Map API** (WorldView): `active_map()`, `show_map(id) -> bool`, `toggle_map()`, `last_restaurant()`, `map_view(id)`, `open_structure_at(tile) -> bool`, `signal map_changed(map_id)`. `M` = input action `map_switch`. Scenario camera presets with `"map": "shack"` show that map; `--map-switch` presses M once after start. `MapTabBar` (`src/ui/`) sits under Main's UI layer.
+  - Scenario `shack` (presets `shack`, `shack_r1`..`r3`, `kitchen`, `farm`) and the stub cast `shack` in `StubCasts` (3 cooks at the line, a server carrying nigiri, 4 customers, one bowing at the door).
+- **For M1-17 (hatch).** The hatch site is zone `import_hatch` [2, 0, 2, 1] in the north wall; its output tiles (2-3, 1) and the 4-tile belt row (2-5, 1) are free. Make the hatch def like `door`: `"terrain": ["wall"]`, `"fixed": true`, and place it in `start_structures`; add it to `InteriorFurniture.LOOKS` (the `kitchen_import_hatch` model exists) and, if the wall should open, teach `InteriorRoom` a gap like the door's (`InteriorLayout.Segment.door`).
+- **For M1-10 (customers).** Customers enter by the door at (12, 11) and step in at (12, 10). Seats: `table_2` at (9, 7) (stools 0.95 m either side of its centre, facing the table), the counter at (2, 5) (4 stools 0.6 m south of the footprint centre, facing north). Use `RestaurantSystem.is_open_now` or the open/close events; closing should let seated guests finish. Replace the `shack` stub cast (StubCasts) with the real source; seated beans go on the stool positions (CharacterBean adds the seat height).
+- **For M1-11 (kitchen).** `pass` (8, 3) 3 x 1, servers pick up from the south side; `wash_station` (13, 1), `waste_bin` (12, 1), `fridge` (1, 1) (M1-05: 4 crates cold), `rice_cooker` (7, 1), `nigiri_station` (8, 1), `maki_station` (10, 1); cooks stand on row 2. The menu is `RestaurantState.menu` (start-unlocked dishes); there is no menu command yet.
+- **For M1-13 (HUD).** The tab bar is minimal (washi paper buttons at the top left); restyle or replace it, keep `bind(world_view)`. Rename / hours / paint commands exist for the inspector; there is no build-menu entry for painting yet. Alerts that name a map can call `show_map`.
+- **Decisions** (small gaps, decided here).
+  - Interior = 16 x 12 **including** a 1-tile wall ring (14 x 10 floor); walls are terrain `wall`, drawn by `InteriorRoom` 2.7 m high (stubs 0.5 m), not as structures.
+  - Floor and wall styles are a content table (`surfaces`) painted per tile; all free and start-unlocked until CONTENT prices them (decor, M2+). Defaults: `wood_boards` floor, `plaster` wall; the kitchen starts with `stone_tiles`.
+  - The door is a fixed building on a wall tile, not for sale. Pass, wash station and waste bin have CONTENT §5 prices; counter and table_2 have none in CONTENT and stay unbuildable (no cost).
+  - The CONTENT §13 "4-tile belt" is not placed (belts are M2-04); its tiles are left free.
+  - Restaurants are created lazily for every interior map (`_sync` / `ensure`), defaults from the MapDef and the balance opening hours.
+  - The interior camera starts at the room's centre at ortho size 14 (whole room with walls on a 16:9 screen).
+  - The shared toon parameters (glow, rim) belong to whichever rig is shown; WorldView re-applies the hour on every switch.
+- **Not built.** Interior expansion (bigger rooms), the facade model (the farm still draws a placeholder box) and its name sign, a menu command, wall decor (windows, lanterns, plants: decor tasks), clicking an alert to jump maps (M1-13).
 
 ---
 
