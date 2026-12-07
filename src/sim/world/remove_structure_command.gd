@@ -4,9 +4,11 @@ extends SimCommand
 ## [codeblock]
 ## SimDriver.push_command(RemoveStructureCommand.new(&"farm", structure_id))
 ## [/codeblock]
-## The owner gets back [member BalanceDef.refund_fraction] (50%) of the price
-## ([method refund_for]; painted areas per tile), filed as [code]refund[/code]. A building that links an interior
-## map (the shack facade) can't be removed. Pushes [code]structure_removed[/code]
+## The owner gets back [member BalanceDef.refund_fraction] (50%) of the coins
+## actually paid for it ([member PlacedStructure.paid]; 0 for pieces that came free with
+## the game), filed as [code]refund[/code]. A building that links an interior
+## map (the shack facade) can't be removed. Neither can a building marked
+## [member BuildingDef.fixed] (the front door). Pushes [code]structure_removed[/code]
 ## (entity = the id; data [code]map, def, refund[/code]) and destroys the entity.
 
 ## Map id.
@@ -36,17 +38,16 @@ func validate(world: SimWorld) -> String:
 		return "Nothing to remove"
 	if not s.interior_map_id.is_empty():
 		return "A restaurant can't be removed"
+	var building: BuildingDef = world.content.building(s.def_id)
+	if building != null and building.fixed:
+		return "%s is part of the room and can't be removed" % building.name
 	return ""
 
 
-## The coins given back for removing [param s]: the refund fraction of its price
-## (per tile for painted areas), rounded down; 0 for free or unknown things.
+## The coins given back for removing [param s]: the refund fraction of what was
+## paid for it, rounded down. Pieces that came free (new game, scenarios) pay 0.
 static func refund_for(world: SimWorld, s: PlacedStructure) -> int:
-	var def: PlaceableDef = world.content.placeable(s.def_id)
-	if def == null or not def.has_cost():
-		return 0
-	var units: int = s.size.x * s.size.y if def.is_paintable() else 1
-	return floori(def.cost * units * world.content.balance().refund_fraction)
+	return floori(s.paid * world.content.balance().refund_fraction)
 
 
 ## See [method SimCommand.apply].

@@ -33,9 +33,11 @@ func test_the_m1_subset_and_nothing_else() -> void:
 	assert_eq(db.ids(&"machines"),
 			[&"fillet_station", &"maki_station", &"nigiri_station", &"rice_cooker", &"rice_mill"] as Array[StringName])
 	assert_eq(db.ids(&"recipes"), [&"cook_shari", &"fillet_salmon", &"mill_rice"] as Array[StringName])
-	assert_eq(db.ids(&"buildings"), [&"cold_storage", &"counter", &"field_plot", &"fridge", &"paddy_plot", &"pipe",
-			&"round_tank", &"sea_intake", &"shack", &"storage_shelf", &"well_pump"] as Array[StringName], "M0-05 added the farm placeables")
-	assert_eq(db.ids(&"maps"), [&"farm"] as Array[StringName])
+	assert_eq(db.ids(&"buildings"), [&"cold_storage", &"counter", &"door", &"field_plot", &"fridge", &"paddy_plot", &"pass",
+			&"pipe", &"round_tank", &"sea_intake", &"shack", &"storage_shelf", &"supply_crate", &"table_2", &"wash_station", &"waste_bin",
+			&"well_pump"] as Array[StringName], "M0-05 added the farm placeables, M1-09 the interior pieces")
+	assert_eq(db.ids(&"maps"), [&"farm", &"shack"] as Array[StringName])
+	assert_eq(db.ids(&"surfaces"), [&"plaster", &"stone_tiles", &"wood_boards", &"wood_panel"] as Array[StringName])
 	assert_eq(db.ids(&"dishes"), [&"kappa_maki", &"salmon_nigiri", &"tamago_nigiri"] as Array[StringName])
 	assert_eq(db.ids(&"customers"), [&"family", &"local", &"office"] as Array[StringName])
 	assert_eq(db.ids(&"styles"), [&"kawaii", &"modern", &"neon_night", &"seaside", &"traditional"] as Array[StringName])
@@ -93,8 +95,8 @@ func test_machines_content_4_and_5() -> void:
 		"fillet_station": [Vector2i(2, 1), 10.0, true, 0, 1500],
 		"rice_mill": [Vector2i(2, 2), 30.0, true, 20, 3000],
 		"rice_cooker": [Vector2i(1, 1), 40.0, true, 0, 2000],
-		"nigiri_station": [Vector2i(1, 1), 1.5, true, 0, 2500],
-		"maki_station": [Vector2i(1, 1), 2.0, true, 0, 2500],
+		"nigiri_station": [Vector2i(2, 1), 1.5, true, 0, 2500],
+		"maki_station": [Vector2i(2, 1), 2.0, true, 0, 2500],
 	}
 	for id: String in rows:
 		var m: MachineDef = db.machine(StringName(id))
@@ -109,6 +111,28 @@ func test_buildings_content_13() -> void:
 	assert_eq(db.building(&"counter").seats, 4, "a 4-seat counter")
 	assert_eq(db.building(&"fridge").storage, &"cold")
 	assert_false(db.building(&"counter").has_cost(), "CONTENT has no counter price yet")
+
+
+func test_interior_pieces_content_5() -> void:
+	var rows: Dictionary = {
+		# id: [kind, size, cost (-1 = no price in CONTENT), seats]
+		"pass": [&"pass", Vector2i(3, 1), 1000, 0],
+		"wash_station": [&"wash", Vector2i(2, 1), 1000, 0],
+		"waste_bin": [&"waste", Vector2i(1, 1), 200, 0],
+		"table_2": [&"seating", Vector2i(3, 1), -1, 2],
+		"counter": [&"seating", Vector2i(4, 2), -1, 4],
+		"fridge": [&"storage", Vector2i(1, 1), 1200, 0],
+		"door": [&"door", Vector2i(1, 1), -1, 0],
+	}
+	for id: String in rows:
+		var b: BuildingDef = db.building(StringName(id))
+		var expected: Array = rows[id]
+		assert_eq([b.kind, b.size, b.cost, b.seats], expected, id)
+		assert_eq(b.category, &"restaurant", id)
+	assert_true(db.building(&"door").fixed, "the front door is part of the room")
+	assert_eq(db.building(&"door").placement.terrain, [&"wall"] as Array[StringName], "doors sit in a wall")
+	assert_eq(db.default_surface(&"floor").id, &"wood_boards")
+	assert_eq(db.default_surface(&"wall").id, &"plaster")
 
 
 func test_dishes_content_7() -> void:

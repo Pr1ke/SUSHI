@@ -77,7 +77,7 @@ func test_a_rejected_command_gives_one_clear_line() -> void:
 	var s: Scenario = ScenarioLoader.parse("""{"seed": 3, "commands": [
 		{"type": "place_structure", "args": {"map": "farm", "def": "pipe", "x": 50, "y": 120}},
 		{"type": "place_structure", "args": {"map": "farm", "def": "round_tank", "x": 2, "y": 2}},
-		{"type": "place_structure", "args": {"map": "shack", "def": "pipe", "x": 1, "y": 1}}
+		{"type": "place_structure", "args": {"map": "attic", "def": "pipe", "x": 1, "y": 1}}
 	]}""", "rej.json")
 	assert_true(s.is_valid(), "\n".join(s.errors))
 	var run: ScenarioRun = ScenarioRun.start(s)
@@ -85,7 +85,7 @@ func test_a_rejected_command_gives_one_clear_line() -> void:
 	assert_eq(run.errors.size(), 2, "\n".join(run.errors))
 	if run.errors.size() == 2:
 		assert_string_contains(run.errors[0], "rej.json: commands[1] (place_structure): rejected: ")
-		assert_string_contains(run.errors[1], "rej.json: commands[2] (place_structure): rejected: Unknown map \"shack\"")
+		assert_string_contains(run.errors[1], "rej.json: commands[2] (place_structure): rejected: Unknown map \"attic\"")
 	assert_not_null(run.world, "the world is still built")
 
 

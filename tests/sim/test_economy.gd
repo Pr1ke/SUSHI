@@ -163,3 +163,30 @@ func test_the_daily_record_is_bounded_and_splits_capital_from_operations() -> vo
 	l.max_entries = 5
 	l.record(9, 9, &"sales", 1)
 	assert_eq(l.entries.size(), 5, "recent entries are bounded too")
+
+
+# --- refunds pay back only what was paid -----------------------------------------------
+
+func test_a_starting_structure_refunds_nothing_and_a_bought_one_half() -> void:
+	var fresh: SimWorld = NewGame.create_world(4)
+	var pump: PlacedStructure = fresh.map(NewGame.FARM).structures_of(&"well_pump")[0]
+	assert_eq(pump.paid, 0)
+	var coins: int = WalletSystem.balance(fresh)
+	assert_eq(GridTestSupport.run(fresh, RemoveStructureCommand.new(NewGame.FARM, pump.id)), "")
+	assert_eq(WalletSystem.balance(fresh), coins, "it came free: nothing back")
+	var buy: PlaceStructureCommand = PlaceStructureCommand.new(NewGame.FARM, &"well_pump", Vector2i(66, 126))
+	assert_eq(GridTestSupport.run(fresh, buy), "")
+	assert_eq(fresh.map(NewGame.FARM).structure(buy.placed_id).paid, 1500)
+	coins = WalletSystem.balance(fresh)
+	assert_eq(GridTestSupport.run(fresh, RemoveStructureCommand.new(NewGame.FARM, buy.placed_id)), "")
+	assert_eq(WalletSystem.balance(fresh), coins + 750, "half of the 1,500 paid")
+
+
+func test_paid_survives_a_save_and_old_saves_read_zero() -> void:
+	var s: PlacedStructure = PlacedStructure.new()
+	s.paid = 300
+	assert_eq(PlacedStructure.from_dict(DataRead.as_dict(JSON.parse_string(JSON.stringify(s.to_dict())))).paid, 300)
+	var old: Dictionary = s.to_dict()
+	old.erase("paid")
+	assert_eq(PlacedStructure.from_dict(old).paid, 0)
+	assert_false(PlacedStructure.new().to_dict().has("paid"), "free pieces save as before")

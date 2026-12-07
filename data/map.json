@@ -26,7 +26,8 @@
       {"def": "pipe", "at": [40, 117]},
       {"def": "pipe", "at": [41, 117], "_note": "The pipe stops on the beach; the sea intake site is the shallow tile at [35, 117], unbuilt (CONTENT 13)."},
       {"def": "well_pump", "at": [66, 126]},
-      {"def": "shack", "at": [78, 150], "interior_map": "shack", "_note": "The old shack at the edge of town; its interior map comes in M1-09."}
+      {"def": "supply_crate", "at": [60, 130], "_note": "The supply crate by the farm gate, beside the road: the supplier van unloads here (GDD 12, CONTENT 13)."},
+      {"def": "shack", "at": [78, 150], "interior_map": "shack", "_note": "The old shack at the edge of town; clicking it opens its interior map (M1-09)."}
     ],
     "start_areas": [
       {"def": "field_plot", "rect": [68, 124, 6, 6], "_note": "The 6 x 6 field, unplanted (CONTENT 13)."}
@@ -288,6 +289,50 @@
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~-------~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~-----~~~~~~~--------------~~",
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~----------~~",
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~-------~~"
+    ]
+  },
+  {
+    "id": "shack",
+    "name": "The old shack",
+    "kind": "interior",
+    "size": [16, 12],
+    "start": true,
+    "start_focus": [8, 6],
+    "_note": "GDD 7.2, 9.1 and CONTENT 13: the shack's interior map, linked from the farm facade (interior_map). A 1-tile wall ring around a 14 x 10 floor; the back (north, y 0) wall holds the import hatch, the front (south, y 11) wall the door. Kitchen at the back, dining in front. At rotation 0 every piece faces south, into the room (M1-09).",
+    "legend": {"#": "wall", ".": "floor"},
+    "zones": [
+      {"id": "kitchen", "rect": [1, 1, 14, 3], "_note": "Back of house: the line along the back wall, the pass on its front edge."},
+      {"id": "dining", "rect": [1, 4, 14, 7], "_note": "Front of house: the counter, the table, the door."},
+      {"id": "import_hatch", "rect": [2, 0, 2, 1], "_note": "RESERVED for M1-17: the import hatch is fixed in the back wall here (2 x 1 wall tiles, facing south). Its output tiles (2-3, 1) and the 4-tile belt of CONTENT 13 along row 1 (x 2-5) are left free. M1-17 adds the def (terrain wall, fixed) and the start structure."}
+    ],
+    "start_structures": [
+      {"def": "fridge", "at": [1, 1]},
+      {"def": "rice_cooker", "at": [7, 1]},
+      {"def": "nigiri_station", "at": [8, 1]},
+      {"def": "maki_station", "at": [10, 1]},
+      {"def": "waste_bin", "at": [12, 1]},
+      {"def": "wash_station", "at": [13, 1]},
+      {"def": "pass", "at": [8, 3], "_note": "Plates come off the line from the north, servers take them from the south (y 4)."},
+      {"def": "counter", "at": [2, 5], "_note": "Counter row y 5 (the chef works from y 4), stools y 6."},
+      {"def": "table_2", "at": [9, 7]},
+      {"def": "door", "at": [12, 11], "_note": "The front door in the south wall; customers step in at (12, 10)."}
+    ],
+    "start_surfaces": [
+      {"surface": "stone_tiles", "rect": [1, 1, 14, 3], "_note": "Kitchen floor; the dining floor and the walls keep the default styles (wood boards, plaster)."}
+    ],
+    "rows": [
+    "################",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "################"
     ]
   }
 ]

@@ -41,6 +41,7 @@ const TABLES: Array[Array] = [
 	[&"supplier", "supplier.json", "supplier offer"],
 	[&"balance", "balance.json", "balance section"],
 	[&"maps", "map.json", "map"],
+	[&"surfaces", "surfaces.json", "floor or wall style"],
 ]
 
 ## Every problem found while loading. Empty when the content is valid. Read only.
@@ -248,6 +249,27 @@ func all_map_defs() -> Array[MapDef]:
 	var out: Array[MapDef] = []
 	out.assign(defs(&"maps"))
 	return out
+
+
+## The floor or wall style [param id] of [code]surfaces.json[/code], or null.
+func surface(id: StringName) -> SurfaceDef:
+	return def(&"surfaces", id) as SurfaceDef
+
+
+## Every floor and wall style, sorted by id.
+func all_surfaces() -> Array[SurfaceDef]:
+	var out: Array[SurfaceDef] = []
+	out.assign(defs(&"surfaces"))
+	return out
+
+
+## The default style of [param kind] ([code]floor[/code] or [code]wall[/code]),
+## or null.
+func default_surface(kind: StringName) -> SurfaceDef:
+	for s: SurfaceDef in all_surfaces():
+		if s.kind == kind and s.is_default:
+			return s
+	return null
 
 
 ## The dish [param id], or null.

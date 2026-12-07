@@ -7,6 +7,8 @@ const FARM: StringName = NewGame.FARM
 
 func _world() -> SimWorld:
 	var w: SimWorld = NewGame.create_world(11)
+	var crate: PlacedStructure = w.map(FARM).structures_of(&"supply_crate")[0]
+	GridTestSupport.run(w, RemoveStructureCommand.new(FARM, crate.id))  # so the sugar has to wait on a full shelf
 	var payroll: FakePayrollSystem = FakePayrollSystem.new()
 	payroll.wages = 120
 	w.add_system(payroll)

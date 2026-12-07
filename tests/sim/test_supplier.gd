@@ -12,6 +12,13 @@ var supplier: SupplierSystem
 func before_each() -> void:
 	world = NewGame.create_world(5)
 	supplier = SupplierSystem.of(world)
+	# Most tests want a farm with nowhere to unload but what they build.
+	assert_eq(_run(RemoveStructureCommand.new(FARM, _crate_id())), "")
+
+
+func _crate_id() -> int:
+	var found: Array[PlacedStructure] = world.map(FARM).structures_of(&"supply_crate")
+	return found[0].id if not found.is_empty() else -1
 
 
 func _run(command: SimCommand) -> String:
@@ -128,3 +135,23 @@ func test_a_stand_in_hatch_takes_ingredients_before_the_farm_does() -> void:
 	var targets: Array[ItemBuffer] = SupplyTarget.buffers(world, &"hatch", &"rice")
 	assert_eq(targets.size(), 2, "the stand-in, then the farm storage (the same two shelves, deduplicated)")
 	assert_true(targets.has(hatch))
+
+
+func test_the_new_game_has_a_free_supply_crate_that_takes_farm_deliveries_first() -> void:
+	var fresh: SimWorld = NewGame.create_world(5)
+	var found: Array[PlacedStructure] = fresh.map(FARM).structures_of(&"supply_crate")
+	assert_eq(found.size(), 1, "one crate by the farm gate")
+	assert_eq(found[0].paid, 0, "it came free")
+	var shelf_cmd: PlaceStructureCommand = PlaceStructureCommand.new(FARM, &"storage_shelf", SHELF)
+	assert_eq(GridTestSupport.run(fresh, shelf_cmd), "")
+	assert_eq(GridTestSupport.run(fresh, BuyFromSupplierCommand.new(&"feed_pellet", 30)), "")
+	for i: int in 260:
+		fresh.step()
+	var st: StorageSystem = StorageSystem.of(fresh)
+	assert_eq(st.storage_at(fresh, FARM, found[0].origin).units(&"feed_pellet"), 30, "the crate first")
+	assert_eq(st.storage_at(fresh, FARM, SHELF).units(&"feed_pellet"), 0)
+	assert_eq(GridTestSupport.run(fresh, BuyFromSupplierCommand.new(&"feed_pellet", 70)), "")
+	for i: int in 260:
+		fresh.step()
+	assert_eq(st.storage_at(fresh, FARM, found[0].origin).units(&"feed_pellet"), 80, "8 crates, then the rest")
+	assert_eq(st.storage_at(fresh, FARM, SHELF).units(&"feed_pellet"), 20, "spills onto the shelf")

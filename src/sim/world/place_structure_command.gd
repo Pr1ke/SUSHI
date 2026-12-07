@@ -68,7 +68,9 @@ func apply(world: SimWorld) -> void:
 	var def: PlaceableDef = world.content.placeable(def_id)
 	var s: PlacedStructure = Placement.build(world, world.map(map_id), def, footprint(world), rotation)
 	placed_id = s.id
-	WalletSystem.spend(world, def.cost, type_id())
+	var price: int = maxi(def.cost, 0)
+	s.paid = price
+	WalletSystem.spend(world, price, type_id())
 
 
 ## See [method SimCommand.args_to_dict].

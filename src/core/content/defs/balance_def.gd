@@ -45,6 +45,8 @@ var supplier_max_units: int = 0
 ## Id of the import hatch building. M1-17 adds it; until then orders for the
 ## restaurant fall back to farm storage.
 var import_hatch_def: StringName = &""
+## Id of the supply crate by the farm gate, where farm deliveries unload first.
+var supply_crate_def: StringName = &""
 ## Days of daily profit and loss the ledger keeps.
 var ledger_days: int = 0
 ## Latest individual ledger entries the ledger keeps (totals are kept forever).
@@ -156,6 +158,7 @@ func read_section(r: ContentEntryReader) -> void:
 			supplier_lead_minutes = r.req_int("supplier_lead_minutes", 0, 1440)
 			supplier_max_units = r.req_int("supplier_max_units", 1, 10000)
 			import_hatch_def = r.req_key("import_hatch_def")
+			supply_crate_def = r.req_key("supply_crate_def")
 			ledger_days = r.req_int("ledger_days", 1, 365)
 			ledger_entries = r.req_int("ledger_entries", 1, 10000)
 		&"restaurant":

@@ -1,13 +1,38 @@
 [
   {
-    "id": "counter", "name": "Sushi counter", "kind": "seating", "category": "restaurant",
+    "id": "counter", "name": "Sushi counter", "kind": "seating", "category": "restaurant", "size": [4, 2],
     "seats": 4, "unlock": "start",
-    "_note": "The shack's 4-seat counter (CONTENT 13). CONTENT gives no price or size yet: not buildable."
+    "_note": "The shack's 4-seat counter (CONTENT 13). CONTENT gives no price: not buildable yet. 4 x 2 (M1-09): the counter row at the back, 4 stools in front; at rotation 0 the guests face north."
   },
   {
-    "id": "fridge", "name": "Pantry fridge", "kind": "storage", "category": "restaurant",
+    "id": "fridge", "name": "Pantry fridge", "kind": "storage", "category": "restaurant", "size": [1, 1],
     "storage": "cold", "capacity": 4, "cost": 1200, "running_cost_per_hour": 3, "unlock": "start",
-    "_note": "The shack's fridge (CONTENT 13), a cold storage subtype (x0.25 decay). Size 1 x 1 (the default), capacity, price and running cost added by M1-05 (CONTENT 6 Storage)."
+    "_note": "The shack's fridge (CONTENT 13), a cold storage subtype (x0.25 decay). Capacity, price and running cost added by M1-05 (CONTENT 6 Storage). 1 x 1 (M1-09)."
+  },
+  {
+    "id": "pass", "name": "Pass", "kind": "pass", "category": "restaurant", "size": [3, 1],
+    "cost": 1000, "unlock": "start",
+    "_note": "CONTENT 5: 6 plate slots, servers pick up here (slots and behaviour: M1-11). 3 x 1 like the G1 frame's pass; at rotation 0 servers take plates from the south side (M1-09)."
+  },
+  {
+    "id": "wash_station", "name": "Wash station", "kind": "wash", "category": "restaurant", "size": [2, 1],
+    "cost": 1000, "unlock": "start",
+    "_note": "CONTENT 5: washes dishes, staffed, 0.5 game minutes per plate (behaviour: M1-11). 2 x 1 (M1-09)."
+  },
+  {
+    "id": "waste_bin", "name": "Waste bin", "kind": "waste", "category": "restaurant", "size": [1, 1],
+    "cost": 200, "unlock": "start",
+    "_note": "CONTENT 5: collects stale prep and leftovers, empties through the return chute (M1-11, M1-17). 1 x 1 (M1-09)."
+  },
+  {
+    "id": "table_2", "name": "Table for 2", "kind": "seating", "category": "restaurant", "size": [3, 1],
+    "seats": 2, "unlock": "start",
+    "_note": "GDD 9.1 dining tables. CONTENT gives no price: not buildable yet. 3 x 1 (M1-09): a stool, the table, a stool."
+  },
+  {
+    "id": "door", "name": "Front door", "kind": "door", "category": "restaurant", "size": [1, 1],
+    "terrain": ["wall"], "fixed": true, "unlock": "start",
+    "_note": "The restaurant's front door, set in a wall tile (ART 2: 1.0 x 2.0 m). Customers arrive here (M1-10). Fixed and not for sale until expansions and doors are buildable (M1-09)."
   },
   {
     "id": "round_tank", "name": "Round tank", "kind": "container", "category": "farm", "size": [3, 3],
@@ -39,6 +64,11 @@
     "id": "paddy_plot", "name": "Paddy", "kind": "plot", "plot_type": "paddy", "category": "farm", "layer": "ground",
     "terrain": ["land"], "stacks_with": ["pipe"], "cost": 0, "unlock": "start",
     "_note": "GDD 8.3, painted as an area; bunds are drawn automatically (M1-04). Free for now, like the field (M0-05)."
+  },
+  {
+    "id": "supply_crate", "name": "Supply crate", "kind": "storage", "category": "farm", "size": [2, 1],
+    "storage": "ambient", "capacity": 8, "cost": 150, "unlock": "start",
+    "_note": "GDD 12 and CONTENT 6 (M1-12): the open crate by the farm gate where the supplier van unloads fry, seeds and feed. One is placed free at the start. An ordinary ambient storage otherwise (8 crates)."
   },
   {
     "id": "storage_shelf", "name": "Storage shelf", "kind": "storage", "category": "farm", "size": [2, 1],

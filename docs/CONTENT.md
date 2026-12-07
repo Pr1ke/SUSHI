@@ -234,6 +234,7 @@ Restaurant interior: starts at 16 × 12 tiles. Expansions add 4 tiles of depth o
 | Storage | Size | Climate | Capacity (crates) | Cost | Running cost per hour | Unlock |
 |---|---|---|---|---|---|---|
 | Storage shelf | 2 × 1 | Ambient | 6 | 300 | 0 | start |
+| Supply crate (M1-12) | 2 × 1 | Ambient | 8 | 150 (one is free at the start) | 0 | start |
 | Cold storage | 2 × 2 | Cold (×0.25 decay) | 16 | 2,500 | 10 | start (§10 lists it under L2; it moves there once research exists) |
 | Pantry fridge (restaurant) | 1 × 1 | Cold (×0.25 decay) | 4 | 1,200 | 3 | start |
 
@@ -386,6 +387,7 @@ Times are in **real play time** at 1×, assuming competent but unhurried play.
   - a 6 × 6 field (unplanted)
   - a well pump
   - 1 empty round tank, connected by a short pipe to a sea intake that is stubbed but unbuilt
+  - a free **supply crate** (2 × 1, 8 crates, ambient) by the farm gate beside the road, where the supplier van unloads feed (M1-12)
   - an export dock linked to the shack, and the shack's facade at the town edge (a farm structure carrying `interior_map: "shack"`)
 - **The shack (interior map, 16 × 12):** the import hatch, a 4-tile belt from the hatch, a rice cooker, a nigiri station, a maki station, a pass, a wash station, a waste bin, a 4-seat counter and one table for 2, and a fridge
 - **The Owner**, 20,000 c, and full supplier access.
@@ -398,11 +400,11 @@ Numbers live in `data/balance.json` (sections `economy` and `wages`) and `data/s
 |---|---|
 | Co-op credit limit (baseline, fixed) | 5,000 c. Purchases are blocked at the limit; wages and running costs never are |
 | Interest on debt | 2% of the coins owed, per game day, rounded up, charged at midnight |
-| Refund when a building is removed | 50% of its price (painted areas: per tile), rounded down |
+| Refund when a building is removed | 50% of the coins actually paid for it, rounded down. Pieces that came free with the game refund 0 |
 | Supplier lead time | 30 game minutes (250 ticks) |
 | Largest supplier order | 200 units of one item |
 | Ledger | Totals forever; the latest 200 entries; profit and loss for the latest 30 days |
-| Supplier destinations | Feed pellet: the farm's storage. Every other item: the import hatch (farm storage while no hatch exists) |
+| Supplier destinations | Feed pellet: the supply crate by the farm gate, then other farm storage. Every other item: the import hatch (supply crate, then other farm storage, while no hatch exists) |
 
 Wages, per game day at skill 1. Each skill level above 1 adds 15%. The Owner draws no wage.
 

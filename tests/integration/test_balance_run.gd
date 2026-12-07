@@ -31,11 +31,11 @@ func test_one_day_of_the_empty_scenario_gives_24_rows() -> void:
 	assert_eq(csv.size(), 25, "header + 24 rows")
 	assert_eq(csv[0], ",".join(cols))
 	# Only the core columns (run_hour + 4) are pinned: domain sources add their own after them.
-	assert_eq(_core(csv[1]), "1,500,1,7,19995", "hour 1: tick 500, day 1 07:00; the starting well pump runs for 5 c an hour")
-	assert_eq(_core(csv[24]), "24,12000,2,6,19880", "24 hours of the pump")
+	assert_eq(_core(csv[1]), "1,500,1,7,19992", "hour 1: tick 500, day 1 07:00; the starting well pump and the shack fridge run for 8 c an hour")
+	assert_eq(_core(csv[24]), "24,12000,2,6,19808", "24 hours of running costs")
 	var md: String = run.to_markdown("empty_x.csv")
 	assert_string_contains(md, "# Balance run: empty")
-	assert_string_contains(md, "| coins | 20000 | 19880 | 19880 | 20000 | -120 |")
+	assert_string_contains(md, "| coins | 20000 | 19808 | 19808 | 20000 | -192 |")
 	assert_string_contains(md, "empty_x.csv")
 	assert_string_contains(md, "## Checks against CONTENT §12")
 
@@ -56,7 +56,7 @@ func test_metric_sources_register_in_order() -> void:
 	var first: Array = run.rows[0]
 	assert_eq(first.size(), 6)
 	var structures: int = first[5]
-	assert_eq(structures, 17, "10 starting structures + 7 placed by the scenario")
+	assert_eq(structures, 18, "11 starting structures + 7 placed by the scenario")
 
 
 func test_duplicate_sources_and_columns_are_refused() -> void:
