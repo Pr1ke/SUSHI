@@ -201,9 +201,9 @@ func test_off_screen_tanks_skip_boids() -> void:
 	cam.look_at_from_position(target + Vector3(500.0, 20.0, 520.0), target + Vector3(480.0, 0.0, 500.0))
 	_view.update_views(1.0 / 60.0)
 	assert_false(_view.is_on_screen(near_id), "far off screen")
-	var pending: float = _view.tank_view(near_id).pending_dt
+	var waited: float = _view.tank_view(near_id).pending_dt
 	_view.update_views(1.0 / 60.0)
-	assert_gt(_view.tank_view(near_id).pending_dt, pending, "its boids wait")
+	assert_gt(_view.tank_view(near_id).pending_dt, waited, "its boids wait")
 	cam.free()
 
 

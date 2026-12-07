@@ -180,6 +180,7 @@ func update_view(dt: float, on_screen: bool) -> void:
 		_splash_t -= dt
 		if on_screen and _splash_t <= 0.0 and school.count > 0 and school.frenzy > 0.4:
 			_splash_t = FRENZY_SPLASH_EVERY * _rng.randf_range(0.6, 1.4)
+			@warning_ignore("integer_division")
 			var n: int = 3 + mini(school.count / 5, 4)
 			_emit_splash(FEED_POINT + Vector3(_rng.randf_range(-0.2, 0.2), 0.0, _rng.randf_range(-0.2, 0.2)),
 					n, 0.85)
