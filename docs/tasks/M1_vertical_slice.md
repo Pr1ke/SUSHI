@@ -416,7 +416,7 @@ Notes for next agent: —
 ---
 
 ### M1-12 · Economy v1 and supplier
-Status: todo · Branch: — · Workstream: SYS · Depends on: M1-05
+Status: in-progress · Branch: task/M1-12-economy · Workstream: SYS · Depends on: M1-05
 Read: GDD §12 · CONTENT §11
 
 Build:
