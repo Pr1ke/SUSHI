@@ -7,7 +7,8 @@ extends RefCounted
 ##
 ## Reachability: an item is reachable when the supplier sells it, a species is
 ## harvested as it, a crop yields it, or a recipe whose inputs are all reachable
-## makes it (repeated until nothing changes). Fry and seeds are always for sale
+## makes it (repeated until nothing changes), or it is what spoiled food becomes
+## ([member BalanceDef.spoiled_item]). Fry and seeds are always for sale
 ## (CONTENT §11), so species and crops count as sources.
 
 var _db: ContentDB
@@ -54,6 +55,9 @@ func _check_reachability() -> void:
 		reachable[species.harvest_item] = true
 	for crop: CropDef in _db.all_crops():
 		reachable[crop.yield_item] = true
+	# Spoiled food turns into this item (M1-05).
+	if not _db.balance().spoiled_item.is_empty():
+		reachable[_db.balance().spoiled_item] = true
 	var changed: bool = true
 	while changed:
 		changed = false
