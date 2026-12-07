@@ -24,6 +24,7 @@ extends Node3D
 ## that event on every tank of the map once, `--tank-fx-at=<s>` seconds (default
 ## 1.5) after the view started. The sim's own events fire while a scenario is
 ## set up, before any view exists, so a shot would never show them otherwise.
+## `--no-tanks` draws no tanks at all (a bench baseline: see tools/bench.ps1).
 
 ## Tanks re-read per batch of sim ticks (every tank about every 2 s at 1×
 ## with 30 tanks and one batch per frame at 60 fps, more often with fewer).
@@ -61,6 +62,10 @@ func _ready() -> void:
 	fx = TankFx.new()
 	fx.name = "Fx"
 	add_child(fx)
+	if UserArgs.has_flag("no-tanks"):
+		visible = false
+		process_mode = Node.PROCESS_MODE_DISABLED
+		return
 	SimDriver.world_changed.connect(show_world)
 	SimDriver.ticks_advanced.connect(_on_ticks_advanced)
 	_debug_fx = StringName(UserArgs.get_value("tank-fx"))

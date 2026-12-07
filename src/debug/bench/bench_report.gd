@@ -45,6 +45,11 @@ var focus: String = ""
 var date: String = ""
 ## Duration of every measured frame, in ms.
 var frame_ms: PackedFloat64Array = PackedFloat64Array()
+## Render time of every measured frame, all viewports summed, in ms (from
+## RenderingServer.viewport_get_measured_render_time_*). Empty when headless.
+var render_gpu_ms: PackedFloat64Array = PackedFloat64Array()
+## See [member render_gpu_ms]; the CPU side of rendering.
+var render_cpu_ms: PackedFloat64Array = PackedFloat64Array()
 ## Duration of every measured sim tick, in ms.
 var tick_ms: PackedFloat64Array = PackedFloat64Array()
 ## Ticks run while measuring.
@@ -116,6 +121,11 @@ func to_markdown() -> String:
 	md.append("| Frame ms (average) | %.2f |" % TickStats.average(frame_ms))
 	md.append("| Frame ms (p99) | %.2f |" % TickStats.percentile(frame_ms, 99.0))
 	md.append("| Frame ms (max) | %.2f |" % TickStats.percentile(frame_ms, 100.0))
+	if not render_gpu_ms.is_empty():
+		md.append("| Render GPU ms (average) | %.3f |" % TickStats.average(render_gpu_ms))
+		md.append("| Render GPU ms (p99) | %.3f |" % TickStats.percentile(render_gpu_ms, 99.0))
+		md.append("| Render CPU ms (average) | %.3f |" % TickStats.average(render_cpu_ms))
+		md.append("| Render CPU ms (p99) | %.3f |" % TickStats.percentile(render_cpu_ms, 99.0))
 	md.append("")
 	md.append("## Sim ticks")
 	md.append("")
