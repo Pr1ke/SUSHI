@@ -6,10 +6,10 @@
   "commands": [],
   "advance_minutes": 0,
   "camera_presets": {
-    "shack": {"map": "shack", "focus": [8, 6], "yaw_step": 0, "size": 13},
-    "shack_r1": {"map": "shack", "focus": [8, 6], "yaw_step": 1, "size": 13},
-    "shack_r2": {"map": "shack", "focus": [8, 6], "yaw_step": 2, "size": 13},
-    "shack_r3": {"map": "shack", "focus": [8, 6], "yaw_step": 3, "size": 13},
+    "shack": {"map": "shack", "focus": [8, 6], "yaw_step": 0, "size": 14},
+    "shack_r1": {"map": "shack", "focus": [8, 6], "yaw_step": 1, "size": 14},
+    "shack_r2": {"map": "shack", "focus": [8, 6], "yaw_step": 2, "size": 14},
+    "shack_r3": {"map": "shack", "focus": [8, 6], "yaw_step": 3, "size": 14},
     "kitchen": {"map": "shack", "focus": [9, 3], "yaw_step": 0, "size": 8},
     "farm": {"map": "farm", "focus": [81, 152.5], "yaw_step": 0, "size": 16}
   },

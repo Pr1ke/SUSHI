@@ -8,7 +8,7 @@ extends MapView
 ## its floor and walls when a style is painted.
 
 ## Ortho size the camera starts at: the whole 16 x 12 room on screen.
-const START_SIZE: float = 13.0
+const START_SIZE: float = 14.0
 
 ## The room's light rig.
 var rig: InteriorLightRig = null
