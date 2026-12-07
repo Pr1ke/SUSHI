@@ -91,6 +91,7 @@ func rebuild() -> void:
 		_views[s.id] = view
 		_order.append(s.id)
 		_read(s.id)
+		view.snap_to_targets()
 		# Pre-warm so a fresh view (load, screenshot) shows a swimming school.
 		for i: int in 30:
 			view.pending_dt = 1.0 / 30.0

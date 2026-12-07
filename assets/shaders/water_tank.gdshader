@@ -16,7 +16,7 @@ uniform vec4 deep_color : source_color = vec4(0.106, 0.431, 0.541, 1.0);   // se
 uniform vec4 surface_color : source_color = vec4(0.435, 0.839, 0.816, 1.0); // sea_shallow
 uniform vec4 highlight_color : source_color = vec4(0.910, 1.0, 0.973, 1.0); // sea_foam
 // Fog per metre of water the view ray crosses.
-uniform float fog_density = 1.1;
+uniform float fog_density = 0.7;
 uniform float min_alpha : hint_range(0.0, 1.0) = 0.18;
 uniform float max_alpha : hint_range(0.0, 1.0) = 0.86;
 uniform float surface_alpha : hint_range(0.0, 1.0) = 0.42;
@@ -49,11 +49,13 @@ void fragment() {
 		ivec2 q = ivec2(FRAGCOORD.xy) % 4;
 		int bi = q.x + q.y * 4;
 		float bayer[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
-		base = mix(base, murk_color.rgb, step((bayer[bi] + 0.5) / 16.0, m * 0.8));
+		base = mix(base, murk_color.rgb, step((bayer[bi] + 0.5) / 16.0, m));
 	} else {
 		base = mix(base, murk_color.rgb, m * 0.7);
 	}
 	float a = mix(min(min_alpha + m * 0.4, max_alpha), max_alpha, fog);
+	// Murky water is nearly opaque: the fish fade into it.
+	a = mix(a, 0.97, m * 0.85);
 	vec3 col = base;
 
 	if (wn.y > 0.5) {

@@ -33,9 +33,9 @@ const HOPPER: Vector3 = Vector3(0.78, 1.36, 0.42)
 const FEED_POINT: Vector3 = Vector3(0.42, 1.02, 0.24)
 const SPOUT: Vector3 = Vector3(-0.62, 1.02, -0.42)
 ## Fish length scale of a market-size fish (the model is 0.6 m long at 1).
-const MARKET_SCALE: float = 0.85
-## Smallest fish scale drawn (fry stay visible: about 3 pixels at zoom 22).
-const MIN_SCALE: float = 0.28
+const MARKET_SCALE: float = 0.9
+## Smallest fish scale drawn (fry stay visible: about 4 pixels long at zoom 22).
+const MIN_SCALE: float = 0.34
 ## Seconds of full feeding frenzy after a `fed` event, then the fade-out.
 const FRENZY_HOLD: float = 2.6
 const FRENZY_FADE: float = 1.4
@@ -190,6 +190,15 @@ func update_view(dt: float, on_screen: bool) -> void:
 			if _fx != null:
 				_fx.bubbles(to_global(Vector3(SPOUT.x, FLOOR_Y + 0.45, SPOUT.z)), 1, 0.06,
 						global_position.y + WATER_Y - 0.03, _rng, 0.0)
+
+
+## Jumps the drawn size, stress and murk to the sim's values (a fresh view
+## shows the tank as it is, without fading in).
+func snap_to_targets() -> void:
+	school.fish_scale = target_scale
+	school.stress = target_stress
+	murk = target_murk
+	_apply_murk()
 
 
 ## Moves the school by the time it has been waiting (capped, so a school that
