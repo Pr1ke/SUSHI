@@ -69,7 +69,7 @@ Notes for next agent:
 ---
 
 ### M1-02 · Fish and tank visuals
-Status: todo · Branch: — · Workstream: VIEW · Depends on: M0-09, M1-01 (stub the data if M1-01 isn't done)
+Status: in-progress · Branch: task/M1-02-fish-visuals · Workstream: VIEW · Depends on: M0-09, M1-01 (stub the data if M1-01 isn't done)
 Read: ART §7, §8 · TECH §5
 
 Build:
