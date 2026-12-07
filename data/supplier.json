@@ -1,10 +1,10 @@
 [
-  {"id": "cucumber", "price": 15},
-  {"id": "egg", "price": 10},
-  {"id": "feed_pellet", "price": 6},
-  {"id": "nori_sheet", "price": 10},
-  {"id": "rice", "price": 12},
-  {"id": "rice_vinegar", "price": 8},
-  {"id": "salmon_portion", "price": 90, "_note": "1.6 x the target homegrown cost (CONTENT 11)."},
-  {"id": "sugar", "price": 4}
+  {"id": "cucumber", "price": 15, "dest": "hatch"},
+  {"id": "egg", "price": 10, "dest": "hatch"},
+  {"id": "feed_pellet", "price": 6, "dest": "farm"},
+  {"id": "nori_sheet", "price": 10, "dest": "hatch"},
+  {"id": "rice", "price": 12, "dest": "hatch"},
+  {"id": "rice_vinegar", "price": 8, "dest": "hatch"},
+  {"id": "salmon_portion", "price": 90, "dest": "hatch", "_note": "1.6 x the target homegrown cost (CONTENT 11)."},
+  {"id": "sugar", "price": 4, "dest": "hatch"}
 ]

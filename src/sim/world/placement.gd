@@ -50,11 +50,9 @@ static func check_footprint(world: SimWorld, grid: WorldGrid, def: PlaceableDef,
 	return ""
 
 
-## Checks the wallet can pay [param amount] coins (step 6).
+## Checks the wallet can pay [param amount] coins, credit included (step 6).
 static func check_cost(world: SimWorld, amount: int) -> String:
-	if WalletSystem.can_afford(world, amount):
-		return ""
-	return "Not enough coins (needs %d, you have %d)" % [amount, WalletSystem.balance(world)]
+	return WalletSystem.purchase_block(world, amount)
 
 
 ## Puts a new structure on [param grid] (no validation): allocates its entity
