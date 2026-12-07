@@ -57,7 +57,7 @@ static func hourly_running_costs(world: SimWorld) -> int:
 
 
 ## Coins of wages due per game day now (0 without staff).
-static func daily_wages(world: SimWorld) -> int:
+static func total_daily_wages(world: SimWorld) -> int:
 	var total: int = 0
 	for s: SimSystem in world.systems:
 		if s.has_method(WAGE_METHOD):
@@ -73,7 +73,7 @@ func _settle(world: SimWorld) -> void:
 			WalletSystem.add(world, -hourly_running_costs(world), &"running_costs", day - 1 if hour == 0 else day)
 		elif e.type == ClockSystem.EVENT_DAY:
 			var ended: int = DataRead.as_int(e.data.get("day")) - 1
-			WalletSystem.add(world, -daily_wages(world), &"wages", ended)
+			WalletSystem.add(world, -total_daily_wages(world), &"wages", ended)
 			var debt: int = maxi(-WalletSystem.balance(world), 0)
 			var interest: int = ceili(debt * world.content.balance().credit_interest_per_day)
 			WalletSystem.add(world, -interest, &"interest", ended)

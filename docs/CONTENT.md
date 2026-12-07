@@ -390,3 +390,29 @@ Times are in **real play time** at 1×, assuming competent but unhurried play.
 - **The shack (interior map, 16 × 12):** the import hatch, a 4-tile belt from the hatch, a rice cooker, a nigiri station, a maki station, a pass, a wash station, a waste bin, a 4-seat counter and one table for 2, and a fridge
 - **The Owner**, 20,000 c, and full supplier access.
 - Notebook goals 1–3: "Stock your first tank", "Plant rice", "Serve your first plate".
+
+## 14. Economy (added by M1-12)
+Numbers live in `data/balance.json` (sections `economy` and `wages`) and `data/supplier.json`.
+
+| Constant | Value |
+|---|---|
+| Co-op credit limit (baseline, fixed) | 5,000 c. Purchases are blocked at the limit; wages and running costs never are |
+| Interest on debt | 2% of the coins owed, per game day, rounded up, charged at midnight |
+| Refund when a building is removed | 50% of its price (painted areas: per tile), rounded down |
+| Supplier lead time | 30 game minutes (250 ticks) |
+| Largest supplier order | 200 units of one item |
+| Ledger | Totals forever; the latest 200 entries; profit and loss for the latest 30 days |
+| Supplier destinations | Feed pellet: the farm's storage. Every other item: the import hatch (farm storage while no hatch exists) |
+
+Wages, per game day at skill 1. Each skill level above 1 adds 15%. The Owner draws no wage.
+
+| Role | Wage |
+|---|---|
+| Fish handler | 60 |
+| Farmer | 60 |
+| Porter | 50 |
+| Cook | 80 |
+| Server | 55 |
+| Dishwasher | 45 |
+
+Running costs per hour are the per-building column in §4 and §5 (`running_cost_per_hour`). Ledger categories: `building`, `land`, `seeds`, `fry`, `supplier`, `running_costs`, `wages`, `interest`, `refund`, `debug`, and later `sales`. Buildings, land, refunds and debug are capital moves and stay out of the operating profit.
