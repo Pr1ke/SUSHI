@@ -236,6 +236,7 @@ Restaurant interior: starts at 16 × 12 tiles, counting the 1-tile wall ring (so
 | Storage | Size | Climate | Capacity (crates) | Cost | Running cost per hour | Unlock |
 |---|---|---|---|---|---|---|
 | Storage shelf | 2 × 1 | Ambient | 6 | 300 | 0 | start |
+| Supply crate (M1-12) | 2 × 1 | Ambient | 8 | 150 (one is free at the start) | 0 | start |
 | Cold storage | 2 × 2 | Cold (×0.25 decay) | 16 | 2,500 | 10 | start (§10 lists it under L2; it moves there once research exists) |
 | Pantry fridge (restaurant) | 1 × 1 | Cold (×0.25 decay) | 4 | 1,200 | 3 | start |
 
@@ -388,7 +389,34 @@ Times are in **real play time** at 1×, assuming competent but unhurried play.
   - a 6 × 6 field (unplanted)
   - a well pump
   - 1 empty round tank, connected by a short pipe to a sea intake that is stubbed but unbuilt
+  - a free **supply crate** (2 × 1, 8 crates, ambient) by the farm gate beside the road, where the supplier van unloads feed (M1-12)
   - an export dock linked to the shack, and the shack's facade at the town edge (a farm structure carrying `interior_map: "shack"`)
 - **The shack (interior map, 16 × 12 including walls):** the import hatch, a 4-tile belt from the hatch (deferred to M2-04, when belts exist; its tiles are kept free), a rice cooker, a nigiri station, a maki station, a pass, a wash station, a waste bin, a 4-seat counter and one table for 2, and a fridge
 - **The Owner**, 20,000 c, and full supplier access.
 - Notebook goals 1–3: "Stock your first tank", "Plant rice", "Serve your first plate".
+
+## 14. Economy (added by M1-12)
+Numbers live in `data/balance.json` (sections `economy` and `wages`) and `data/supplier.json`.
+
+| Constant | Value |
+|---|---|
+| Co-op credit limit (baseline, fixed) | 5,000 c. Purchases are blocked at the limit; wages and running costs never are |
+| Interest on debt | 2% of the coins owed, per game day, rounded up, charged at midnight |
+| Refund when a building is removed | 50% of the coins actually paid for it, rounded down. Pieces that came free with the game refund 0 |
+| Supplier lead time | 30 game minutes (250 ticks) |
+| Largest supplier order | 200 units of one item |
+| Ledger | Totals forever; the latest 200 entries; profit and loss for the latest 30 days |
+| Supplier destinations | Feed pellet: the supply crate by the farm gate, then other farm storage. Every other item: the import hatch (supply crate, then other farm storage, while no hatch exists) |
+
+Wages, per game day at skill 1. Each skill level above 1 adds 15%. The Owner draws no wage.
+
+| Role | Wage |
+|---|---|
+| Fish handler | 60 |
+| Farmer | 60 |
+| Porter | 50 |
+| Cook | 80 |
+| Server | 55 |
+| Dishwasher | 45 |
+
+Running costs per hour are the per-building column in §4 and §5 (`running_cost_per_hour`). Ledger categories: `building`, `land`, `seeds`, `fry`, `supplier`, `running_costs`, `wages`, `interest`, `refund`, `debug`, and later `sales`. Buildings, land, refunds and debug are capital moves and stay out of the operating profit.

@@ -1,4 +1,4 @@
 [
-  {"id": "feed_pellet", "price": 6},
-  {"id": "rice_vinegar", "price": 8}
+  {"id": "feed_pellet", "price": 6, "dest": "farm"},
+  {"id": "rice_vinegar", "price": 8, "dest": "hatch"}
 ]

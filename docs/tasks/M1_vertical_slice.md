@@ -481,7 +481,7 @@ Notes for next agent: —
 ---
 
 ### M1-12 · Economy v1 and supplier
-Status: todo · Branch: — · Workstream: SYS · Depends on: M1-05
+Status: review · Branch: task/M1-12-economy · Workstream: SYS · Depends on: M1-05
 Read: GDD §12 · CONTENT §11
 
 Build:
@@ -494,9 +494,26 @@ Build:
 
 - Orchestrator note (M1-01): replace `FeedTankCommand`'s placeholder (it buys pellets on the spot at the supplier price) with real feed from storage or a supplier order.
 Acceptance:
-- [ ] Tests: the ledger sums match, the credit limit blocks purchases but not wages, and supplier deliveries arrive on time.
+- [x] Tests: the ledger sums match, the credit limit blocks purchases but not wages, and supplier deliveries arrive on time (`tests/sim/test_economy.gd`, `test_supplier.gd`, `tests/integration/test_economy_save.gd`).
 
-Notes for next agent: —
+Notes for next agent:
+- **Files** (`src/sim/economy/`):
+  - `WalletSystem` (kept its M0-05 name and id `wallet`; now owns the coins and the `Ledger`). Static helpers: `balance`, `credit_limit`, `available`, `can_afford`, `purchase_block` (the player-facing reason), `spend`, `add` (never refuses; optional `day` for midnight charges).
+  - `Ledger`: totals per category, the latest 200 entries, daily profit and loss for the latest 30 days (`day_income`, `day_costs`, `day_profit` = operating, capital moves excluded, `day_net`). Categories are listed in CONTENT §14. `Ledger.category_of(reason)` maps command ids to categories.
+  - `EconomySystem`: hourly running costs (sum of `running_cost_per_hour` of every placed structure), daily wages and daily interest on debt, all charged from the clock's `hour_started` and `day_started` events, so fast-forward charges the same. Midnight charges belong to the day that ended.
+  - `SupplierSystem`, `SupplierOrder`, `SupplyTarget`, `BuyFromSupplierCommand`: orders are paid at once, a van arrives after `supplier_lead_minutes` (250 ticks), goods unload into the buffers `SupplyTarget` resolves. A full or missing target keeps the order pending (state `waiting`), retries every tick, and pushes `supplier_blocked` every game hour. Nothing is lost or refunded.
+  - `RemoveStructureCommand` refunds 50% (`refund_fraction`; painted areas per tile). Placement and painting already charged; they now go through `WalletSystem.purchase_block`, so the credit limit applies everywhere (buildings, land, fry, seeds, supplier).
+  - `FeedTankCommand` no longer buys on the spot: it takes the species' feed item from the storages, then the loose crates, of the tank's map (`No feed_pellet in storage ...` if none). The `livestock` scenario spawns a pile of pellets; `LivestockTestSupport.stock_salmon` drops one.
+- **Data:** `balance.json` economy keys (`credit_limit` 5,000, `credit_interest_per_day` 0.02, `refund_fraction`, `supplier_lead_minutes`, `supplier_max_units`, `import_hatch_def`, `ledger_days`, `ledger_entries`) and a new `wages` section (`wage_per_day` by role, `wage_skill_step`; `BalanceDef.wage_for(role, skill)`). `supplier.json` entries got `dest` (`hatch` or `farm`; only the feed pellet is `farm`). All numbers are in CONTENT §14, which I added (CONTENT had no wage, credit or lead-time numbers besides the 30 minutes).
+- **M1-17 plugs the import hatch in** by adding a placeable with the id in `balance.economy.import_hatch_def` (`import_hatch`) whose structure has an `ItemBuffer` reachable through `Inventory.holders_at(world, map, structure.origin)` (any role but OUTPUT, not loose). `SupplyTarget.buffers` picks it first for `dest: hatch` items and falls back to farm storage when the hatch is missing or full. No code change in the supplier is needed. Fry and seeds are still bought on the spot by `StockFryCommand` and `PlantCropCommand` (they aren't items), at the CONTENT price.
+- **M1-06 plugs wages in** by giving `StaffSystem` a method `daily_wages(world: SimWorld) -> int` (any registered system with that method is summed by `EconomySystem.total_daily_wages`); use `world.content.balance().wage_for(role, skill)` per staff member (the Owner pays 0). Add new roles to `BalanceDef.WAGE_ROLES` and `data/balance.json`. `tests/support/fake_payroll_system.gd` is the stand-in used in tests.
+- **The supplier van bean** is view only: the sim pushes `supplier_dispatched` (data has `arrive_tick`, `lead_ticks`), `supplier_arrived`, `supplier_delivered` and `supplier_blocked` with the order id as entity. A `CharacterSource` should emit one van snapshot per order in `SupplierSystem.orders()` (position from `ordered_tick` to `arrive_tick` along the road to `SupplyTarget.gate(...)`; standing at the gate while `state == waiting`). No character is built here.
+- **Decisions and gotchas.**
+  - Starting structures have running costs now (well pump 5 c and shack fridge 3 c an hour), so an unattended `empty` scenario loses 192 c a day. Tests that pinned the balance were updated.
+  - Refunds use `PlacedStructure.paid` (coins actually paid, saved only when > 0; old saves read 0), so starting pieces refund nothing.
+  - The new game places a free `supply_crate` (2 x 1, 8 crates, `data/map.json` start structure at 60,130 beside the road). `SupplyTarget` fills it first for farm orders (`balance.supply_crate_def`), then other farm storage. If everything is full the order waits and `supplier_blocked` repeats hourly.
+  - Wages and running costs can push the balance below the credit limit; purchases stay blocked until it recovers (D10: no game over).
+  - `supplier_blocked` fires only when a step lands exactly on an hour multiple of the first failure, so 30-minute fast-forward steps may skip it; the order itself stays pending.
 
 ---
 

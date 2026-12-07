@@ -16,9 +16,11 @@ extends RefCounted
 
 ## Section ids, in file order. Every one must be present exactly once.
 const SECTIONS: Array[StringName] = [&"economy", &"restaurant", &"freshness", &"quality", &"crops", &"livestock",
-		&"storage"]
+		&"storage", &"wages"]
 ## Quality grades from worst to best (CONTENT §6).
 const GRADES: Array[StringName] = [&"C", &"B", &"A", &"S"]
+## Staff roles that draw a wage (M1-06 may add roles here and in the data).
+const WAGE_ROLES: Array[StringName] = [&"fish_handler", &"farmer", &"porter", &"cook", &"server", &"dishwasher"]
 
 # economy
 ## Coins at the start of a new game.
@@ -28,6 +30,27 @@ var seed_price_per_tile: int = 0
 ## Price of one land plot (32 x 32 tiles) next to land the player owns. Placeholder:
 ## CONTENT has no land price yet (M0-05 picked 5,000; M1-12 tunes it).
 var land_plot_price: int = 0
+## Coins the Fishermen's Co-op lets the player go below zero (GDD §12). At the
+## limit purchases are blocked; wages and running costs never are. Baseline: fixed
+## (the credit line growing with assets comes later).
+var credit_limit: int = 0
+## Daily interest on debt (coins below zero), as a fraction. Charged at midnight.
+var credit_interest_per_day: float = 0.0
+## Fraction of the price refunded when the player removes a building (D10).
+var refund_fraction: float = 0.0
+## Game minutes from a supplier order to its delivery (CONTENT §11).
+var supplier_lead_minutes: int = 0
+## Most units of one item a single supplier order may hold.
+var supplier_max_units: int = 0
+## Id of the import hatch building. M1-17 adds it; until then orders for the
+## restaurant fall back to farm storage.
+var import_hatch_def: StringName = &""
+## Id of the supply crate by the farm gate, where farm deliveries unload first.
+var supply_crate_def: StringName = &""
+## Days of daily profit and loss the ledger keeps.
+var ledger_days: int = 0
+## Latest individual ledger entries the ledger keeps (totals are kept forever).
+var ledger_entries: int = 0
 
 # restaurant
 ## Default opening hours of a restaurant.
@@ -100,6 +123,13 @@ var crate_units: int = 0
 ## The item spoiled food turns into when its freshness reaches 0 (compost).
 var spoiled_item: StringName = &""
 
+# wages
+## Coins per game day for a skill-1 staff member, by role (CONTENT §1). The Owner
+## draws no wage.
+var wage_per_day: Dictionary[StringName, int] = {}
+## Wage growth per skill level above 1 (GDD §11: wages scale with skill).
+var wage_skill_step: float = 0.0
+
 
 ## The multiplier of [param grade] (1.0 for an unknown grade).
 func grade_multiplier(grade: StringName) -> float:
@@ -122,6 +152,15 @@ func read_section(r: ContentEntryReader) -> void:
 			starting_coins = r.req_int("starting_coins", 0)
 			seed_price_per_tile = r.req_int("seed_price_per_tile", 0)
 			land_plot_price = r.req_int("land_plot_price", 0)
+			credit_limit = r.req_int("credit_limit", 0)
+			credit_interest_per_day = r.req_float("credit_interest_per_day", 0.0, 1.0)
+			refund_fraction = r.req_float("refund_fraction", 0.0, 1.0)
+			supplier_lead_minutes = r.req_int("supplier_lead_minutes", 0, 1440)
+			supplier_max_units = r.req_int("supplier_max_units", 1, 10000)
+			import_hatch_def = r.req_key("import_hatch_def")
+			supply_crate_def = r.req_key("supply_crate_def")
+			ledger_days = r.req_int("ledger_days", 1, 365)
+			ledger_entries = r.req_int("ledger_entries", 1, 10000)
 		&"restaurant":
 			opening_hours = TimeWindow.read_list(r, "opening_hours", true)
 			arrival_groups_per_hour = r.req_float("arrival_groups_per_hour", 0.0, 1000.0)
@@ -159,6 +198,13 @@ func read_section(r: ContentEntryReader) -> void:
 		&"storage":
 			crate_units = r.req_int("crate_units", 1, 1000)
 			spoiled_item = r.req_ref("spoiled_item", &"items")
+		&"wages":
+			var roles: ContentEntryReader = r.object("wage_per_day", true)
+			if roles != null:
+				for role: StringName in WAGE_ROLES:
+					wage_per_day[role] = roles.req_int(String(role), 0)
+				roles.finish()
+			wage_skill_step = r.req_float("wage_skill_step", 0.0, 2.0)
 		_:
 			var names: PackedStringArray = []
 			for section: StringName in SECTIONS:
@@ -175,3 +221,10 @@ func _read_grades(r: ContentEntryReader) -> void:
 	for grade: StringName in GRADES:
 		grade_multipliers[grade] = grades.req_float(String(grade), 0.0, 10.0, true)
 	grades.finish()
+
+
+## The daily wage of a staff member of [param role] with [param skill] (1..5), in
+## coins. 0 for roles without a wage (the Owner).
+func wage_for(role: StringName, skill: int = 1) -> int:
+	var base: int = wage_per_day.get(role, 0)
+	return roundi(base * (1.0 + wage_skill_step * maxi(skill - 1, 0)))

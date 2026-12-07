@@ -66,6 +66,11 @@
     "_note": "GDD 8.3, painted as an area; bunds are drawn automatically (M1-04). Free for now, like the field (M0-05)."
   },
   {
+    "id": "supply_crate", "name": "Supply crate", "kind": "storage", "category": "farm", "size": [2, 1],
+    "storage": "ambient", "capacity": 8, "cost": 150, "unlock": "start",
+    "_note": "GDD 12 and CONTENT 6 (M1-12): the open crate by the farm gate where the supplier van unloads fry, seeds and feed. One is placed free at the start. An ordinary ambient storage otherwise (8 crates)."
+  },
+  {
     "id": "storage_shelf", "name": "Storage shelf", "kind": "storage", "category": "farm", "size": [2, 1],
     "storage": "ambient", "capacity": 6, "cost": 300, "unlock": "start",
     "_note": "GDD 8.5 shelves (ambient, no effect on freshness). Size, capacity and price added by M1-05 (CONTENT 6 Storage)."

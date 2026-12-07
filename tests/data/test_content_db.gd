@@ -77,7 +77,7 @@ func test_balance_sections() -> void:
 	sections.append({"id": "weather", "rain": 1})
 	var db: ContentDB = _with({"balance.json": JSON.stringify(sections)})
 	assert_eq(db.error_lines(), PackedStringArray([
-		"balance.json [weather]: unknown section (expected one of economy, restaurant, freshness, quality, crops, livestock, storage)",
+		"balance.json [weather]: unknown section (expected one of economy, restaurant, freshness, quality, crops, livestock, storage, wages)",
 		"balance.json: missing section \"economy\"",
 	]))
 
@@ -109,7 +109,7 @@ func test_reachability_follows_recipe_chains() -> void:
 	]))
 	# Selling rice reconnects shari, but not the mill's outputs.
 	var supplier: Array = JSON.parse_string(_base["supplier.json"])
-	supplier.append({"id": "rice", "price": 12})
+	supplier.append({"id": "rice", "price": 12, "dest": "hatch"})
 	db = _with({"crops.json": "[]", "supplier.json": JSON.stringify(supplier)})
 	assert_eq(db.error_lines(), PackedStringArray([
 		"items.json [paddy_rice]: unreachable: no species, crop, recipe or supplier offer provides it",

@@ -4,6 +4,7 @@
   "seed": 1102,
   "time": "11:00",
   "commands": [
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 63, "y": 131, "item": "feed_pellet", "qty": 1600, "grade": 1, "freshness": 100}, "_note": "Feed pellets by the supply crate, out of frame (feed_tank takes pellets from the map's storage and loose crates since M1-12)."},
     {"type": "debug_set_coins", "args": {"coins": 1000000}, "_note": "30 tanks cost 120,000 coins."},
     {"type": "place_structure", "args": {"map": "farm", "def": "round_tank", "x": 48, "y": 100, "rotation": 0}},
     {"type": "place_structure", "args": {"map": "farm", "def": "round_tank", "x": 52, "y": 100, "rotation": 0}},

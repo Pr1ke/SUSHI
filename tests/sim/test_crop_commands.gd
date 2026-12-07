@@ -77,10 +77,10 @@ func test_seeds_cost_5_coins_per_tile_planted() -> void:
 
 func test_too_few_coins_is_rejected_and_changes_nothing() -> void:
 	var field: CropPlot = _paint(&"field_plot", Rect2i(12, 0, 2, 2))
-	WalletSystem.of(world).coins = 19
-	assert_eq(_run(PlantCropCommand.new(MAP, Vector2i(12, 0), &"shiso")), "Not enough coins (needs 20, you have 19)")
+	WalletSystem.of(world).coins = 19 - WalletSystem.credit_limit(world)
+	assert_eq(_run(PlantCropCommand.new(MAP, Vector2i(12, 0), &"shiso")), "The Co-op's credit limit stops this purchase (needs 20, you can borrow 19 more)")
 	assert_eq(CropTestSupport.count(field, S.EMPTY), 4)
-	assert_eq(WalletSystem.balance(world), 19)
+	assert_eq(WalletSystem.balance(world), 19 - WalletSystem.credit_limit(world))
 
 
 func test_a_new_plot_can_be_painted_and_planted_in_one_tick() -> void:

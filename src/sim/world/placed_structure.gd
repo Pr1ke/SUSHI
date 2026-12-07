@@ -23,6 +23,9 @@ var layer: int = WorldGrid.Layer.BUILDING
 ## Id of the interior map this building opens into (a restaurant exterior), or
 ## [code]&""[/code]. The interior map itself is created by M1-09.
 var interior_map_id: StringName = &""
+## Coins the player paid for it (0 for pieces that came with the game); a refund
+## is a fraction of this ([RemoveStructureCommand]). Saves without it read 0.
+var paid: int = 0
 
 
 ## The tiles it covers.
@@ -42,6 +45,8 @@ func to_dict() -> Dictionary:
 	}
 	if not interior_map_id.is_empty():
 		out["interior_map"] = String(interior_map_id)
+	if paid > 0:
+		out["paid"] = paid
 	return out
 
 
@@ -55,6 +60,7 @@ static func from_dict(data: Dictionary) -> PlacedStructure:
 	s.rotation = posmod(DataRead.as_int(data.get("rotation")), 4)
 	s.layer = maxi(WorldGrid.LAYER_NAMES.find(DataRead.as_string_name(data.get("layer"))), 0)
 	s.interior_map_id = DataRead.as_string_name(data.get("interior_map"))
+	s.paid = maxi(DataRead.as_int(data.get("paid")), 0)
 	return s
 
 

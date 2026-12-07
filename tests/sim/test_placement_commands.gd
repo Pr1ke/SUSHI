@@ -207,14 +207,15 @@ func test_painting_costs_per_tile() -> void:
 
 
 func test_too_few_coins_is_rejected_and_changes_nothing() -> void:
-	WalletSystem.of(world).coins = 3999
-	assert_eq(_place(&"round_tank", Vector2i(4, 3)), "Not enough coins (needs 4000, you have 3999)")
+	var limit: int = WalletSystem.credit_limit(world)
+	WalletSystem.of(world).coins = 3999 - limit
+	assert_eq(_place(&"round_tank", Vector2i(4, 3)), "The Co-op's credit limit stops this purchase (needs 4000, you can borrow 3999 more)")
 	assert_eq(grid.structure_count(), 0)
 	assert_eq(world.entities.count(), 0, "no entity was allocated")
-	assert_eq(WalletSystem.balance(world), 3999)
-	WalletSystem.of(world).coins = 4999
+	assert_eq(WalletSystem.balance(world), 3999 - limit)
+	WalletSystem.of(world).coins = 4999 - limit
 	assert_eq(GridTestSupport.run(world, BuyLandPlotCommand.new(MAP, Vector2i(1, 0))),
-			"Not enough coins (needs 5000, you have 4999)")
+			"The Co-op's credit limit stops this purchase (needs 5000, you can borrow 4999 more)")
 
 
 # --- definitions ------------------------------------------------------------------------

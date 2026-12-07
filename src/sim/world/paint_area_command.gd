@@ -64,7 +64,9 @@ func validate(world: SimWorld) -> String:
 func apply(world: SimWorld) -> void:
 	var def: PlaceableDef = world.content.placeable(def_id)
 	var cost: int = total_cost(world)
-	placed_id = Placement.build(world, world.map(map_id), def, rect, 0).id
+	var s: PlacedStructure = Placement.build(world, world.map(map_id), def, rect, 0)
+	s.paid = cost
+	placed_id = s.id
 	WalletSystem.spend(world, cost, type_id())
 
 

@@ -4,6 +4,15 @@
     "starting_coins": 20000,
     "seed_price_per_tile": 5,
     "land_plot_price": 5000,
+    "credit_limit": 5000,
+    "credit_interest_per_day": 0.02,
+    "refund_fraction": 0.5,
+    "supplier_lead_minutes": 30,
+    "supplier_max_units": 200,
+    "import_hatch_def": "import_hatch",
+    "supply_crate_def": "supply_crate",
+    "ledger_days": 30,
+    "ledger_entries": 200,
     "_note": "CONTENT 1 (starting coins) and 11 (seeds)."
   },
   {
@@ -90,5 +99,10 @@
     "crate_units": 10,
     "spoiled_item": "compost",
     "_note": "CONTENT 6 (Crates and storage), added by M1-05: one crate holds 10 units of one item; storage capacity is in crates. Spoiled food becomes compost."
+  },
+  {
+    "id": "wages",
+    "wage_per_day": {"fish_handler": 60, "farmer": 60, "porter": 50, "cook": 80, "server": 55, "dishwasher": 45},
+    "wage_skill_step": 0.15
   }
 ]

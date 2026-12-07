@@ -26,6 +26,7 @@
       {"def": "pipe", "at": [40, 117]},
       {"def": "pipe", "at": [41, 117], "_note": "The pipe stops on the beach; the sea intake site is the shallow tile at [35, 117], unbuilt (CONTENT 13)."},
       {"def": "well_pump", "at": [66, 126]},
+      {"def": "supply_crate", "at": [60, 130], "_note": "The supply crate by the farm gate, beside the road: the supplier van unloads here (GDD 12, CONTENT 13)."},
       {"def": "shack", "at": [78, 150], "interior_map": "shack", "_note": "The old shack at the edge of town; clicking it opens its interior map (M1-09)."}
     ],
     "start_areas": [

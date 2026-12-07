@@ -15,6 +15,8 @@ const TANK_B: Vector2i = Vector2i(10, 10)
 const INTAKE: Vector2i = Vector2i(1, 4)
 ## Coins the worlds start with.
 const COINS: int = 100000
+## Where [method stock_salmon] drops its feed pellets (a loose pile).
+const FEED_PILE: Vector2i = Vector2i(9, 9)
 
 
 ## A world with the intake and tank A (connected), every plot owned, plenty of
@@ -56,6 +58,7 @@ static func tank_id_at(world: SimWorld, tile: Vector2i) -> int:
 static func stock_salmon(world: SimWorld, tile: Vector2i, count: int = 20) -> TankState:
 	var id: int = tank_id_at(world, tile)
 	assert(GridTestSupport.run(world, StockFryCommand.new(MAP, id, &"salmon", count)).is_empty())
+	StorageSystem.of(world).drop_loose(world, MAP, FEED_PILE, [ItemStack.of(&"feed_pellet", 40)] as Array[ItemStack])
 	assert(GridTestSupport.run(world, FeedTankCommand.new(MAP, id)).is_empty())
 	return LivestockSystem.of(world).tank(id)
 

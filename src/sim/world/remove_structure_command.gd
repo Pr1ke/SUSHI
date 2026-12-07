@@ -4,10 +4,12 @@ extends SimCommand
 ## [codeblock]
 ## SimDriver.push_command(RemoveStructureCommand.new(&"farm", structure_id))
 ## [/codeblock]
-## There is no refund yet (M1-12 decides). A building that links an interior
+## The owner gets back [member BalanceDef.refund_fraction] (50%) of the coins
+## actually paid for it ([member PlacedStructure.paid]; 0 for pieces that came free with
+## the game), filed as [code]refund[/code]. A building that links an interior
 ## map (the shack facade) can't be removed. Neither can a building marked
 ## [member BuildingDef.fixed] (the front door). Pushes [code]structure_removed[/code]
-## (entity = the id; data [code]map, def[/code]) and destroys the entity.
+## (entity = the id; data [code]map, def, refund[/code]) and destroys the entity.
 
 ## Map id.
 var map_id: StringName = &""
@@ -42,11 +44,20 @@ func validate(world: SimWorld) -> String:
 	return ""
 
 
+## The coins given back for removing [param s]: the refund fraction of what was
+## paid for it, rounded down. Pieces that came free (new game, scenarios) pay 0.
+static func refund_for(world: SimWorld, s: PlacedStructure) -> int:
+	return floori(s.paid * world.content.balance().refund_fraction)
+
+
 ## See [method SimCommand.apply].
 func apply(world: SimWorld) -> void:
 	var s: PlacedStructure = world.map(map_id).remove_structure(structure_id)
+	var refund: int = refund_for(world, s)
 	world.entities.destroy(structure_id)
-	world.events.push(&"structure_removed", structure_id, {"map": String(map_id), "def": String(s.def_id)})
+	WalletSystem.add(world, refund, type_id())
+	world.events.push(&"structure_removed", structure_id,
+			{"map": String(map_id), "def": String(s.def_id), "refund": refund})
 
 
 ## See [method SimCommand.args_to_dict].

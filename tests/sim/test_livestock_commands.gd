@@ -47,9 +47,9 @@ func test_stock_fry_rejections() -> void:
 	assert_eq(_run(StockFryCommand.new(&"nowhere", tank_id, &"salmon", 5)), "Unknown map \"nowhere\"")
 	assert_eq(_run(StockFryCommand.new(MAP, tank_id, &"salmon", 10)), "")
 	assert_eq(_run(StockFryCommand.new(MAP, tank_id, &"salmon", 5)), "The tank already holds fish: harvest it first")
-	WalletSystem.of(world).coins = 100
+	WalletSystem.of(world).coins = 100 - WalletSystem.credit_limit(world)
 	ls.harvest(world, tank_id, 0.0)
-	assert_eq(_run(StockFryCommand.new(MAP, tank_id, &"salmon", 5)), "Not enough coins (300 needed)")
+	assert_eq(_run(StockFryCommand.new(MAP, tank_id, &"salmon", 5)), "The Co-op's credit limit stops this purchase (needs 300, you can borrow 100 more)")
 
 
 func test_a_tank_can_be_named_by_a_tile_of_its_footprint() -> void:
@@ -79,18 +79,27 @@ func test_validate_has_no_side_effects_before_the_first_scan() -> void:
 
 # --- FeedTank ------------------------------------------------------------------------
 
-func test_feed_tank_fills_the_hopper_at_the_supplier_price() -> void:
+func test_feed_tank_takes_feed_from_storage() -> void:
 	assert_eq(_run(FeedTankCommand.new(MAP, tank_id)), "The tank is empty")
 	assert_eq(_run(StockFryCommand.new(MAP, tank_id, &"salmon", 20)), "")
+	assert_eq(_run(FeedTankCommand.new(MAP, tank_id)), "No feed_pellet in storage (order some from the supplier)")
+	var shelf: int = LivestockTestSupport.place(world, &"storage_shelf", Vector2i(12, 12))
+	assert_eq(Inventory.put_at(world, MAP, Vector2i(12, 12), ItemStack.of(&"feed_pellet", 25)), 25)
 	var coins: int = WalletSystem.balance(world)
 	assert_eq(_run(FeedTankCommand.new(MAP, tank_id, 10)), "")
-	assert_eq(WalletSystem.balance(world), coins - 60, "10 pellets at 6 (CONTENT 11)")
+	assert_eq(WalletSystem.balance(world), coins, "no coins change hands: the feed comes from the shelf")
+	assert_eq(world.map(MAP).structure(shelf).def_id, &"storage_shelf")
+	assert_eq(Inventory.count_at(world, MAP, Vector2i(12, 12), &"feed_pellet"), 15)
 	var fed: Array[SimEvent] = _events(LivestockSystem.EVENT_FED)
 	assert_eq(fed.size(), 1)
 	assert_eq(fed[0].entity, tank_id)
 	assert_eq(DataRead.as_string(fed[0].data.get("item")), "feed_pellet")
 	assert_eq(DataRead.as_float(fed[0].data.get("amount")), 10.0)
-	assert_eq(_run(FeedTankCommand.new(MAP, tank_id)), "", "fill up")
+	assert_eq(_run(FeedTankCommand.new(MAP, tank_id)), "", "fill up with what is left")
+	assert_almost_eq(ls.tank(tank_id).feed, 25.0, 0.01, "only 15 more were in stock")
+	assert_eq(_run(FeedTankCommand.new(MAP, tank_id)), "No feed_pellet in storage (order some from the supplier)")
+	assert_eq(Inventory.put_at(world, MAP, Vector2i(12, 12), ItemStack.of(&"feed_pellet", 50)), 50)
+	assert_eq(_run(FeedTankCommand.new(MAP, tank_id)), "")
 	assert_almost_eq(ls.tank(tank_id).feed, 40.0, 0.01, "hopper capacity 40")
 	assert_eq(_run(FeedTankCommand.new(MAP, tank_id)), "The feed hopper is full")
 

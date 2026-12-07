@@ -6,6 +6,7 @@
   "commands": [
     {"type": "place_structure", "args": {"map": "farm", "def": "sea_intake", "x": 35, "y": 117, "rotation": 0}, "_note": "Completes the starting pipe run (36-41, 117)."},
     {"type": "place_structure", "args": {"map": "farm", "def": "round_tank", "x": 42, "y": 120, "rotation": 0}, "_note": "Tank B, no pipe: unconnected."},
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 46, "y": 117, "item": "feed_pellet", "qty": 80, "grade": 1, "freshness": 100}, "_note": "A pile of feed pellets by the tanks (the supplier van delivers to storage once the player has a shelf)."},
     {"type": "stock_fry", "args": {"map": "farm", "x": 42, "y": 116, "species": "salmon", "count": 10}},
     {"type": "feed_tank", "args": {"map": "farm", "x": 42, "y": 116, "amount": 0}},
     {"type": "stock_fry", "args": {"map": "farm", "x": 42, "y": 120, "species": "salmon", "count": 10}},

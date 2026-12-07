@@ -50,8 +50,9 @@ func validate(world: SimWorld) -> String:
 	var cap: int = LivestockSystem.of(world).capacity(world, t, species)
 	if count < 1 or count > cap:
 		return "Stock 1 to %d %s in this tank" % [cap, sp.name]
-	if not WalletSystem.can_afford(world, cost(world)):
-		return "Not enough coins (%d needed)" % cost(world)
+	var block: String = WalletSystem.purchase_block(world, cost(world))
+	if not block.is_empty():
+		return block
 	return ""
 
 
