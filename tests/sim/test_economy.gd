@@ -158,7 +158,7 @@ func test_the_daily_record_is_bounded_and_splits_capital_from_operations() -> vo
 	assert_eq(l.day_profit(6), 560, "buildings are not operating costs")
 	assert_eq(l.day_net(6), -440)
 	assert_eq(l.total(&"sales"), 2100, "lifetime totals are kept")
-	var back: Ledger = Ledger.from_dict(JSON.parse_string(JSON.stringify(l.to_dict())))
+	var back: Ledger = Ledger.from_dict(DataRead.as_dict(JSON.parse_string(JSON.stringify(l.to_dict()))))
 	assert_eq(back.to_dict(), l.to_dict())
 	l.max_entries = 5
 	l.record(9, 9, &"sales", 1)

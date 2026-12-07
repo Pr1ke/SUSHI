@@ -47,9 +47,9 @@ func test_stock_fry_rejections() -> void:
 	assert_eq(_run(StockFryCommand.new(&"nowhere", tank_id, &"salmon", 5)), "Unknown map \"nowhere\"")
 	assert_eq(_run(StockFryCommand.new(MAP, tank_id, &"salmon", 10)), "")
 	assert_eq(_run(StockFryCommand.new(MAP, tank_id, &"salmon", 5)), "The tank already holds fish: harvest it first")
-	WalletSystem.of(world).coins = 100
+	WalletSystem.of(world).coins = 100 - WalletSystem.credit_limit(world)
 	ls.harvest(world, tank_id, 0.0)
-	assert_eq(_run(StockFryCommand.new(MAP, tank_id, &"salmon", 5)), "Not enough coins (300 needed)")
+	assert_eq(_run(StockFryCommand.new(MAP, tank_id, &"salmon", 5)), "The Co-op's credit limit stops this purchase (needs 300, you can borrow 100 more)")
 
 
 func test_a_tank_can_be_named_by_a_tile_of_its_footprint() -> void:

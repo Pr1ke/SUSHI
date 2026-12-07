@@ -202,7 +202,7 @@ func test_driver_context_drives_the_sim_driver() -> void:
 	assert_eq(world.commands.size(), 1, "pushed through SimDriver.push_command")
 	assert_true(_exec(ctx, "ff 1d").success)
 	assert_eq(world.clock.day(), 2)
-	assert_eq(WalletSystem.balance(world), 321, "the queued command applied during ff")
+	assert_eq(WalletSystem.balance(world), 321 - 24 * 5, "the queued command applied during ff, then a day of the pump's running cost")
 	assert_signal_emitted(SimDriver, "ticks_advanced")
 	assert_eq(SimDriver.advance_frame(5.0), 0, "the jump's own wall time is not owed afterwards")
 	SimDriver.set_world(saved_world)

@@ -130,7 +130,7 @@ func test_advance_applies_queued_commands() -> void:
 	world.commands.push(DebugSetCoinsCommand.new(77))
 	var events: Array[SimEvent] = []
 	SimAdvance.run(world, 60.0, true, events)
-	assert_eq(WalletSystem.balance(world), 77)
+	assert_eq(WalletSystem.balance(world), 77 - 5, "set, then one hour of the starting well pump (5 c)")
 
 
 func test_speed_16_fits_under_the_tick_cap_at_60_fps() -> void:
