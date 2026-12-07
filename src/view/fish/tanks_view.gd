@@ -19,6 +19,11 @@ extends Node3D
 ##     var tanks: TanksView = TanksView.new()
 ##     tanks.map_id = &"farm"
 ##     world_view.add_child(tanks)      # follows SimDriver by itself
+##
+## Debug (screenshots): `--tank-fx=fed|harvested|stocked|water_changed` replays
+## that event on every tank of the map once, `--tank-fx-at=<s>` seconds (default
+## 1.5) after the view started. The sim's own events fire while a scenario is
+## set up, before any view exists, so a shot would never show them otherwise.
 
 ## Tanks re-read per batch of sim ticks (every tank about every 2 s at 1×
 ## with 30 tanks and one batch per frame at 60 fps, more often with fewer).
@@ -47,6 +52,9 @@ var _order: Array[int] = []
 var _refresh_cursor: int = 0
 var _school_cursor: int = 0
 var _on_screen: Dictionary[int, bool] = {}
+var _debug_fx: StringName = &""
+var _debug_fx_at: float = 1.5
+var _clock: float = 0.0
 
 
 func _ready() -> void:
@@ -55,6 +63,10 @@ func _ready() -> void:
 	add_child(fx)
 	SimDriver.world_changed.connect(show_world)
 	SimDriver.ticks_advanced.connect(_on_ticks_advanced)
+	_debug_fx = StringName(UserArgs.get_value("tank-fx"))
+	var at_text: String = UserArgs.get_value("tank-fx-at")
+	if at_text.is_valid_float():
+		_debug_fx_at = at_text.to_float()
 	show_world(SimDriver.world)
 
 
@@ -112,6 +124,9 @@ func tank_view(id: int) -> TankView:
 ## effects for all, boids for on-screen schools under [constant FISH_BUDGET].
 ## Called from `_process`; tests call it directly.
 func update_views(delta: float) -> void:
+	_clock += delta
+	if _debug_fx != &"" and _clock >= _debug_fx_at:
+		_replay_debug_fx()
 	if fx != null:
 		fx.advance(delta)
 	if _order.is_empty():
@@ -182,6 +197,13 @@ func _read(id: int) -> void:
 	if t == null:
 		t = ls.peek_tank(_world, map_id, id)
 	_views[id].show_state(t, _world.content)
+
+
+## Plays the `--tank-fx` event on every tank once.
+func _replay_debug_fx() -> void:
+	for id: int in _order:
+		_views[id].on_event(_debug_fx, {"fish": _views[id].school.count})
+	_debug_fx = &""
 
 
 func _frustum() -> Array[Plane]:

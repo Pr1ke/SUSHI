@@ -30,7 +30,7 @@ const WATER_Y: float = 1.02
 const FLOOR_Y: float = 0.30
 const INNER_RADIUS: float = 0.86
 const HOPPER: Vector3 = Vector3(0.78, 1.36, 0.42)
-const FEED_POINT: Vector3 = Vector3(0.42, 1.02, 0.24)
+const FEED_POINT: Vector3 = Vector3(0.12, 1.02, 0.1)
 const SPOUT: Vector3 = Vector3(-0.62, 1.02, -0.42)
 ## Fish length scale of a market-size fish (the model is 0.6 m long at 1).
 const MARKET_SCALE: float = 0.9
@@ -180,9 +180,9 @@ func update_view(dt: float, on_screen: bool) -> void:
 		_splash_t -= dt
 		if on_screen and _splash_t <= 0.0 and school.count > 0 and school.frenzy > 0.4:
 			_splash_t = FRENZY_SPLASH_EVERY * _rng.randf_range(0.6, 1.4)
-			var n: int = 2 + mini(school.count / 6, 3)
+			var n: int = 3 + mini(school.count / 5, 4)
 			_emit_splash(FEED_POINT + Vector3(_rng.randf_range(-0.2, 0.2), 0.0, _rng.randf_range(-0.2, 0.2)),
-					n, 0.6)
+					n, 0.85)
 	if connected and on_screen:
 		_inlet_t -= dt
 		if _inlet_t <= 0.0:
@@ -277,7 +277,7 @@ func _feed_fx() -> void:
 	_splash_t = 0.45
 	if _fx == null:
 		return
-	_fx.pellets(to_global(HOPPER), to_global(FEED_POINT), 8, _rng)
+	_fx.pellets(to_global(HOPPER), to_global(FEED_POINT), 12, _rng)
 	if school.count > 0:
 		_fx.bubbles(to_global(Vector3(FEED_POINT.x, WATER_Y - 0.35, FEED_POINT.z)), 6, 0.25, _surface_y() - 0.03,
 				_rng, 1.2)
