@@ -117,6 +117,9 @@ static func look_for(role: StringName, look_seed: int) -> Dictionary:
 	var l: Dictionary = {"role": r}
 	l["skin"] = _pick(rng, SKINS)
 	l["hair"] = _pick(rng, HAIR_STYLES)
+	if r == "owner" and l["hair"] == "none":
+		# The Owner is the player's face in the world: always some hair.
+		l["hair"] = "short"
 	l["hair_color"] = _pick(rng, HAIR_COLORS)
 	var outfits: Array = ROLE_OUTFITS.get(r, OUTFITS)
 	l["outfit"] = _pick(rng, outfits)

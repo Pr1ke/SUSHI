@@ -28,7 +28,7 @@ const SCREEN_RIGHT: Vector2 = Vector2(1.0, -1.0)
 const TOWARD_CAMERA: Vector2 = Vector2(1.0, 1.0)
 ## Ticks into the Owner's loop at which each phase is well under way
 ## (screenshots pass them as --stub-ticks).
-const OWNER_PHASES: Dictionary = {"walk": 10, "carry": 45, "chop": 95, "net": 135, "plant": 175, "bow": 240}
+const OWNER_PHASES: Dictionary = {"walk": 10, "carry": 45, "chop": 95, "net": 135, "plant": 175, "bow": 250}
 
 
 ## The scripted cast for [param scenario_name], or null when it has none.
