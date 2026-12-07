@@ -2,8 +2,9 @@ class_name StructurePlaceholders
 extends Node3D
 ## PLACEHOLDER: draws every structure of one sim map as a flat-coloured box
 ## (M0-08), so scenarios and screenshots show what the commands built. The
-## real views replace it: tanks (M1-02), plots and crops (M1-04), the shack
-## and interiors (M1-09), pipes (M2-02). Delete this node then.
+## real views replace it: plots and crops (M1-04), the shack and interiors
+## (M1-09), pipes (M2-02). Delete this node then. Tanks already have their
+## real view (TanksView, M1-02), so buildings with a TankView model are skipped.
 ##
 ## It rebuilds from [method WorldGrid.structures] when the world is replaced
 ## and after ticks that placed or removed a structure. Colours are palette
@@ -52,6 +53,8 @@ func rebuild() -> void:
 		return
 	var terrain: WorldGridTerrainSource = WorldGridTerrainSource.new(_world, map_id)
 	for s: PlacedStructure in grid.structures():
+		if TankView.has_model(s.def_id):
+			continue
 		add_child(_box(s, terrain))
 
 

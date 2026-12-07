@@ -1,21 +1,26 @@
 extends GutTest
 ## M0-08: the placeholder structure view draws one box per structure of the
-## farm and follows world changes.
+## farm and follows world changes. M1-02: tanks have their real view
+## (TanksView), so they get no box.
 
 
-func test_one_box_per_structure() -> void:
+func test_one_box_per_structure_without_a_real_view() -> void:
 	var view: StructurePlaceholders = StructurePlaceholders.new()
 	add_child(view)
 	var run: ScenarioRun = ScenarioRun.start(ScenarioLoader.load_named("style_frame"))
 	view.show_world(run.world)
 	var farm: WorldGrid = run.world.map(&"farm")
-	assert_eq(view.box_count(), farm.structure_count())
+	var tanks: int = farm.structures_of(&"round_tank").size()
+	assert_gt(tanks, 0, "the scenario has tanks")
+	assert_eq(view.box_count(), farm.structure_count() - tanks, "every structure but the tanks")
 	var tank: PlacedStructure = farm.structures_of(&"round_tank")[0]
-	var box: MeshInstance3D = view.get_node("round_tank_%d" % tank.id) as MeshInstance3D
+	assert_null(view.get_node_or_null("round_tank_%d" % tank.id), "tanks are drawn by TanksView")
+	var pump: PlacedStructure = farm.structures_of(&"well_pump")[0]
+	var box: MeshInstance3D = view.get_node("well_pump_%d" % pump.id) as MeshInstance3D
 	assert_not_null(box)
 	if box != null:
-		assert_almost_eq(box.position.x, tank.origin.x + 1.5, 0.001, "centred on the 3 x 3 footprint")
-		assert_almost_eq(box.position.z, tank.origin.y + 1.5, 0.001)
+		assert_almost_eq(box.position.x, pump.origin.x + 0.5, 0.001, "centred on the 1 x 1 footprint")
+		assert_almost_eq(box.position.z, pump.origin.y + 0.5, 0.001)
 	view.show_world(SimWorld.new(1))
 	assert_eq(view.box_count(), 0, "a world without a farm draws nothing")
 	view.free()
