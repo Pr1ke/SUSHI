@@ -58,6 +58,7 @@ func test_tool_bindings() -> void:
 	_assert_triggers("remove_tool", [_key(KEY_X)])
 	_assert_triggers("overlay_cycle", [_key(KEY_TAB)])
 	_assert_triggers("watch_mode", [_key(KEY_F)])
+	_assert_triggers("map_switch", [_key(KEY_M)])
 	_assert_triggers("area_copy", [_key(KEY_C, true)])
 	_assert_triggers("area_paste", [_key(KEY_V, true)])
 

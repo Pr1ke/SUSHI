@@ -6,6 +6,7 @@ extends Node
 ##     │   └── SubViewport
 ##     │       └── WorldView   <- every 3D node: camera, light rig, outlines
 ##     └── UI (CanvasLayer)    <- full resolution, so text stays readable
+##         └── MapTabBar       <- one tab per map (M1-09)
 ##
 ## The 3D world renders at a third of the window and is scaled up with
 ## nearest-neighbour filtering; WorldView.set_pixel_mode turns on the 1 px
@@ -24,10 +25,15 @@ const DEFAULT_PIXEL_SCALE: int = 3
 @onready var pixel_view: PixelViewport = $PixelViewport
 @onready var world_view: WorldView = $PixelViewport/SubViewport/WorldView
 @onready var ui: CanvasLayer = $UI
+## The map tab bar (M1-09) at the top left of the UI layer.
+var map_tabs: MapTabBar = null
 
 
 func _ready() -> void:
 	set_pixel_scale(UserArgs.get_int("pixel-scale", DEFAULT_PIXEL_SCALE))
+	map_tabs = MapTabBar.new()
+	ui.add_child(map_tabs)
+	map_tabs.bind(world_view)
 	print("[main] ready: window '%s', Godot %s, pixel scale %d (%d x %d internal)" % [get_window().title,
 			Engine.get_version_info()["string"], pixel_view.pixel_scale, pixel_view.internal_size().x,
 			pixel_view.internal_size().y])

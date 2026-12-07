@@ -6,7 +6,9 @@ extends RefCounted
 ## - every starting structure or area of [code]map.json[/code] names a
 ##   placeable of the right shape (paintable for areas, not for structures) and
 ##   lies inside its map;
-## - a starting [code]interior_map[/code] link is only on a restaurant building.
+## - a starting [code]interior_map[/code] link is only on a restaurant building;
+## - starting floor and wall styles lie inside their map, and each surface kind
+##   has exactly one default style.
 ## Terrain, ownership and overlap of the starting layout are checked when
 ## [NewGame] builds it (see [code]tests/sim/test_new_game.gd[/code]).
 
@@ -23,7 +25,27 @@ static func check(db: ContentDB) -> Array[ContentError]:
 			_check_placement(db, map, map.start_structures[i], "start_structures[%d]" % i, errors)
 		for i: int in map.start_areas.size():
 			_check_placement(db, map, map.start_areas[i], "start_areas[%d]" % i, errors)
+		for i: int in map.start_surface_rects.size():
+			var rect: Rect2i = map.start_surface_rects[i]
+			if rect.size.x <= 0 or rect.size.y <= 0 or not Rect2i(Vector2i.ZERO, map.size).encloses(rect):
+				errors.append(ContentError.new("map.json", String(map.id), "start_surfaces[%d].rect" % i,
+						"%s doesn't fit inside the %dx%d map" % [rect, map.size.x, map.size.y]))
+	_check_surface_defaults(db, errors)
 	return errors
+
+
+## Every surface kind that has styles has exactly one default style.
+static func _check_surface_defaults(db: ContentDB, errors: Array[ContentError]) -> void:
+	for kind: StringName in SurfaceDef.KINDS:
+		var count: int = 0
+		var defaults: int = 0
+		for s: SurfaceDef in db.all_surfaces():
+			if s.kind == kind:
+				count += 1
+				defaults += 1 if s.is_default else 0
+		if count > 0 and defaults != 1:
+			errors.append(ContentError.new("surfaces.json", "", "default",
+					"exactly one %s style must be the default, found %d" % [kind, defaults]))
 
 
 static func _check_placement(db: ContentDB, map: MapDef, p: MapPlacement, field: String,
@@ -51,3 +73,8 @@ static func _check_placement(db: ContentDB, map: MapDef, p: MapPlacement, field:
 		if building == null or building.kind != &"restaurant":
 			errors.append(ContentError.new("map.json", String(map.id), field + ".interior_map",
 					"only a restaurant building can link an interior map"))
+			return
+		var target: MapDef = db.map_def(p.interior_map)
+		if target == null or target.kind != WorldGrid.KIND_INTERIOR:
+			errors.append(ContentError.new("map.json", String(map.id), field + ".interior_map",
+					"\"%s\" is not an interior map of map.json" % p.interior_map))

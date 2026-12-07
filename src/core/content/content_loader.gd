@@ -136,6 +136,8 @@ func _read_def(table: StringName, r: ContentEntryReader) -> ContentDef:
 			return SupplierDef.read(r)
 		&"maps":
 			return MapDef.read(r)
+		&"surfaces":
+			return SurfaceDef.read(r)
 	push_error("ContentLoader: no definition class for table '%s'" % table)
 	return null
 

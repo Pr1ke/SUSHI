@@ -23,7 +23,7 @@ const KEYS: PackedStringArray = ["map", "focus", "yaw_step", "size"]
 
 ## Preset name ([code]&"default"[/code], [code]&"tank"[/code]...).
 var name: StringName = &""
-## Map the camera shows. Only the farm can be shown until map switching (M1-09).
+## Map the camera shows (WorldView switches to it, M1-09).
 var map_id: StringName = &"farm"
 ## Ground point looked at, in tiles (world X, Z).
 var focus: Vector2 = Vector2.ZERO

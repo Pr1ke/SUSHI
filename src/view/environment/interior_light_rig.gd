@@ -53,6 +53,14 @@ func add_lamp(pos: Vector3, energy: float = 1.0, light_range: float = 3.0) -> Om
 	return lamp
 
 
+## Removes every lamp added with [method add_lamp] (a room being rebuilt).
+func clear_lamps() -> void:
+	for lamp: OmniLight3D in _lamps:
+		lamp.free()
+	_lamps.clear()
+	_lamp_energy.clear()
+
+
 ## Applies the time of day: key light colour and strength, lantern glow.
 func apply_hour(h: float) -> void:
 	var k: Dictionary = TimeOfDayRig.sample_keys(h)

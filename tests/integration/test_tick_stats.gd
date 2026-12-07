@@ -40,8 +40,11 @@ func test_overlay_text_has_every_tech_10_field() -> void:
 	for part: String in ["fps 60", "tick 1.000 ms avg", "1.500 p99", "behind 2.0 ticks", "speed 4x",
 			"focus ACTIVE", "day 1 06:00", "entities %d" % world.entities.count()]:
 		assert_string_contains(text, part)
-	for kind: StringName in world.entities.kinds():
-		assert_string_contains(text, String(kind))
+	var kinds: Array[StringName] = world.entities.kinds()
+	for i: int in mini(kinds.size(), DebugOverlay.MAX_KINDS):
+		assert_string_contains(text, String(kinds[i]))
+	if kinds.size() > DebugOverlay.MAX_KINDS:
+		assert_string_contains(text, "(%d more kinds)" % (kinds.size() - DebugOverlay.MAX_KINDS), "the rest summed up (M1-09: 2 maps)")
 	var paused: String = "\n".join(DebugOverlay.compose(null, 0.0, stats, 0.0, 3.0, 1.0, true, "MINIMIZED"))
 	assert_string_contains(paused, "PAUSED")
 	assert_string_contains(paused, "no world")

@@ -2,8 +2,10 @@ class_name NewGame
 extends RefCounted
 ## Builds the world a new game starts with (CONTENT §13): every system, the
 ## starting coins, and every map of [code]data/map.json[/code] marked
-## [code]start[/code] (today only the farm), with its owned plots, starting
-## structures and painted areas.
+## [code]start[/code] (the farm and the shack's interior, D4), with its owned
+## plots, starting structures and painted areas. Restaurant state for the
+## interior maps (name, hours, floor and wall styles) is created by
+## [RestaurantSystem] from the map definitions.
 ## [codeblock]
 ## var world: SimWorld = NewGame.create_world(seed)
 ## world.map(NewGame.FARM).structures_of(&"round_tank")   # the empty starting tank
@@ -18,6 +20,8 @@ extends RefCounted
 
 ## Id of the farm map.
 const FARM: StringName = &"farm"
+## Id of the starter restaurant's interior map (the shack).
+const SHACK: StringName = &"shack"
 
 
 ## A new-game world for [param p_seed]. [param p_content] replaces the shared

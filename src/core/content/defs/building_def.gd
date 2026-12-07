@@ -21,8 +21,13 @@ extends PlaceableDef
 ##   [member PlaceableDef.cost] is per tile.
 ## - [code]restaurant[/code]: a closed building exterior on the farm whose
 ##   interior is its own map (M1-09).
+## - [code]pass[/code], [code]wash[/code], [code]waste[/code]: restaurant interior
+##   pieces (CONTENT §5): the pass where plates wait, the wash station, the
+##   waste bin. Their behaviour comes with M1-11.
+## - [code]door[/code]: a doorway in an interior map's wall (customers enter
+##   through the front door, M1-10; the Owner crosses maps through it, M1-06).
 const KINDS: Array[StringName] = [&"seating", &"storage", &"container", &"water_source", &"pipe",
-		&"plot", &"restaurant"]
+		&"plot", &"restaurant", &"pass", &"wash", &"waste", &"door"]
 ## Storage climates (GDD §8.5); [code]&""[/code] for non-storage buildings.
 const STORAGE: Array[StringName] = [&"ambient", &"cold", &"freezer"]
 ## Water types a source delivers (GDD §8.1).
@@ -50,6 +55,9 @@ var water_temp_c: float = NAN
 ## The crop plot type it paints, one of [constant CropDef.PLOTS] ([code]plot[/code] only):
 ## which crops grow on it ([member CropDef.plots]) and how it is watered ([CropSystem]).
 var plot_type: StringName = &""
+## True for pieces fixed to the room (the front door, later the import hatch):
+## they can't be removed ([RemoveStructureCommand]).
+var fixed: bool = false
 
 
 ## True for painted area kinds ([code]plot[/code]).
@@ -83,6 +91,7 @@ static func read(r: ContentEntryReader) -> BuildingDef:
 	elif def.kind == &"pipe":
 		default_layer = &"pipe"
 	def._read_tail(r, default_layer)
+	def.fixed = r.opt_bool("fixed", false)
 	if def.kind == &"plot" and def.placement.layer != &"ground":
 		r.error("layer", "a plot must be on the ground layer")
 	return def
