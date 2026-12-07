@@ -334,6 +334,7 @@ Build:
 - The co-op loan baseline: coins can go negative down to the credit limit, and purchases are blocked at the limit.
 - A daily profit-and-loss record.
 
+- Orchestrator note (M1-01): replace `FeedTankCommand`'s placeholder (it buys pellets on the spot at the supplier price) with real feed from storage or a supplier order.
 Acceptance:
 - [ ] Tests: the ledger sums match, the credit limit blocks purchases but not wages, and supplier deliveries arrive on time.
 
@@ -353,6 +354,7 @@ Build:
 - An inspector panel for tanks, plots, machines, storage, staff, customers and the restaurant, with actions (feed, harvest and so on as Owner jobs) and the menu toggle for the 3 dishes.
 - A supplier panel.
 
+- Orchestrator note (M1-01): ask for confirmation before removing a stocked tank (its fish are lost with a `fish_lost` event). The inspector can use `LivestockSystem.condition_report` and `CropSystem.tile_info`.
 Acceptance:
 - [ ] Screenshot set: the HUD, the open build menu, and the inspector on a tank, a machine and the restaurant, at 100% and 150% UI scale.
 - [ ] Every action in the slice can be done with the mouse alone.
@@ -394,6 +396,7 @@ Build:
 - The `slice` scenario: a competent player's setup at hour 1 (2 salmon tanks with auto-feeders, a rice paddy, the fillet station, the rice mill, the export dock, a fish handler, a porter, a cook, a server, and the shack serving 2 dishes).
 - Balance metrics registered: coins, income by dish, customers served and lost, satisfaction, stock levels, idle staff percentage.
 
+- Orchestrator note (M1-01): the new-game tank isn't connected to water until the player builds the sea intake. Stocking it first leads to stress within hours and losses over about two days. Judge whether that's too harsh for the first 10 minutes (Notebook goal order, a warning before stocking, or a pre-built intake), and record the choice.
 Acceptance:
 - [ ] `tools/balance.ps1 -Scenario slice -Days 3` passes with no input: profit > 0 every day, no stall (the dish-served rate never drops to 0 during opening hours), no fish losses.
 - [ ] The pacing check for the 10-minute and 30-minute rows in CONTENT §12, done by an agent playing through the start with the console, is reported in the card.
