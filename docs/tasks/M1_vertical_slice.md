@@ -123,7 +123,7 @@ Notes for next agent: —
 ---
 
 ### M1-05 · Items, storage and freshness
-Status: todo · Branch: — · Workstream: FARM · Depends on: M0-03
+Status: in-progress · Branch: task/M1-05-items-storage · Workstream: FARM · Depends on: M0-03
 Read: GDD §8.5 · CONTENT §6
 
 Build:
