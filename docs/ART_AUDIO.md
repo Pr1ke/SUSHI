@@ -116,6 +116,7 @@ All model colors come from a **256 × 256 palette atlas** (`assets/textures/pale
   | Bow | On greeting: "irasshaimase!" bubble |
   | Blink | Shader or texture swap every 2–6 s at random |
 - **Thought and speech bubbles:** a billboard with a dish icon, a clock, hearts or "!".
+- **As built (M1-07):** role accessories for every staff role (processor, porter, mechanic, cook and dishwasher included), seed-driven hair, hats and palette swatches, and a small pixel effect at the hands for each work loop (sparks for chop, a splash for net, dirt for plant, steam for stir). Bubbles are pixel-snapped billboards inside the pixel viewport, one texel per internal pixel, drawn over walls. Models: `char_acc_*`, `char_hair_*`, `char_tool_*` in `assets/models`, built by `asset_src/blender/characters/bean.py`.
 
 ## 7. Fish and water
 - **Fish:**

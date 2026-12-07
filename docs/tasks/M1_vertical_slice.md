@@ -198,6 +198,7 @@ Build:
 - `HireStaff` command, with a fixed candidate list for M1 (the board comes in M2-14).
 - Basic shifts: staff work during their hours and walk to the staff entrance afterwards.
 
+- Orchestrator note (M1-07): feed the bean view through `CharacterSource`/`CharacterSnapshot` (TECH §4.4) and delete the M1-07 stubs (`stub_character_source.gd`, `stub_casts.gd`) once real staff exist. The stub walks at 1.6 tiles/s; put the real staff walk speed in data and CONTENT §1.
 Acceptance:
 - [ ] Tests:
   - the Owner does clicked jobs first
@@ -212,7 +213,7 @@ Notes for next agent: —
 ---
 
 ### M1-07 · Bean characters (view)
-Status: todo · Branch: — · Workstream: VIEW + ART · Depends on: M0-09, M1-06 (stub the data if needed)
+Status: review · Branch: task/M1-07-bean-characters · Workstream: VIEW + ART · Depends on: M0-09, M1-06 (stub the data if needed)
 Read: ART §6, §8
 
 Build:
@@ -223,10 +224,70 @@ Build:
 - Interpolated movement.
 
 Acceptance:
-- [ ] A screenshot sequence shows the Owner walking, carrying and working, readable at the default zoom.
-- [ ] 300 beans in a `stress_customers` scenario (create it) hold 60 fps, or the agent writes up the bottleneck with a fix plan.
+- [x] A screenshot sequence shows the Owner walking, carrying and working, readable at the default zoom.
+- [x] 300 beans in a `stress_customers` scenario (create it) hold 60 fps, or the agent writes up the bottleneck with a fix plan.
 
-Notes for next agent: —
+Evidence (2026-12-07, after merging main with M1-01 and M1-03):
+- `tools/test.ps1`: 59 scripts, 481 tests, 7,221 asserts, all pass. M1-07 adds 4 scripts and 24 tests in `tests/view/`: `test_bean_look.gd` (seeded looks are stable, the role accessories, the triangle budget), `test_bean_animator.gd` (the poses, carry positions, a blink), `test_character_view.gd` (interpolation through `alpha`, filtering by map, rebuilds on revision, ground and seat height, held item, tool, bubble and work effects, turning, role change, a deterministic stub cast, the Owner's phases, 300 stress beans on distinct tiles), `test_bubble_icons.gd` (atlas cells, an icon for every dish, palette-only pixels). `tools/lint.ps1`: 246 checked, 0 failed.
+- **Owner sequence** (`tools/screenshot.ps1 -Scenario beans -Camera owner -Sequence` with `--stub-ticks=<phase tick>`; the phase ticks are `StubCasts.OWNER_PHASES`). Frames are in `out/screens/m1-07/{walk,carry,chop,net,plant,bow}/beans_owner_f*.png`, close-ups in `close_carry/` and `close_chop/`. Contact sheets at the default zoom (camera size 22): `owner_move_default_zoom.png`, `owner_carry_default_zoom.png`, `owner_work_default_zoom.png`, `owner_bow_default_zoom.png`. At the default zoom the stride hop, the salmon crate held over the head, and the three work loops all read. Each work loop draws a pixel effect at the hands (chop sparks, a splash at the net, dirt at the seedling), because the body squash alone was too subtle at 1 px per texel.
+- **300 beans** (`scenarios/stress_customers.json`; screenshots `out/screens/m1-07/stress_customers_{default,close}.png`). `tools/bench.ps1 -Scenario stress_customers` at 1920 × 1080 on an RTX 3080 and a Ryzen 5 3600 gave **60.0 fps average, 1% low 60.0**, with ticks at 0.017 ms. The monitor runs at 60 Hz, so vsync caps every scenario there. The report marks "OVER" only because the average is 59.99 against `>= 60`. With `--disable-vsync`, `empty` runs at 1,464 fps (0.68 ms) and `stress_customers` at **163 fps (6.1 ms, 1% low 144)**, against 110 fps (9.1 ms) before the sync rework in fc3707a. That is about 176 draw calls (Godot batches the bean meshes) and 590k primitives. Rendering is cheap; the cost was GDScript work per bean per frame. See the fix plan below for higher counts.
+
+Notes for next agent:
+- **Files** (`src/view/characters/`):
+  - `CharacterView` (the node under `WorldView/Characters`)
+  - `CharacterBean` (one bean)
+  - `BeanAnimator` (the procedural poses)
+  - `BeanLook` (seeded looks and the triangle budget)
+  - `HeldItemModels`
+  - `BubbleIcons` (the procedural pixel atlas)
+  - `CharacterSnapshot` and `CharacterSource` (the data contract)
+  - `StubCharacterSource` and `StubCasts` (**STUB**)
+
+  Outside that folder: `assets/shaders/bean_bubble.gdshader`, the new hair, hats, accessories and `char_tool_*` models in `asset_src/blender/characters/bean.py` (rebuild with `tools/build_assets.ps1 -Only bean`), and `scenarios/beans.json` plus `scenarios/stress_customers.json`.
+- **Data contract for M1-06 and M1-10.** Implement `CharacterSource`:
+  - `characters_on(map_id) -> Array[CharacterSnapshot]`.
+  - `revision() -> int`: bump it when a character is added or removed, or changes role or `map_id`. The view rebuilds its bean nodes only when the revision changes.
+
+  The source owns the snapshots and updates them in place once per sim tick: call `begin_tick()` (copies `pos_curr` into `pos_prev`), then set the new state. `CharacterSnapshot` fields:
+  - `id: int`, the entity id
+  - `role: StringName`, one of `CharacterSnapshot.ROLES`: owner, farmhand, fish_handler, processor, porter, mechanic, cook, chef, server, dishwasher, customer
+  - `map_id: StringName`
+  - `pos_prev` and `pos_curr: Vector2`, in **tile space**: tile (x, y) is world (x, z), as in TECH §4.4
+  - `facing: Vector2`: zero keeps the last heading; set it for work poses so the bean faces the station
+  - `activity: StringName`, one of IDLE, WALK, WORK_CHOP, WORK_NET, WORK_STIR, WORK_PLANT, SIT, EAT, HAPPY, IMPATIENT, BOW
+  - `held_item: StringName`: an item or dish id. Dishes (and `plate`) are carried as a plate at the belly; anything else as a crate over the head. Fish items get the salmon crate. `&""` means empty hands.
+  - `bubble: StringName`, one of NONE, DISH, CLOCK, HEARTS, ALERT, GREET
+  - `bubble_item: StringName`: the dish for a DISH bubble
+  - `look_seed: int`: 0 means use `id`
+
+  Walking is derived from `pos_prev != pos_curr`, so `activity` can stay IDLE while moving. Wire it up in `WorldView._show_characters`: replace the stub cast with the real source and keep `characters.set_source(...)`. `SimDriver.alpha` already drives the interpolation (`CharacterView.alpha_override` is for tests).
+- **Delete the stubs when the sims land.** Remove `StubCharacterSource`, `StubCasts`, the `--stub-ticks` argument, `WorldView._stub_cast` and `_show_stub_props` (the stools and crates under `StubProps`). The `beans` and `stress_customers` scenarios then need real staff and customers seeded by commands. Until then, they are only view fixtures.
+- **Map for jobs to poses.**
+  - feed or harvest tank → WORK_NET
+  - plant, water or flood → WORK_PLANT
+  - fillet or cut → WORK_CHOP
+  - cook or stir → WORK_STIR
+  - haul → walk with `held_item`
+  - serve → walk with the dish as `held_item`
+  - waiting customer → SIT plus a DISH bubble, then a CLOCK bubble and IMPATIENT once patience runs low
+  - eating → EAT
+  - leaving happy → HAPPY plus HEARTS
+  - greeting → BOW plus GREET
+  - a job flagged unreachable → ALERT
+
+  `SIT` and `EAT` lift the bean to the seat height (`CharacterBean.SEAT_HEIGHT` 0.46), so M1-09 and M1-10 should put the bean on the chair tile.
+- **Decisions** (small gaps, decided here):
+  - **Bubbles render inside the pixel viewport.** They are pixel-snapped billboards (`bean_bubble.gdshader`) with 1 texel per internal pixel, so they keep the pixel look and stay crisp at any `pixel_scale`. They use one shared material, so 300 bubbles cost nothing on the UI side. `depth_test_disabled` lets them draw over walls. A full-res overlay was rejected: it would need a per-frame projection for every bean and would look sharper than the art. Full-res text bubbles (e.g. "irasshaimase!") belong to the UI layer later, if wanted.
+  - **The atlas is procedural pixel art** (`BubbleIcons`, 16 px cells, palette colours only), so adding a dish means adding a 16 × 16 pixel map in `ICONS`. Dishes without an icon fall back to a generic plate.
+  - **Looks** come from a local `RandomNumberGenerator` seeded with `hash(look_seed or id)`. The Owner always has hair; customers get an optional hat, glasses and bag. Roles get fixed accessories from `BeanLook.ROLE_ACCESSORIES` (owner: coat; farmhand: straw hat; fish handler: cap and boots; processor and cook: bandana and apron; chef: hachimaki and apron; server: vest; porter: backpack; mechanic: cap; dishwasher: apron). Every bean stays under 1,500 triangles: extras are dropped first.
+  - **Walk speed** in the stub is 1.6 tiles/s. M1-06 owns the real number (see suggested doc changes).
+- **Performance, and the fix plan if the counts grow.**
+  - Today, per bean per frame: one body transform, a turn only when the heading changed, a refresh only when the state changed, and the ground height cached per tile. 300 beans cost about 2.7 ms of script per frame.
+  - Next steps, cheapest first:
+    1. Animate only the beans on screen (frustum check on the cached position).
+    2. Update half the idle or seated beans per frame when there are more than 200.
+    3. Hide bubbles and effects when zoomed out beyond about size 30.
+    4. If M3 needs 1,000+ beans, move seated customers to a MultiMesh per body part, with the bob in the vertex shader (TECH §5).
 
 ---
 
