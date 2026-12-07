@@ -11,21 +11,21 @@
     "_note": "CONTENT 4: 'yes (tier 2 no)'. Machine tiers are not modelled yet."
   },
   {
-    "id": "rice_cooker", "name": "Rice cooker and warmer", "category": "restaurant",
+    "id": "rice_cooker", "name": "Rice cooker and warmer", "category": "restaurant", "size": [1, 1],
     "recipe_group": "rice_cooker", "minutes": 40, "needs_operator": true,
     "cost": 2000, "unlock": "start",
-    "_note": "CONTENT 5. The 3 game hour hold is shari.hold_hours in items.json. No size in CONTENT yet."
+    "_note": "CONTENT 5. The 3 game hour hold is shari.hold_hours in items.json. CONTENT gives no size: 1 x 1, on a stand, as in the G1 frame (M1-09)."
   },
   {
-    "id": "nigiri_station", "name": "Nigiri station", "category": "restaurant",
+    "id": "nigiri_station", "name": "Nigiri station", "category": "restaurant", "size": [2, 1],
     "recipe_group": "nigiri", "minutes": 1.5, "needs_operator": true,
     "cost": 2500, "unlock": "start",
-    "_note": "CONTENT 5: 1.5 game minutes per plate. No size in CONTENT yet."
+    "_note": "CONTENT 5: 1.5 game minutes per plate. CONTENT gives no size: 2 x 1 as in the G1 frame (M1-09)."
   },
   {
-    "id": "maki_station", "name": "Maki station", "category": "restaurant",
+    "id": "maki_station", "name": "Maki station", "category": "restaurant", "size": [2, 1],
     "recipe_group": "maki", "minutes": 2, "needs_operator": true,
     "cost": 2500, "unlock": "start",
-    "_note": "CONTENT 5: 2 game minutes per plate. No size in CONTENT yet."
+    "_note": "CONTENT 5: 2 game minutes per plate. CONTENT gives no size: 2 x 1 as in the G1 frame (M1-09)."
   }
 ]

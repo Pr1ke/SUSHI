@@ -11,6 +11,11 @@
   decor_plant_pot       a leafy plant in a glazed pot
   decor_noren_curtain   a noren hanging from a rod, for a doorway in a wall
   decor_menu_board      wall board with paper menu strips
+  station_maki          the maki station, 2 x 1 like the nigiri station: bamboo mat,
+                        nori, rice tub, cucumber tray (M1-09)
+  kitchen_fridge        a tall pantry fridge, 1 tile, front -Z (M1-09)
+  kitchen_wash_station  steel sink counter with two basins, plates and a rack, 2 x 1 (M1-09)
+  kitchen_waste_bin     a pedal bin with a red lid, 1 tile (M1-09)
 """
 
 import math
@@ -150,6 +155,86 @@ def menu_board(m):
               paint=["salmon", "tuna_red", "tamago", "cucumber", "salmon"][i], bevel=0.0)
 
 
+def station_maki(m):
+    """The maki station, 2 x 1 like the nigiri station (front -Z): a wooden
+    worktop with a bamboo rolling mat, nori sheets, a rice tub and a tray of
+    cucumber sticks, and a roll being made."""
+    p = m.part("station")
+    p.box((1.8, 0.72, 0.8), at=(0, 0.08, 0), paint="steel", top="steel:0", bevel=0.03)
+    for x in (-0.82, 0.82):
+        for z in (-0.32, 0.32):
+            p.box((0.08, 0.1, 0.08), at=(x, 0, z), paint="steel_dark", bevel=0.0)
+    p.box((1.5, 0.42, 0.04), at=(0, 0.22, -0.4), paint="noren_indigo", top="noren_indigo:0", bevel=0.01)
+    p.box((1.86, 0.06, 0.86), at=(0, 0.8, 0), paint="wood_light:2", top="wood_light", bevel=0.01)
+    # Bamboo mat with slats, a sheet of nori and a roll on it.
+    p.box((0.5, 0.012, 0.42), at=(-0.1, 0.86, -0.1), paint="wood_light:0", bevel=0.0)
+    for i in range(6):
+        p.box((0.5, 0.008, 0.02), at=(-0.1, 0.872, -0.28 + i * 0.07), paint="wood_mid", bevel=0.0)
+    p.box((0.36, 0.008, 0.3), at=(-0.1, 0.88, -0.12), paint="nori", bevel=0.0)
+    p.cylinder(0.06, 0.34, at=(-0.27, 0.95, -0.02), rot=(0, 0, -90), segments=8, paint="nori", top="rice_white",
+               bevel=0.0)
+    # Rice tub (hangiri) and the nori stack on the back.
+    p.cylinder(0.2, 0.12, at=(-0.55, 0.86, 0.2), segments=10, paint="wood_mid", top="rice_white", bevel=0.0)
+    p.box((0.3, 0.06, 0.24), at=(0.25, 0.86, 0.2), paint="nori", top="nori:0", bevel=0.01)
+    # Cucumber sticks in a steel tray.
+    p.box((0.42, 0.05, 0.2), at=(0.62, 0.86, 0.15), paint="steel", top="sea_foam", bevel=0.01)
+    for i in range(4):
+        p.box((0.36, 0.03, 0.03), at=(0.62, 0.91, 0.08 + i * 0.045), paint="cucumber", bevel=0.0)
+    # Finished maki on a small plate at the front.
+    p.cylinder(0.12, 0.02, at=(0.45, 0.86, -0.22), segments=10, paint="paper:2", top="paper", bevel=0.0)
+    for i in range(3):
+        p.cylinder(0.04, 0.05, at=(0.38 + i * 0.07, 0.88, -0.22), segments=8, paint="nori", top="rice_white",
+                   bevel=0.0)
+
+
+def fridge(m):
+    """A tall pantry fridge, 1 tile (front -Z): steel body, two doors with
+    handles, a small status display."""
+    p = m.part("fridge")
+    p.box((0.82, 1.9, 0.72), at=(0, 0.04, 0.02), paint="steel", top="steel:0", bevel=0.03)
+    p.box((0.84, 0.04, 0.74), at=(0, 0.0, 0.02), paint="steel_dark", bevel=0.0)
+    # Doors: a small freezer door above, the main door below, with a seam.
+    p.box((0.76, 0.012, 0.02), at=(0, 1.38, -0.345), paint="steel_dark", bevel=0.0)
+    p.box((0.76, 1.3, 0.02), at=(0, 0.06, -0.34), paint="steel:0", bevel=0.0)
+    p.box((0.76, 0.5, 0.02), at=(0, 1.4, -0.34), paint="steel:0", bevel=0.0)
+    for y0, h in ((0.5, 0.6), (1.48, 0.3)):
+        p.box((0.04, h, 0.05), at=(0.3, y0, -0.37), paint="steel_dark", bevel=0.01)
+    p.box((0.16, 0.08, 0.01), at=(-0.18, 1.68, -0.355), paint="neon_cyan", bevel=0.0)
+    p.box((0.22, 0.16, 0.01), at=(-0.15, 1.0, -0.355), paint="paper", bevel=0.0)
+
+
+def wash_station(m):
+    """The wash station, 2 x 1 (front -Z): a steel sink counter with two
+    basins and a tap, a stack of clean plates and a drying rack."""
+    p = m.part("sink")
+    p.box((1.8, 0.82, 0.76), at=(0, 0, 0), paint="steel", top="steel:0", bevel=0.03)
+    p.box((1.7, 0.66, 0.02), at=(0, 0.08, -0.38), paint="steel:2", bevel=0.0)
+    for sx in (-0.45, 0.25):
+        p.box((0.6, 0.02, 0.5), at=(sx, 0.82, -0.02), paint="steel_dark:2", bevel=0.0)
+        p.box((0.5, 0.015, 0.4), at=(sx, 0.83, -0.02), paint="sea_shallow", bevel=0.0)
+    # Back splash and a gooseneck tap.
+    p.box((1.8, 0.3, 0.06), at=(0, 0.82, 0.35), paint="steel", top="steel:0", bevel=0.01)
+    p.box((0.05, 0.4, 0.05), at=(-0.1, 0.82, 0.25), paint="steel_dark", bevel=0.0)
+    p.box((0.05, 0.05, 0.3), at=(-0.1, 1.2, 0.12), paint="steel_dark", bevel=0.0)
+    # Clean plates stacked at the right end, a rack behind.
+    for i in range(5):
+        p.cylinder(0.14, 0.02, at=(0.7, 0.84 + i * 0.025, -0.05), segments=10, paint="paper:2", top="paper",
+                   bevel=0.0)
+    for i in range(4):
+        p.box((0.02, 0.22, 0.2), at=(0.55 + i * 0.08, 0.86, 0.22), paint="paper", bevel=0.0)
+    p.box((0.4, 0.04, 0.24), at=(0.67, 0.84, 0.22), paint="steel_dark", bevel=0.0)
+
+
+def waste_bin(m):
+    """The kitchen waste bin, 1 tile: a pedal bin with a red lid."""
+    p = m.part("bin")
+    p.lathe([(0.0, 0.0), (0.2, 0.0), (0.24, 0.7), (0.0, 0.7)], segments=10, paint="steel_dark",
+            caps=False, smooth=True)
+    p.lathe([(0.0, 0.7), (0.26, 0.7), (0.25, 0.76), (0.12, 0.8), (0.0, 0.8)], segments=10, paint="roof_red",
+            fn=lambda c, n: "roof_red:0" if n.y > 0.5 else None, caps=False, smooth=False)
+    p.box((0.16, 0.04, 0.1), at=(0, 0.02, -0.22), paint="steel", bevel=0.0)
+
+
 K.main({
     "dish_salmon_nigiri": (dish_salmon_nigiri, "dish"),
     "station_nigiri": (station_nigiri, "machine"),
@@ -159,4 +244,8 @@ K.main({
     "decor_plant_pot": (plant_pot, "prop"),
     "decor_noren_curtain": (noren_curtain, "prop"),
     "decor_menu_board": (menu_board, "prop"),
+    "station_maki": (station_maki, "machine"),
+    "kitchen_fridge": (fridge, "machine"),
+    "kitchen_wash_station": (wash_station, "machine"),
+    "kitchen_waste_bin": (waste_bin, "prop"),
 })

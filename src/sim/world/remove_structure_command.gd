@@ -5,7 +5,8 @@ extends SimCommand
 ## SimDriver.push_command(RemoveStructureCommand.new(&"farm", structure_id))
 ## [/codeblock]
 ## There is no refund yet (M1-12 decides). A building that links an interior
-## map (the shack facade) can't be removed. Pushes [code]structure_removed[/code]
+## map (the shack facade) can't be removed. Neither can a building marked
+## [member BuildingDef.fixed] (the front door). Pushes [code]structure_removed[/code]
 ## (entity = the id; data [code]map, def[/code]) and destroys the entity.
 
 ## Map id.
@@ -35,6 +36,9 @@ func validate(world: SimWorld) -> String:
 		return "Nothing to remove"
 	if not s.interior_map_id.is_empty():
 		return "A restaurant can't be removed"
+	var building: BuildingDef = world.content.building(s.def_id)
+	if building != null and building.fixed:
+		return "%s is part of the room and can't be removed" % building.name
 	return ""
 
 

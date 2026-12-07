@@ -94,6 +94,13 @@ func test_broken_maps_are_reported() -> void:
 		assert_eq(lines, PackedStringArray([str(c[1])]), str(c[1]))
 
 
+func test_a_facade_must_link_an_interior_map() -> void:
+	var texts: Dictionary[String, String] = ContentLoader.read_dir(ContentDB.DATA_DIR)
+	texts["map.json"] = texts["map.json"].replace('"interior_map": "shack"', '"interior_map": "farm"')
+	var lines: PackedStringArray = ContentDB.from_texts(texts).error_lines()
+	assert_eq(lines, PackedStringArray(["map.json [farm] start_structures[8].interior_map: \"farm\" is not an interior map of map.json"]))
+
+
 func test_machine_and_building_ids_must_not_collide() -> void:
 	var texts: Dictionary[String, String] = ContentLoader.read_dir(ContentDB.DATA_DIR)
 	var entries: Array = DataRead.as_array(JSON.parse_string(texts["buildings.json"]))

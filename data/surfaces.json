@@ -1,0 +1,22 @@
+[
+  {
+    "id": "wood_boards", "name": "Wooden boards", "kind": "floor", "pattern": "boards",
+    "swatches": ["wood_light", "wood_light:2"], "cost": 0, "unlock": "start", "default": true,
+    "_note": "GDD 9.1 paintable floors; the G1 kitchen frame's dining floor. CONTENT gives no price for painting: free for now (M1-09)."
+  },
+  {
+    "id": "stone_tiles", "name": "Stone tiles", "kind": "floor", "pattern": "checker",
+    "swatches": ["stone:0", "stone"], "cost": 0, "unlock": "start",
+    "_note": "The G1 kitchen frame's kitchen floor: half-metre tiles in two tones (M1-09)."
+  },
+  {
+    "id": "plaster", "name": "Plaster and wainscot", "kind": "wall", "pattern": "wainscot",
+    "swatches": ["wood_mid", "hamachi_cream"], "cost": 0, "unlock": "start", "default": true,
+    "_note": "The G1 kitchen frame's walls: wood wainscot below a dark rail, cream plaster above (M1-09)."
+  },
+  {
+    "id": "wood_panel", "name": "Wood panelling", "kind": "wall", "pattern": "panel",
+    "swatches": ["wood_light:2", "wood_dark"], "cost": 0, "unlock": "start",
+    "_note": "A second wall style, so painting walls means something in M1 (M1-09)."
+  }
+]
