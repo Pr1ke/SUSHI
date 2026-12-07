@@ -192,6 +192,27 @@ func add_output(stack: ItemStack) -> void:
 	output.append(stack.duplicate_stack())
 
 
+## Removes up to [param max_qty] units of [param item] from [member output] and
+## returns them (oldest stacks first). Use [method CropSystem.take_output],
+## which also reports it.
+func take_output(item: StringName, max_qty: int) -> Array[ItemStack]:
+	var taken: Array[ItemStack] = []
+	var kept: Array[ItemStack] = []
+	var left: int = max_qty
+	for s: ItemStack in output:
+		if s.item == item and left > 0:
+			var part: ItemStack = s.duplicate_stack()
+			part.qty = mini(left, s.qty)
+			s.qty -= part.qty
+			left -= part.qty
+			if not part.is_empty():
+				taken.append(part)
+		if not s.is_empty():
+			kept.append(s)
+	output = kept
+	return taken
+
+
 ## Empties tile [param i] (no crop, growth reset). Water and fertility stay.
 func clear_tile(i: int) -> void:
 	crop[i] = &""

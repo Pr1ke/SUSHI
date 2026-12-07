@@ -246,29 +246,13 @@ func clear(world: SimWorld, map_id: StringName, plot_id: int, area: Rect2i) -> i
 ## output (M1-05 storage and M1-06 porters). Returns the stacks taken (empty
 ## when there were none).
 func take_output(world: SimWorld, plot_id: int, item: StringName, max_qty: int) -> Array[ItemStack]:
-	var taken: Array[ItemStack] = []
 	var p: CropPlot = plot(plot_id)
-	if p == null:
-		return taken
-	var left: int = max_qty
-	for s: ItemStack in p.output:
-		if left <= 0:
-			break
-		if s.item != item or s.is_empty():
-			continue
-		var part: ItemStack = s.duplicate_stack()
-		part.qty = mini(left, s.qty)
-		s.qty -= part.qty
-		left -= part.qty
-		taken.append(part)
-	var kept: Array[ItemStack] = []
-	for s: ItemStack in p.output:
-		if not s.is_empty():
-			kept.append(s)
-	p.output = kept
-	if not taken.is_empty():
-		world.events.push(EVENT_OUTPUT_TAKEN, plot_id, {"map": String(p.map_id), "item": String(item),
-				"qty": max_qty - left})
+	var taken: Array[ItemStack] = p.take_output(item, max_qty) if p != null else ([] as Array[ItemStack])
+	var qty: int = 0
+	for s: ItemStack in taken:
+		qty += s.qty
+	if qty > 0:
+		world.events.push(EVENT_OUTPUT_TAKEN, plot_id, {"map": String(p.map_id), "item": String(item), "qty": qty})
 	return taken
 
 
