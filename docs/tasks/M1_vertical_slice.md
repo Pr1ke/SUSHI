@@ -198,6 +198,7 @@ Build:
 - `HireStaff` command, with a fixed candidate list for M1 (the board comes in M2-14).
 - Basic shifts: staff work during their hours and walk to the staff entrance afterwards.
 
+- Orchestrator note (M1-07): feed the bean view through `CharacterSource`/`CharacterSnapshot` (TECH §4.4) and delete the M1-07 stubs (`stub_character_source.gd`, `stub_casts.gd`) once real staff exist. The stub walks at 1.6 tiles/s; put the real staff walk speed in data and CONTENT §1.
 Acceptance:
 - [ ] Tests:
   - the Owner does clicked jobs first
