@@ -69,7 +69,7 @@ func test_layers_stack_only_when_both_definitions_allow_it() -> void:
 
 func test_one_sided_stacking_is_not_enough() -> void:
 	var extra: Array[Dictionary] = [
-		{"id": "pipe_rack", "name": "Pipe rack", "kind": "storage", "storage": "ambient", "category": "farm",
+		{"id": "pipe_rack", "name": "Pipe rack", "kind": "storage", "storage": "ambient", "capacity": 4, "category": "farm",
 				"stacks_with": ["pipe"], "cost": 10, "unlock": "start"},
 		{"id": "deep_pipe", "name": "Deep pipe", "kind": "pipe", "category": "water",
 				"stacks_with": ["building"], "cost": 20, "unlock": "start"},

@@ -3,10 +3,12 @@ extends RefCounted
 ## A quantity of one item type at one quality grade and freshness: the unit
 ## that harvests, machines, storage and belts pass around (GDD §8.5).
 ##
-## Minimal shared contract, added by the orchestrator so M1-01 (livestock) and
-## M1-03 (crops) produce the same thing. M1-05 owns items and extends this
-## class (freshness decay, storage, the inventory API). Keep the fields and
-## the dictionary form stable: saves and other systems depend on them.
+## Shared by every system that makes or holds items. Stacks sit in
+## [ItemBuffer]s (storage, plot and tank outputs, loose crates, machine
+## buffers); [Freshness] has the decay and grade rules, [Inventory] the API
+## other systems use to count, take and put. Keep the fields and the
+## dictionary form stable: saves and other systems depend on them. Saves use
+## [method to_save_dict] (bit-exact freshness).
 
 ## The item id from [code]data/items.json[/code], for example [code]&"salmon"[/code].
 var item: StringName = &""
@@ -45,15 +47,29 @@ func duplicate_stack() -> ItemStack:
 	return ItemStack.of(item, qty, grade, freshness)
 
 
-## The saved form.
+## The plain form, for events and debug output: freshness is a plain number.
 func to_dict() -> Dictionary:
 	return {"item": String(item), "qty": qty, "grade": grade, "freshness": freshness}
 
 
-## Rebuilds a stack from [method to_dict].
+## The saved form (M1-05): like [method to_dict], but freshness, which decays tick
+## by tick, is written bit-exact with [method ExactFloat.encode] (TECH §8).
+func to_save_dict() -> Dictionary:
+	return {"item": String(item), "qty": qty, "grade": grade, "freshness": ExactFloat.encode(freshness)}
+
+
+## Rebuilds a stack from [method to_dict] or [method to_save_dict].
 static func from_dict(data: Dictionary) -> ItemStack:
 	return ItemStack.of(
 		DataRead.as_string_name(data.get("item")),
 		DataRead.as_int(data.get("qty")),
 		DataRead.as_int(data.get("grade"), 1),
-		DataRead.as_float(data.get("freshness"), 100.0))
+		ExactFloat.decode(data.get("freshness"), 100.0))
+
+
+## Total units in [param stacks].
+static func total(stacks: Array[ItemStack]) -> int:
+	var n: int = 0
+	for s: ItemStack in stacks:
+		n += s.qty
+	return n

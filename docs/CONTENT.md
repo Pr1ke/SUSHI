@@ -225,6 +225,19 @@ Restaurant interior: starts at 16 × 12 tiles. Expansions add 4 tiles of depth o
 - **Kaiten plates:** removed after 30 game minutes on the loop (configurable from 15 to 60).
 - **Plates on the pass:** after 15 game minutes the plate drops one freshness step; after 45 it goes to the waste bin.
 - **Grades:** C, B, A, S. Price and satisfaction multipliers are 0.8, 1.0, 1.15 and 1.35.
+- **Spoiled → compost (M1-05):** at 0 freshness a stack turns into the same number of **compost** units where it lies (storage, output buffer or loose crates), even if that storage is full or filtered. Compost doesn't decay; from Ag1 it is the composter's organic waste. `balance.json` `spoiled_item`.
+- **Where items decay (M1-05):** storage buildings at their climate; harvest outputs of plots and tanks, loose crates on the ground and (later) machine buffers at ambient.
+
+### Crates and storage (added by M1-05)
+- **Crate:** 10 units of one item type (`balance.json` `crate_units`). Storage capacity is counted in crates, so a 6-crate shelf holds 60 rice, or 30 rice and 30 cucumbers. Porters and drones carry one crate; belts carry one crate per slot (D15).
+
+| Storage | Size | Climate | Capacity (crates) | Cost | Running cost per hour | Unlock |
+|---|---|---|---|---|---|---|
+| Storage shelf | 2 × 1 | Ambient | 6 | 300 | 0 | start |
+| Cold storage | 2 × 2 | Cold (×0.25 decay) | 16 | 2,500 | 10 | start (§10 lists it under L2; it moves there once research exists) |
+| Pantry fridge (restaurant) | 1 × 1 | Cold (×0.25 decay) | 4 | 1,200 | 3 | start |
+
+Every storage has per-item filters (empty = accepts everything). **Loose crates** on the ground have no limit and decay as ambient; a removed storage, plot or tank leaves its items there.
 
 ## 7. Dishes
 Kaiten **plate tiers** (used once the kaiten loop is built; table and counter orders use the dish's own price):

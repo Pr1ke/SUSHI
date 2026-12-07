@@ -45,7 +45,7 @@ func _well_field(rect: Rect2i) -> CropPlot:
 
 func _sum_output(plot: CropPlot) -> int:
 	var total: int = 0
-	for s: ItemStack in plot.output:
+	for s: ItemStack in plot.output.stacks:
 		total += s.qty
 	return total
 
@@ -201,10 +201,10 @@ func test_mature_crops_turn_overripe_after_a_day_and_slowly_lose_grade() -> void
 	_advance(5 * 60)
 	assert_lt(CropGrowth.quality(late, 0, world.content.balance()), 70.0)
 	assert_eq(_run(HarvestPlotCommand.new(MAP, Vector2i(10, 10))), "")
-	assert_eq(early.output.size(), 1)
-	assert_eq(early.output[0].grade, 1, "quality 70+ keeps grade B")
-	assert_eq(late.output[0].grade, 0, "below 70 it drops to C")
-	assert_eq(late.output[0].qty, 16, "the yield stays")
+	assert_eq(early.output.stacks.size(), 1)
+	assert_eq(early.output.stacks[0].grade, 1, "quality 70+ keeps grade B")
+	assert_eq(late.output.stacks[0].grade, 0, "below 70 it drops to C")
+	assert_eq(late.output.stacks[0].qty, 16, "the yield stays")
 
 
 func test_events_report_planting_and_harvests() -> void:

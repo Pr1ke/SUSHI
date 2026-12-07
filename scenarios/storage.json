@@ -1,0 +1,26 @@
+{
+  "_note": "M1-05 items and storage. A storage shelf (ambient, 6 crates) and a cold storage unit (x0.25 decay, 16 crates, filtered to seafood and cucumbers) by the farmyard, stocked at dawn, plus a pile of loose crates on the ground. Balance runs show the ambient salmon spoiling into compost after 24 h, the cucumbers after 48 h and the cold salmon after 96 h; the rice never decays. Items are spawned with the debug command until jobs and porters (M1-06) move them.",
+  "description": "A shelf and a cold storage unit stocked with salmon, cucumbers and rice, and loose crates on the ground.",
+  "seed": 1105,
+  "time": "06:00",
+  "commands": [
+    {"type": "place_structure", "args": {"map": "farm", "def": "storage_shelf", "x": 62, "y": 120, "rotation": 0}},
+    {"type": "place_structure", "args": {"map": "farm", "def": "cold_storage", "x": 64, "y": 120, "rotation": 0}},
+    {"type": "set_storage_filter", "args": {"map": "farm", "x": 64, "y": 120, "items": ["salmon", "salmon_portion", "salmon_roe", "cucumber"]}},
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 62, "y": 120, "item": "salmon_portion", "qty": 12, "grade": 1, "freshness": 100}},
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 62, "y": 120, "item": "salmon_portion", "qty": 6, "grade": 2, "freshness": 55}, "_note": "Aging: counts as grade B, still fine raw for 3.6 h."},
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 62, "y": 120, "item": "cucumber", "qty": 20, "grade": 1, "freshness": 100}},
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 62, "y": 120, "item": "rice", "qty": 20, "grade": 1, "freshness": 100}},
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 64, "y": 120, "item": "salmon_portion", "qty": 36, "grade": 1, "freshness": 100}},
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 64, "y": 120, "item": "salmon", "qty": 8, "grade": 1, "freshness": 100}},
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 64, "y": 120, "item": "cucumber", "qty": 20, "grade": 1, "freshness": 100}},
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 62, "y": 123, "item": "paddy_rice", "qty": 24, "grade": 1, "freshness": 100}, "_note": "Loose crates on the ground."},
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 63, "y": 123, "item": "cucumber", "qty": 10, "grade": 1, "freshness": 100}, "_note": "Loose crates decay as ambient."}
+  ],
+  "advance_minutes": 0,
+  "camera_presets": {
+    "default": {"map": "farm", "focus": [64, 121.5], "yaw_step": 0, "size": 10},
+    "overview": {"map": "farm", "focus": [66, 124], "yaw_step": 0, "size": 22}
+  },
+  "default_camera": "default"
+}
