@@ -149,7 +149,7 @@ func load_state(data: Dictionary) -> void
   - It's rebuilt incrementally when walkability changes.
   - Paths are cached.
   - At most N path requests are served per tick (default 20); the rest queue.
-- **Movers** store `map_id`, `pos_prev` and `pos_curr` in tile space so the view can interpolate.
+- **Movers** store `map_id`, `pos_prev` and `pos_curr` in tile space so the view can interpolate. View contract (M1-07): views read movers through a `CharacterSource` (`characters_on(map_id) -> Array[CharacterSnapshot]`, `revision()`), where `CharacterSnapshot` holds id, role, map_id, pos_prev, pos_curr, facing, activity, held_item, bubble, bubble_item and look_seed (`src/view/characters/`). M1-06 and M1-10 feed it from sim state.
 - **Maps:** one path grid per map. Staff are assigned to a map. The Owner changes map through a restaurant door: a fixed transfer time (CONTENT §1), then reappears at the linked door tile on the other map.
 
 ### 4.5 Restaurant
