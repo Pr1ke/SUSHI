@@ -69,7 +69,7 @@ Notes for next agent:
 ---
 
 ### M1-02 · Fish and tank visuals
-Status: todo · Branch: — · Workstream: VIEW · Depends on: M0-09, M1-01 (stub the data if M1-01 isn't done)
+Status: review · Branch: task/M1-02-fish-visuals · Workstream: VIEW · Depends on: M0-09, M1-01 (stub the data if M1-01 isn't done)
 Read: ART §7, §8 · TECH §5
 
 Build:
@@ -80,11 +80,49 @@ Build:
 - Water tint follows clarity and nutrients: murky water turns greener.
 
 Acceptance:
-- [ ] A `-Sequence` screenshot of a tank shows the fish moving across frames.
-- [ ] A tank with 20 fish and one with 2 fish look clearly different.
-- [ ] 30 tanks on screen cost < 2 ms of render time, measured with `bench.ps1` and a stress scenario.
+- [x] A `-Sequence` screenshot of a tank shows the fish moving across frames.
+- [x] A tank with 20 fish and one with 2 fish look clearly different.
+- [x] 30 tanks on screen cost < 2 ms of render time, measured with `bench.ps1` and a stress scenario.
 
-Notes for next agent: —
+Evidence (2026-12-07, after merging main with M1-05):
+- `tools/test.ps1`: 64 scripts, 525 tests, 8,047 asserts, all pass. M1-02 adds `tests/view/test_tanks_view.gd` (18 tests: one view per tank on its footprint, school = cohort count capped at 40, 20 vs 2 fish, cube-root size curve, murk mapping, still water turns murky and stressed, stressed fish swim slower, `fed` frenzy with pellets and bubbles that rise and end, `harvested` splash and sparkles, other entities' events ignored, rebuild on placement, round-robin re-read without events, the fish budget, off-screen tanks skip boids, a school resize keeps its fish, sprites expire, atlas masks, buffer math equal to `Basis.looking_at`) and updates `test_structure_placeholders.gd` (tanks get no box any more). `tools/lint.ps1`: 263 checked, 0 failed.
+- **Motion** (`tools/screenshot.ps1 -Scenario tanks -Camera tank_full -Time 17:30 -Sequence`): `out/screens/m1-02/final/tanks_tank_full_1730_f0..f4.png`, contact sheet `sequence_sheet.png`. Every salmon is somewhere else in each frame.
+- **20 vs 2** (`-Camera tank_full` and `-Camera tank_few`): `out/screens/m1-02/final/twenty_vs_two.png`. A full school of orange salmon behind the glass next to a nearly empty tank. `tanks_pair_1730.png` shows both plus the murky tank in one frame.
+- **Effects:** `out/screens/m1-02/fed/fed_sheet.png` (`--tank-fx=fed --tank-fx-at=1.9`: pellets, 1 px foam droplets, the school crowding the surface) and `out/screens/m1-02/harvest/harvest_sheet.png` (`--tank-fx=harvested`: splash and gold pixel sparkles that twinkle and dither out). Murk: `out/screens/m1-02/v4/tanks_tank_murky_1730.png` (the unconnected tank turns dithered algae green and hides its fish).
+- **30 tanks** (`scenarios/stress_tanks.json`, 30 tanks of 20 salmon plus the empty starting tank, all on screen at zoom 22; `out/screens/m1-02/stress/stress_tanks_default.png`). 1920 × 1080, RTX 3080, Ryzen 5 3600; reports in `out/bench/`:
+
+  | Run | fps | Frame ms avg (p99) | Render GPU ms | Render CPU ms |
+  |---|---:|---:|---:|---:|
+  | `bench.ps1 -Scenario stress_tanks` (vsync, 180 Hz monitor) | 180.0 | 5.56 (5.56) | 1.12 | 0.31 |
+  | `-NoVsync` | 470.6 | 2.13 (2.78) | 0.56 | 0.29 |
+  | `-NoVsync --no-tanks` (baseline, same scenario and camera) | 1,616 | 0.62 (1.04) | 0.39 | 0.20 |
+
+  The 30 tanks cost **0.26 ms of render time** (GPU +0.17, render CPU +0.09 against the baseline) and **1.5 ms of frame time in total**, including the GDScript boids, smoothing and effects. Both are under 2 ms. The vsync run's higher GPU time is the card idling at a lower clock.
+- **Against G1** (`docs/art/g1/g1b_farm_px3.png`): close-ups match the frame's tank: the same model, glass rim highlights, floor caustics, and orange salmon visible through the glass in the mid band. Everything stays on palette with 1 px outlines and no soft particles. Differences: our fish are drawn by weight, so a young school is visibly smaller than G1's market-size salmon; at the default zoom 22 the fish are small specks (G1's frame is closer, about size 11); water is slightly clearer than G1 (fog 0.7 instead of 1.1, see decisions).
+
+Notes for next agent:
+- **Files** (`src/view/fish/`): `TanksView` (one per map, the node `WorldView/Tanks`), `TankView` (one tank), `TankFx` (pixel sprites for all tanks of a map), `FishSchool` (changed). Plus `assets/shaders/pixel_particle.gdshader`, `water_tank.gdshader` (`murk` is now an `instance uniform`), `scenarios/tanks.json` and `scenarios/stress_tanks.json`, close-up presets in `scenarios/livestock.json` (`tank_a`, `tank_b`, `tanks`).
+- **TankView API.**
+  - `TankView.create(id, def_id, quarter_turns, fx, seed)`; `has_model(def_id)` (only `round_tank` → `tank_round` today, `TANK_MODELS`).
+  - `show_state(tank_state, content)` sets targets: school size `school_size(count)` = min(count, 40), fish scale `fish_scale_for(avg_kg, market_kg)` (0.9 × cube root of the weight ratio, at least 0.34), stress, `murk_for(clarity, nutrients, sea_clarity)`, `connected`.
+  - `update_view(dt, on_screen)` smooths toward the targets and runs the frenzy and inlet-bubble timers; `step_school()` moves the boids by the time they waited; `snap_to_targets()` for fresh views.
+  - `on_event(type, data)` for `fed` (pellets from the hopper, bubbles, a 4 s frenzy where the school rises to the feed point with splashes), `harvested` (big splash, bubbles, sparkles), `stocked` (splash, bubbles), `water_changed` (bubbles from the floor, splash at the spout).
+  - Species look is `SPECIES_LOOK` (salmon → `fish_salmon`, `cruise`). Add a row per species until it moves to data (see suggested changes).
+- **TanksView rules (TECH §5):** rebuilds only on world change or `structure_placed`/`structure_removed`; livestock events re-read their tank at once; slow drifts (growth, stress, murk) come from a round-robin of `REFRESH_PER_BATCH` (2) tanks per `ticks_advanced`. Boids run under `FISH_BUDGET` (360 fish per frame, count-based so `--fixed-fps` shots stay repeatable); schools take turns and simulate the time they waited (capped at 0.1 s). Tanks outside the camera frustum skip boids and effects.
+- **M1-09 (map views):** `TanksView` is self-contained. Set `map_id` and add one under each map's view; it follows `SimDriver` itself. `WorldView` only gained the `Tanks` node in `world_view.tscn` (no script change).
+- **M1-13 (inspector):** `TanksView.tank_view(id)` gives the drawn school; `condition_report` stays the source for numbers.
+- **Debug args:** `--tank-fx=fed|harvested|stocked|water_changed [--tank-fx-at=<s>]` replays an effect on every tank once (shots can't see the sim's own events, which fire during scenario setup). `--no-tanks` hides all tank views (bench baseline).
+- **Bench additions** (`tools/bench.ps1`, `BenchProbe`, `BenchReport`): `-NoVsync`, extra game args after the named ones (e.g. `--no-tanks`), and "Render GPU/CPU ms" rows (summed over the root viewport and every SubViewport, via `viewport_set_measure_render_time`).
+- **Decisions** (small gaps, decided here):
+  - **Effects are CPU-moved pixel sprites in one MultiMesh**, not GPUParticles3D (ART §7 says GPU particles). They draw 1–7 px palette shapes snapped to the pixel grid and fade with a 2 × 2 dither, so they look like the pixel art, and screenshots repeat exactly. Two layers: bubbles at `render_priority` −1 (the tank water tints them), the rest at 2 (over the glass). An idle `TankFx` costs nothing.
+  - **Tank water:** `fog_density` 1.1 → 0.7, because juvenile salmon disappeared into the fog. Murk dithers toward `grass_dark` (Bayer 4 × 4) and makes the water nearly opaque, which also hides the fish.
+  - **Inlet bubbles** on connected tanks only, so still water reads as still.
+  - **Fish size by weight:** length grows with the cube root of the weight ratio, never under 0.34 so fry stay visible.
+  - The model sits at its 2 m size in the 3 × 3 footprint, as in the G1 frame.
+- **Gotchas.**
+  - A headless run has no MultiMesh buffer (`multimesh.buffer` reads back empty), so tests check the CPU copy (`FishSchool.written_transform`).
+  - `tools/style_lab.ps1` is broken on main: Boot now rejects `--camera` without `--scenario`, so the lab capture fails. Not fixed here.
+  - The feeder hopper box on the tank rim (cream with a teal lid) reads like a bean's head peeking out of the water. That's in the model from M0-09 and in the G1 frame too; worth a look in M1-16.
 
 ---
 

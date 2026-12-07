@@ -1,0 +1,28 @@
+{
+  "_note": "M1-02 fish and tank visuals showcase. Tank A is the starting tank (42-44 x 116-118), piped to a new sea intake, with a full school of 20 salmon. Tank B (37-39 x 111-113) stands on the beach next to its own sea intake (36, 112) with only 2 salmon. Tank C (42-44 x 120-122) has no water supply: after 40 hours its water is murky green and its 12 salmon are stressed (slow, desaturated). Stocked at 01:30 and run for 40 hours, so the clock ends at golden hour (17:30) on day 2, as in the G1 frames, with the fish a little past half grown.",
+  "description": "Three salmon tanks at golden hour: a full school, two lonely fish, and a murky tank of stressed fish.",
+  "seed": 1103,
+  "time": "01:30",
+  "commands": [
+    {"type": "place_structure", "args": {"map": "farm", "def": "sea_intake", "x": 35, "y": 117, "rotation": 0}, "_note": "Completes the starting pipe run (36-41, 117): tank A is connected."},
+    {"type": "place_structure", "args": {"map": "farm", "def": "sea_intake", "x": 36, "y": 112, "rotation": 0}, "_note": "In the shallows, touching tank B."},
+    {"type": "place_structure", "args": {"map": "farm", "def": "round_tank", "x": 37, "y": 111, "rotation": 0}, "_note": "Tank B, on the sand."},
+    {"type": "place_structure", "args": {"map": "farm", "def": "round_tank", "x": 42, "y": 120, "rotation": 0}, "_note": "Tank C, no pipe: still water."},
+    {"type": "stock_fry", "args": {"map": "farm", "x": 42, "y": 116, "species": "salmon", "count": 20}},
+    {"type": "feed_tank", "args": {"map": "farm", "x": 42, "y": 116, "amount": 0}},
+    {"type": "stock_fry", "args": {"map": "farm", "x": 37, "y": 111, "species": "salmon", "count": 2}},
+    {"type": "feed_tank", "args": {"map": "farm", "x": 37, "y": 111, "amount": 0}},
+    {"type": "stock_fry", "args": {"map": "farm", "x": 42, "y": 120, "species": "salmon", "count": 12}},
+    {"type": "feed_tank", "args": {"map": "farm", "x": 42, "y": 120, "amount": 0}}
+  ],
+  "advance_minutes": 2400,
+  "camera_presets": {
+    "default": {"map": "farm", "focus": [40.8, 117.2], "yaw_step": 0, "size": 13},
+    "pair": {"map": "farm", "focus": [41.0, 115.4], "yaw_step": 0, "size": 10, "_note": "20 fish next to 2 fish."},
+    "tank_full": {"map": "farm", "focus": [43.5, 117.6], "yaw_step": 0, "size": 8},
+    "tank_few": {"map": "farm", "focus": [38.5, 112.6], "yaw_step": 0, "size": 8},
+    "tank_murky": {"map": "farm", "focus": [43.5, 121.6], "yaw_step": 0, "size": 8},
+    "game_zoom": {"map": "farm", "focus": [41.5, 117.5], "yaw_step": 0, "size": 22, "_note": "The default game zoom."}
+  },
+  "default_camera": "default"
+}

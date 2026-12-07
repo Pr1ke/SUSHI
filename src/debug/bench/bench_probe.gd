@@ -34,6 +34,9 @@ var _start_dropped: float = 0.0
 var _max_backlog: float = 0.0
 var _start_label: String = ""
 var _done: bool = false
+var _render_gpu: PackedFloat64Array = PackedFloat64Array()
+var _render_cpu: PackedFloat64Array = PackedFloat64Array()
+var _viewports: Array[RID] = []
 
 
 func _ready() -> void:
@@ -55,6 +58,7 @@ func _process(delta: float) -> void:
 			_begin(now)
 		return
 	_frames.add_ms(delta * 1000.0)
+	_sample_render()
 	_max_backlog = maxf(_max_backlog, SimDriver.stepper.backlog())
 	if (now - _measure_start_usec) / 1000000.0 >= duration_seconds:
 		_finish(now)
@@ -71,6 +75,7 @@ func _begin(now: int) -> void:
 	_start_ticks_total = SimDriver.stepper.ticks_total
 	_start_dropped = SimDriver.stepper.dropped_total
 	_start_label = _clock_label(SimDriver.world)
+	_watch_viewports()
 	print("%s measuring" % LOG)
 
 
@@ -91,6 +96,8 @@ func _finish(now: int) -> void:
 	report.date = Time.get_datetime_string_from_system(false, true)
 	report.frame_ms = _frames.samples()
 	report.tick_ms = SimDriver.tick_stats.samples()
+	report.render_gpu_ms = _render_gpu
+	report.render_cpu_ms = _render_cpu
 	report.ticks_run = SimDriver.stepper.ticks_total - _start_ticks_total
 	report.ticks_dropped = SimDriver.stepper.dropped_total - _start_dropped
 	report.max_backlog = _max_backlog
@@ -111,6 +118,33 @@ func _finish(now: int) -> void:
 			TickStats.average(report.tick_ms), TickStats.percentile(report.tick_ms, 99.0)])
 	print("%s report: %s" % [LOG, out_path])
 	get_tree().quit(0)
+
+
+## Turns on render-time measurement for the root viewport and every SubViewport
+## (the pixel layer renders the world in one).
+func _watch_viewports() -> void:
+	_viewports.clear()
+	if DisplayServer.get_name() == "headless":
+		return
+	var root: Viewport = get_tree().root
+	_viewports.append(root.get_viewport_rid())
+	for n: Node in root.find_children("*", "SubViewport", true, false):
+		_viewports.append((n as SubViewport).get_viewport_rid())
+	for rid: RID in _viewports:
+		RenderingServer.viewport_set_measure_render_time(rid, true)
+
+
+## Adds this frame's render time (CPU and GPU, all watched viewports).
+func _sample_render() -> void:
+	if _viewports.is_empty():
+		return
+	var gpu: float = 0.0
+	var cpu: float = 0.0
+	for rid: RID in _viewports:
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+		cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	_render_gpu.append(gpu)
+	_render_cpu.append(cpu)
 
 
 static func _clock_label(world: SimWorld) -> String:
