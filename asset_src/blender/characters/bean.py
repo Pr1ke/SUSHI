@@ -17,7 +17,7 @@ keep the feet planted):
 Hair: char_hair_short, _bun, _spiky, _bob, _ponytail, _twintails, _long,
 _curly, _quiff, _buns (plus "none": 10 shapes, ART section 6).
 Role accessories: char_acc_hachimaki (chef headband, accent key),
-char_acc_apron (chef, cook; paper), char_acc_straw_hat (farmhand), char_acc_cap
+char_acc_apron (chef, cook; accent key), char_acc_straw_hat (farmhand), char_acc_cap
 (fish handler, accent key), char_acc_coat (owner), char_acc_vest (server),
 char_acc_boots (fish handler), char_acc_backpack (porter), char_acc_bandana (cook).
 Variation (M1-07): hats char_acc_beanie, _bucket_hat, _beret, _bow, _flower (plus
@@ -197,9 +197,9 @@ def acc_hachimaki(m):
 
 def acc_apron(m):
     ap = m.part("acc_apron")
-    ap.box((0.36, 0.36, 0.03), at=(0.0, 0.14, -0.3), rot=(-6, 0, 0), paint="paper",
-           bottom="paper:2", bevel=0.01)
-    ap.box((0.42, 0.04, 0.03), at=(0.0, 0.5, -0.305), paint="paper:2", bevel=0.0)
+    ap.box((0.36, 0.36, 0.03), at=(0.0, 0.14, -0.3), rot=(-6, 0, 0), paint="key_accent",
+           bottom="key_accent:2", bevel=0.01)
+    ap.box((0.42, 0.04, 0.03), at=(0.0, 0.5, -0.305), paint="key_accent:2", bevel=0.0)
 
 
 def acc_straw_hat(m):

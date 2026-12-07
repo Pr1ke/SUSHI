@@ -39,6 +39,7 @@ const SEA_SIZE: float = 4096.0
 @onready var cursor: TileCursor = $Cursor
 @onready var rig: TimeOfDayRig = $TimeOfDayRig
 @onready var post_fx: ScreenPostFx = $ScreenPostFx
+@onready var characters: CharacterView = $Characters
 
 ## The sea surface (water_sea), one plane at PlaceholderTiles.WATER_Y.
 var sea: MeshInstance3D = null
@@ -47,6 +48,7 @@ var _source: TerrainSource = null
 var _ocean_floor: MeshInstance3D = null
 var _shown_minute: int = -1
 var _shadow_for_size: float = -1.0
+var _stub_cast: StubCharacterSource = null
 
 
 func _ready() -> void:
@@ -66,7 +68,35 @@ func _show_world(world: SimWorld) -> void:
 		set_terrain_source(StubTerrainSource.new())
 	var demo: PlaceableDef = world.content.placeable(DEMO_DEF) if world != null else null
 	cursor.demo_footprint = demo.size if demo != null else TileCursor.DEMO_FOOTPRINT
+	_show_characters(world)
 
+
+
+## Shows the people of [param world]'s map. Until M1-06 and M1-10 the sim has
+## none, so scenarios with a scripted cast (StubCasts: `beans`,
+## `stress_customers`) get a StubCharacterSource; M1-06 replaces this with a
+## source over the sim's staff and customers.
+func _show_characters(world: SimWorld) -> void:
+	if _stub_cast != null:
+		_stub_cast.unbind_driver()
+	_stub_cast = StubCasts.source_for(_boot_scenario_name(), MAP_ID)
+	if _stub_cast != null:
+		_stub_cast.bind_driver()
+	characters.map_id = MAP_ID
+	characters.content = world.content if world != null else null
+	characters.ground_height = _ground_height
+	characters.set_source(_stub_cast)
+
+
+## Height of the ground (m) under tile-space position [param pos] of the shown map.
+func _ground_height(pos: Vector2) -> float:
+	if _source == null:
+		return 0.0
+	var x: int = floori(pos.x)
+	var y: int = floori(pos.y)
+	if not _source.has_tile(x, y):
+		return 0.0
+	return PlaceholderTiles.top_height(_source.get_terrain(x, y))
 
 ## Shows a different terrain source (M0-05: an adapter over WorldGrid).
 func set_terrain_source(source: TerrainSource) -> void:
@@ -148,6 +178,16 @@ func _boot_camera() -> ScenarioCamera:
 		return null
 	var preset: Object = boot.get(&"camera")
 	return preset as ScenarioCamera
+
+
+## Name of the scenario the Boot autoload loaded, or "" (none, or no Boot node).
+func _boot_scenario_name() -> String:
+	var boot: Node = get_node_or_null(^"/root/Boot")
+	if boot == null:
+		return ""
+	var loaded_obj: Object = boot.get(&"scenario")
+	var loaded: Scenario = loaded_obj as Scenario
+	return loaded.name if loaded != null else ""
 
 
 ## Pixel-art rendering on or off (ART §4a): 1 px outlines, pixel texture

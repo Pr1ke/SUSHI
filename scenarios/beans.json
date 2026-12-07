@@ -1,0 +1,14 @@
+{
+  "_note": "M1-07: bean characters. The people come from a view-side stub (src/view/characters/stub_casts.gd, cast 'beans') until M1-06 (staff) and M1-10 (customers) exist. The Owner loops: walk, pick up a crate, carry it, put it down, chop, net, plant, bow. Next to it, every role does its signature activity, with every bubble kind. --stub-ticks=N pre-advances the cast.",
+  "description": "Bean characters: the Owner's walk-carry-work loop and a line-up of every role and bubble.",
+  "seed": 1,
+  "time": "12:00",
+  "commands": [],
+  "advance_minutes": 0,
+  "camera_presets": {
+    "default": {"map": "farm", "focus": [62, 124], "yaw_step": 0, "size": 22},
+    "owner": {"map": "farm", "focus": [58.5, 122.5], "yaw_step": 0, "size": 10},
+    "roles": {"map": "farm", "focus": [65, 124], "yaw_step": 0, "size": 13}
+  },
+  "default_camera": "default"
+}
