@@ -1,3 +1,4 @@
+| Scripted low-poly models (M1-09 interior pieces: `station_maki`, `kitchen_fridge`, `kitchen_wash_station`, `kitchen_waste_bin`) | `assets/models/*.glb` | Made by us: `asset_src/blender/kitchen/kitchen.py` | 2026-12-07 (M1-09) | Ours (project asset) | No Meshy generations (0 credits). Rebuild with `tools/build_assets.ps1 -Only kitchen`. |
 # Third-party and generated assets: licenses
 
 Every file in `assets/`, and every third-party file anywhere in the repo, is listed here. Allowed: made by us, CC0, OFL, or another license we have explicitly checked (CLAUDE.md). Generated assets (Meshy, Q3) also record what was generated and the credits used.
