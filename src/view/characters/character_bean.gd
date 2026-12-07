@@ -31,6 +31,10 @@ static var _quad: QuadMesh = null
 var entity_id: int = 0
 ## The role the look was built for.
 var role: StringName = &""
+## Tile whose ground height is cached in [member ground_y] (CharacterView).
+var ground_tile: Vector2i = Vector2i(-1000000, -1000000)
+## Ground height (m) under [member ground_tile].
+var ground_y: float = 0.0
 
 var _model: Node3D = null
 var _anim: BeanAnimator = null
@@ -43,6 +47,14 @@ var _bubble: MeshInstance3D = null
 var _bubble_key: Vector2i = Vector2i(-1, -1)
 var _fx: MeshInstance3D = null
 var _fx_t: float = 0.0
+var _fx_kind: StringName = &""
+var _fx_step: int = -1
+var _seat_y: float = 0.0
+var _last_pos: Vector3 = Vector3.INF
+var _last_moving: bool = false
+var _last_activity: StringName = &"?"
+var _last_bubble: StringName = &""
+var _last_bubble_item: StringName = &""
 var _yaw: float = 0.0
 var _content: ContentDB = null
 
@@ -58,24 +70,43 @@ func setup(snapshot: CharacterSnapshot, content: ContentDB = null) -> void:
 		rotation.y = _yaw
 
 
-## Updates the bean from [param snapshot]: position interpolated at
-## [param alpha] between ticks, standing on [param ground_y]; pose, carried
-## item, tool and bubble; then advances the animation by [param dt] seconds.
-func sync(snapshot: CharacterSnapshot, alpha: float, dt: float, ground_y: float) -> void:
+## Updates the bean from [param snapshot]: position [param p] (tile space,
+## already interpolated between ticks), standing on [param ground]; pose,
+## carried item, tool and bubble; then advances the animation by [param dt]
+## seconds. Only what changed since the last call is touched, so standing
+## beans cost little more than their animation.
+func sync(snapshot: CharacterSnapshot, p: Vector2, dt: float, ground: float) -> void:
 	if snapshot.role != role:
 		_build_look(snapshot)
-	var p: Vector2 = snapshot.position_at(alpha)
-	var state: BeanAnimator.State = pose_for(snapshot, _carry_for(snapshot.held_item))
-	var seated: bool = state == BeanAnimator.State.SIT or state == BeanAnimator.State.EAT
-	position = Vector3(p.x, ground_y + (SEAT_HEIGHT if seated else 0.0), p.y)
-	_turn(snapshot, dt)
-	_anim.state = state
-	_anim.moving = snapshot.is_moving()
+	var moving: bool = snapshot.is_moving()
+	if moving != _last_moving or snapshot.activity != _last_activity or snapshot.held_item != _held_item \
+			or snapshot.bubble != _last_bubble or snapshot.bubble_item != _last_bubble_item:
+		_refresh(snapshot, moving)
+	var pos: Vector3 = Vector3(p.x, ground + _seat_y, p.y)
+	if pos != _last_pos:
+		_last_pos = pos
+		position = pos
+	_turn(snapshot, moving, dt)
+	if _fx_kind != &"":
+		_advance_fx(dt)
+	_anim.advance(dt)
+
+
+## Re-derives the pose, carried item, tool, bubble and effect after the
+## snapshot's activity, item, bubble or motion changed.
+func _refresh(snapshot: CharacterSnapshot, moving: bool) -> void:
+	_last_moving = moving
+	_last_activity = snapshot.activity
+	_last_bubble = snapshot.bubble
+	_last_bubble_item = snapshot.bubble_item
 	_sync_held(snapshot.held_item)
+	var state: BeanAnimator.State = pose_for(snapshot, _carry)
+	_seat_y = SEAT_HEIGHT if state == BeanAnimator.State.SIT or state == BeanAnimator.State.EAT else 0.0
+	_anim.state = state
+	_anim.moving = moving
 	_sync_tool(snapshot.activity)
 	_sync_bubble(snapshot)
-	_sync_fx(snapshot.activity, dt)
-	_anim.advance(dt)
+	_set_fx(snapshot.activity)
 
 
 ## The animation state for [param snapshot] carrying as [param carry].
@@ -149,7 +180,9 @@ func _build_look(snapshot: CharacterSnapshot) -> void:
 		_held = null
 		_tool = null
 		_held_item = &""
+		_carry = HeldItemModels.Carry.NONE
 		_tool_name = ""
+	_last_activity = &"?"
 	role = snapshot.role
 	_model = BeanLook.build(BeanLook.look_for(snapshot.role, snapshot.effective_seed()))
 	add_child(_model)
@@ -160,18 +193,16 @@ func _build_look(snapshot: CharacterSnapshot) -> void:
 	_anim.bind(_model)
 
 
-func _carry_for(item: StringName) -> HeldItemModels.Carry:
-	if item == _held_item:
-		return _carry
-	return HeldItemModels.carry_of(item, _content)
-
-
-func _turn(snapshot: CharacterSnapshot, dt: float) -> void:
-	var dir: Vector2 = snapshot.pos_curr - snapshot.pos_prev if snapshot.is_moving() else snapshot.facing
-	if dir.length_squared() > 1e-8:
-		var target: float = _yaw_of(dir)
-		_yaw = lerp_angle(_yaw, target, 1.0 - exp(-TURN_RATE * dt))
-		rotation.y = _yaw
+func _turn(snapshot: CharacterSnapshot, moving: bool, dt: float) -> void:
+	var dir: Vector2 = snapshot.pos_curr - snapshot.pos_prev if moving else snapshot.facing
+	if dir.length_squared() <= 1e-8:
+		return
+	var target: float = _yaw_of(dir)
+	var diff: float = angle_difference(_yaw, target)
+	if absf(diff) < 0.002:
+		return
+	_yaw += diff * (1.0 - exp(-TURN_RATE * dt))
+	rotation.y = _yaw
 
 
 ## Yaw that turns the bean's front (−Z) toward tile-space direction [param d].
@@ -219,31 +250,47 @@ func _sync_bubble(snapshot: CharacterSnapshot) -> void:
 	if key != _bubble_key:
 		_bubble_key = key
 		_bubble.set_instance_shader_parameter(&"cell", Vector2(key))
-	_bubble.position.y = BUBBLE_Y_CRATE if _carry == HeldItemModels.Carry.CRATE else BUBBLE_Y
-	if snapshot.activity == CharacterSnapshot.SIT or snapshot.activity == CharacterSnapshot.EAT:
-		_bubble.position.y = BUBBLE_Y - 0.1
+	var y: float = BUBBLE_Y_CRATE if _carry == HeldItemModels.Carry.CRATE else BUBBLE_Y
+	if _seat_y > 0.0:
+		y = BUBBLE_Y - 0.1
+	_bubble.position.y = y
 	_bubble.visible = true
 
 
-func _sync_fx(activity: StringName, dt: float) -> void:
+## Starts or stops the floating effect for [param activity] (a heart while
+## happy, a steam puff while impatient).
+func _set_fx(activity: StringName) -> void:
 	var kind: StringName = &""
 	if activity == CharacterSnapshot.HAPPY:
 		kind = BubbleIcons.FX_HEART
 	elif activity == CharacterSnapshot.IMPATIENT:
 		kind = BubbleIcons.FX_PUFF
+	if kind == _fx_kind:
+		return
+	_fx_kind = kind
+	_fx_t = 0.0
+	_fx_step = -1
 	if kind.is_empty():
 		if _fx != null:
 			_fx.visible = false
-		_fx_t = 0.0
 		return
 	if _fx == null:
 		_fx = _sprite("Fx")
-	_fx_t = fposmod(_fx_t + dt, FX_PERIOD)
-	var u: float = _fx_t / FX_PERIOD
 	_fx.visible = true
 	_fx.position = Vector3(0.3 if kind == BubbleIcons.FX_HEART else -0.3, 0.95, 0.0)
 	_fx.set_instance_shader_parameter(&"cell", Vector2(BubbleIcons.cell_for(kind)))
-	_fx.set_instance_shader_parameter(&"lift_px", u * FX_RISE)
+
+
+## Moves the effect up and fades it; the shader only sees whole-texel steps,
+## so its parameters change only when the next texel is reached.
+func _advance_fx(dt: float) -> void:
+	_fx_t = fposmod(_fx_t + dt, FX_PERIOD)
+	var u: float = _fx_t / FX_PERIOD
+	var step: int = floori(u * FX_RISE)
+	if step == _fx_step:
+		return
+	_fx_step = step
+	_fx.set_instance_shader_parameter(&"lift_px", float(step))
 	_fx.set_instance_shader_parameter(&"opacity", 1.0 - u * u)
 
 

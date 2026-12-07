@@ -53,6 +53,7 @@ var _body: Node3D
 var _eyes: Array[Node3D] = []
 var _hands: Array[Node3D] = []
 var _hand_rest: Array[Vector3] = []
+var _body_rest: Vector3 = Vector3.ZERO
 var _t: float = 0.0
 var _phase: float = 0.0
 var _blink_in: float = 3.0
@@ -73,6 +74,8 @@ func bind(bean: Node) -> void:
 	_hands.clear()
 	_hand_rest.clear()
 	_body = bean.find_child("body", true, false) as Node3D
+	if _body != null:
+		_body_rest = _body.position
 	for n: String in ["eye_l", "eye_r"]:
 		var e: Node3D = bean.find_child(n, true, false) as Node3D
 		if e != null:
@@ -263,9 +266,11 @@ func _bow() -> void:
 
 ## Sets the body's lift, rotation (degrees) and squash in one go.
 func _pose(lift: float, rot_deg: Vector3, squash: float) -> void:
-	_body.position.y = lift
-	_body.rotation = Vector3(deg_to_rad(rot_deg.x), deg_to_rad(rot_deg.y), deg_to_rad(rot_deg.z))
-	_squash(squash)
+	# One transform write (not position, rotation and scale separately), so
+	# the body's children are notified once per frame.
+	var sxz: float = 1.0 / sqrt(maxf(squash, 0.01))
+	var b: Basis = Basis.from_euler(Vector3(deg_to_rad(rot_deg.x), deg_to_rad(rot_deg.y), deg_to_rad(rot_deg.z)))
+	_body.transform = Transform3D(b * Basis.from_scale(Vector3(sxz, squash, sxz)), Vector3(_body_rest.x, lift, _body_rest.z))
 
 
 ## 0 outside [a, b] of a 0..1 cycle, rising and falling smoothly inside it.
@@ -283,12 +288,6 @@ static func _side(i: int) -> float:
 func _reset_hands() -> void:
 	for h: Node3D in _hands:
 		h.rotation = Vector3.ZERO
-
-
-func _squash(sy: float) -> void:
-	# Keep the volume: stretch up, slim down.
-	var sxz: float = 1.0 / sqrt(maxf(sy, 0.01))
-	_body.scale = Vector3(sxz, sy, sxz)
 
 
 func _blink(dt: float) -> void:

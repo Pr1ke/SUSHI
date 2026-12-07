@@ -36,6 +36,7 @@ var _source: CharacterSource = null
 var _revision: int = -1
 var _beans: Dictionary[int, CharacterBean] = {}
 var _shown: Array[CharacterSnapshot] = []
+var _shown_beans: Array[CharacterBean] = []
 
 
 ## Shows the characters of [param source] (null: none).
@@ -74,15 +75,17 @@ func update_beans(delta: float) -> void:
 		_rebuild()
 	var alpha: float = alpha_override if alpha_override >= 0.0 else SimDriver.alpha
 	var dt: float = delta * anim_speed
-	for s: CharacterSnapshot in _shown:
-		var b: CharacterBean = _beans.get(s.id, null)
-		if b == null:
-			continue
+	for i: int in _shown.size():
+		var s: CharacterSnapshot = _shown[i]
+		var b: CharacterBean = _shown_beans[i]
 		var p: Vector2 = s.position_at(alpha)
-		var y: float = 0.0
-		if ground_height.is_valid():
-			y = ground_height.call(p)
-		b.sync(s, alpha, dt, y)
+		var tile: Vector2i = Vector2i(floori(p.x), floori(p.y))
+		if tile != b.ground_tile:
+			b.ground_tile = tile
+			b.ground_y = 0.0
+			if ground_height.is_valid():
+				b.ground_y = ground_height.call(Vector2(tile) + Vector2(0.5, 0.5))
+		b.sync(s, p, dt, b.ground_y)
 
 
 func _rebuild() -> void:
@@ -100,6 +103,9 @@ func _rebuild() -> void:
 		if not keep.has(id):
 			_beans[id].free()
 			_beans.erase(id)
+	_shown_beans.clear()
+	for s: CharacterSnapshot in _shown:
+		_shown_beans.append(_beans[s.id])
 
 
 func _clear() -> void:
@@ -107,3 +113,4 @@ func _clear() -> void:
 		b.free()
 	_beans.clear()
 	_shown.clear()
+	_shown_beans.clear()
