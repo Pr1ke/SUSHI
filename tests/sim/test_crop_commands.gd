@@ -108,7 +108,7 @@ func test_take_output_removes_items_from_the_buffer() -> void:
 	assert_eq(taken.size(), 1)
 	assert_eq(taken[0].qty, 10)
 	assert_eq(field.output_count(&"cucumber"), 6)
-	assert_eq(world.events.of_type(CropSystem.EVENT_OUTPUT_TAKEN)[0].data.get("qty"), 10)
+	assert_eq(DataRead.as_int(world.events.of_type(CropSystem.EVENT_OUTPUT_TAKEN)[0].data.get("qty")), 10)
 	assert_eq(crops.take_output(world, field.id, &"cucumber", 10)[0].qty, 6, "only what is left")
 	assert_eq(field.output, [] as Array[ItemStack], "empty stacks are dropped")
 	assert_eq(crops.take_output(world, field.id, &"cucumber", 10), [] as Array[ItemStack])
@@ -131,7 +131,7 @@ func test_paddy_bunds_line_the_outer_edges() -> void:
 	assert_eq(paddy.tile_count(), 6, "bunds sit on edges: every tile can be planted")
 	var field: CropPlot = _paint(&"field_plot", Rect2i(12, 0, 2, 2))
 	assert_eq(field.bund_mask(Vector2i(12, 0)), 0, "fields have no bunds")
-	assert_eq(crops.tile_info(world, MAP, Vector2i(8, 0)).get("bunds"), n | w)
+	assert_eq(DataRead.as_int(crops.tile_info(world, MAP, Vector2i(8, 0)).get("bunds")), n | w)
 
 
 func test_tile_info_describes_a_tile() -> void:
@@ -140,12 +140,12 @@ func test_tile_info_describes_a_tile() -> void:
 	assert_eq(_run(PlantCropCommand.new(MAP, Vector2i(8, 0), &"rice")), "")
 	CropTestSupport.advance(world, 25 * 60)
 	var info: Dictionary = crops.tile_info(world, MAP, Vector2i(9, 1))
-	assert_eq(info.get("crop"), &"rice")
-	assert_eq(info.get("stage"), &"growing")
+	assert_eq(DataRead.as_string_name(info.get("crop")), &"rice")
+	assert_eq(DataRead.as_string_name(info.get("stage")), &"growing")
 	assert_almost_eq(DataRead.as_float(info.get("progress")), 25.0 / 48.0, 0.01)
 	assert_true(DataRead.as_bool(info.get("wet")))
-	assert_eq(info.get("fertility"), 100.0)
-	assert_eq(info.get("quality"), 100.0)
+	assert_eq(DataRead.as_float(info.get("fertility")), 100.0)
+	assert_eq(DataRead.as_float(info.get("quality")), 100.0)
 	assert_eq(crops.tile_info(world, MAP, Vector2i(15, 15)), {}, "no plot there")
 
 
