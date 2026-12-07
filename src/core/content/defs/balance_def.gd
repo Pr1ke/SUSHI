@@ -15,7 +15,8 @@ extends RefCounted
 ## [GameClock]: they are not tuning numbers.
 
 ## Section ids, in file order. Every one must be present exactly once.
-const SECTIONS: Array[StringName] = [&"economy", &"restaurant", &"freshness", &"quality", &"crops", &"livestock"]
+const SECTIONS: Array[StringName] = [&"economy", &"restaurant", &"freshness", &"quality", &"crops", &"livestock",
+		&"storage"]
 ## Quality grades from worst to best (CONTENT §6).
 const GRADES: Array[StringName] = [&"C", &"B", &"A", &"S"]
 
@@ -92,6 +93,13 @@ var temp_tolerance_condition: float = 0.0
 ## The rest of the livestock model's numbers (M1-01), read from the same section.
 var livestock: LivestockTuning = LivestockTuning.new()
 
+# storage
+## Units of one item that fit in one crate. Storage capacity is counted in
+## crates, each holding one item type (D15); porters and drones carry one crate.
+var crate_units: int = 0
+## The item spoiled food turns into when its freshness reaches 0 (compost).
+var spoiled_item: StringName = &""
+
 
 ## The multiplier of [param grade] (1.0 for an unknown grade).
 func grade_multiplier(grade: StringName) -> float:
@@ -148,6 +156,9 @@ func read_section(r: ContentEntryReader) -> void:
 			temp_tolerance = r.req_float("temp_tolerance", 0.0, 40.0, true)
 			temp_tolerance_condition = r.req_float("temp_tolerance_condition", 0.0, 1.0)
 			livestock = LivestockTuning.read(r)
+		&"storage":
+			crate_units = r.req_int("crate_units", 1, 1000)
+			spoiled_item = r.req_ref("spoiled_item", &"items")
 		_:
 			var names: PackedStringArray = []
 			for section: StringName in SECTIONS:

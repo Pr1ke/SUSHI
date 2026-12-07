@@ -67,6 +67,7 @@ func save_state() -> Dictionary
 func load_state(data: Dictionary) -> void
 ```
 - **State ownership:** each system owns its domain state, for example `LivestockSystem.cohorts: Dictionary[int, Cohort]`. Systems don't reach into each other's private state. They use the query methods on the other system, or events.
+- **Systems that own items (M1-05):** extend `ItemHolderSystem` (itself a SimSystem) and return their `ItemBuffer`s from `item_buffers(structure_id)` and `all_item_buffers()`. `Inventory` (static) then counts, takes and puts across all of them by tile, and `StorageSystem` (slot `LOGISTICS - 50`) ages every buffer's freshness each tick. A crate is 10 units of one item (`balance.storage.crate_units`); capacities, dock and hatch buffers and belt throughput are all counted in crates.
 - **Domain classes:** small `RefCounted` data classes with `to_dict()` and `from_dict()`. Prefer packed arrays for hot data (belt items, plate slots).
 
 ### 3.3 Tick order (fixed)

@@ -33,6 +33,6 @@ func sample(world: SimWorld) -> Array:
 				wet += 1
 			if plot.is_ready(i):
 				ready += 1
-		for s: ItemStack in plot.output:
+		for s: ItemStack in plot.output.stacks:
 			waiting += s.qty
 	return [planted, wet, ready, crops.harvested(), waiting]
