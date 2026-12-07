@@ -96,6 +96,15 @@ func fish_position(i: int) -> Vector3:
 	return _pos[i]
 
 
+## The transform last written for fish [param i], read back from the CPU copy
+## of the MultiMesh buffer (tests; a headless renderer keeps no buffer).
+func written_transform(i: int) -> Transform3D:
+	var o: int = i * STRIDE
+	var b: PackedFloat32Array = _buffer
+	return Transform3D(Vector3(b[o], b[o + 4], b[o + 8]), Vector3(b[o + 1], b[o + 5], b[o + 9]),
+			Vector3(b[o + 2], b[o + 6], b[o + 10]), Vector3(b[o + 3], b[o + 7], b[o + 11]))
+
+
 ## Advances the boids by `dt` seconds and updates the MultiMesh. Call it
 ## repeatedly with a fixed dt to pre-warm a school before a screenshot.
 func simulate(dt: float) -> void:

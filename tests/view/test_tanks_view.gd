@@ -272,3 +272,19 @@ func _mean_y(school: FishSchool) -> float:
 	for i: int in school.fish_drawn():
 		total += school.fish_position(i).y
 	return total / float(maxi(school.fish_drawn(), 1))
+
+
+func test_school_buffer_matches_looking_at() -> void:
+	var school: FishSchool = _school(0.0)
+	school.fish_scale = 0.5
+	school.simulate(0.0001)
+	for i: int in school.fish_drawn():
+		var xf: Transform3D = school.written_transform(i)
+		assert_almost_eq(xf.origin.distance_to(school.fish_position(i)), 0.0, 0.0001, "origin")
+		var head: Vector3 = -xf.basis.z.normalized()
+		assert_gt(xf.basis.y.y, 0.0, "upright")
+		var want: Basis = Basis.looking_at(head, Vector3.UP).scaled(Vector3.ONE * xf.basis.x.length())
+		assert_almost_eq((want.x - xf.basis.x).length(), 0.0, 0.0001, "same basis as looking_at")
+		assert_almost_eq((want.y - xf.basis.y).length(), 0.0, 0.0001)
+		assert_almost_eq((want.z - xf.basis.z).length(), 0.0, 0.0001)
+	school.free()
