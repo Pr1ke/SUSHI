@@ -30,9 +30,9 @@ func test_one_day_of_the_empty_scenario_gives_24_rows() -> void:
 	var csv: PackedStringArray = run.to_csv().strip_edges().split("\n")
 	assert_eq(csv.size(), 25, "header + 24 rows")
 	assert_eq(csv[0], ",".join(cols))
-	assert_eq(csv[1].split(",").slice(0, 5), PackedStringArray(["1", "500", "1", "7", "20000"]),
-			"hour 1: tick 500, day 1 07:00, starting coins (other sources add columns after these)")
-	assert_eq(csv[24].split(",").slice(0, 5), PackedStringArray(["24", "12000", "2", "6", "20000"]))
+	# Only the core columns (run_hour + 4) are pinned: domain sources add their own after them.
+	assert_eq(_core(csv[1]), "1,500,1,7,20000", "hour 1: tick 500, day 1 07:00, starting coins")
+	assert_eq(_core(csv[24]), "24,12000,2,6,20000")
 	var md: String = run.to_markdown("empty_x.csv")
 	assert_string_contains(md, "# Balance run: empty")
 	assert_string_contains(md, "| coins | 20000 | 20000 | 20000 | 20000 | 0 |")
@@ -99,3 +99,8 @@ func test_format_value() -> void:
 	assert_eq(BalanceRun.format_value(1.0 / 3.0), "0.3333")
 	assert_eq(BalanceRun.format_value(true), "1")
 	assert_eq(BalanceRun.format_value("a,\"b\""), "\"a,\"\"b\"\"\"")
+
+
+## The run_hour and core metric fields of a CSV row (the first five).
+func _core(row: String) -> String:
+	return ",".join(row.split(",").slice(0, 5))

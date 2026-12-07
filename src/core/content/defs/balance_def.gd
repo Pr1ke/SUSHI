@@ -60,6 +60,28 @@ var fertility_irrigation_per_day: float = 0.0
 var fertility_low_threshold: float = 0.0
 ## Yield multiplier below [member fertility_low_threshold].
 var fertility_low_yield: float = 0.0
+## Fertility of ground that has never been farmed (a newly painted plot).
+var plot_start_fertility: float = 0.0
+## Game hours a watered field tile stays moist (moisture falls from 100 to 0).
+## Placeholder watering until M2-03 irrigation.
+var field_moisture_hours: float = 0.0
+## Game hours a flooded paddy holds water (water level falls from 100 to 0).
+var paddy_flood_hours: float = 0.0
+## A field whose tiles come within this many tiles of a well pump is kept moist
+## by it (placeholder until M2-03).
+var well_reach_tiles: int = 0
+## Growth fraction (0..1) at which a seed becomes a sprout.
+var stage_sprout_at: float = 0.0
+## Growth fraction at which a sprout becomes a growing plant.
+var stage_growing_at: float = 0.0
+## Growth fraction a regrowing plant drops back to after a harvest.
+var regrow_start_progress: float = 0.0
+## Game hours a crop stays mature before it turns overripe.
+var overripe_after_hours: float = 0.0
+## Game hours of overripeness for a crop's quality to fall from 100 to 0.
+var overripe_quality_hours: float = 0.0
+## Harvests from a tile whose quality is below this drop one grade.
+var overripe_full_grade_min: float = 0.0
 
 # livestock
 ## °C outside the ideal range at which the temperature condition has fallen to
@@ -110,6 +132,18 @@ func read_section(r: ContentEntryReader) -> void:
 			fertility_irrigation_per_day = r.req_float("fertility_irrigation_per_day", 0.0, 100.0)
 			fertility_low_threshold = r.req_float("fertility_low_threshold", 0.0, 100.0)
 			fertility_low_yield = r.req_float("fertility_low_yield", 0.0, 1.0)
+			plot_start_fertility = r.req_float("plot_start_fertility", 0.0, 100.0)
+			field_moisture_hours = r.req_float("field_moisture_hours", 0.0, 1000.0, true)
+			paddy_flood_hours = r.req_float("paddy_flood_hours", 0.0, 1000.0, true)
+			well_reach_tiles = r.req_int("well_reach_tiles", 0, 64)
+			stage_sprout_at = r.req_float("stage_sprout_at", 0.0, 1.0)
+			stage_growing_at = r.req_float("stage_growing_at", 0.0, 1.0)
+			if stage_growing_at < stage_sprout_at:
+				r.error("stage_growing_at", "must be >= stage_sprout_at")
+			regrow_start_progress = r.req_float("regrow_start_progress", 0.0, 0.99)
+			overripe_after_hours = r.req_float("overripe_after_hours", 0.0, 1000.0)
+			overripe_quality_hours = r.req_float("overripe_quality_hours", 0.0, 10000.0, true)
+			overripe_full_grade_min = r.req_float("overripe_full_grade_min", 0.0, 100.0)
 		&"livestock":
 			temp_tolerance = r.req_float("temp_tolerance", 0.0, 40.0, true)
 			temp_tolerance_condition = r.req_float("temp_tolerance_condition", 0.0, 1.0)

@@ -60,7 +60,18 @@ Need tolerances:
 | wasabi | Stream bed | Flowing fresh, 10–15 °C | 6 | 2 | no | Fresh-grated wasabi (premium) | Ag4 |
 | tea | Hill rows | Moist | 4 to mature, then leaves every 1 | 3 | yes | Green tea (*agari*) | Ag4 |
 
-Fertility: each harvest costs 10 (rice 6). Fertilizer restores 25 per unit per tile. Nutrient-rich irrigation restores 2 per day. Below 30 fertility, yield drops to 60%.
+Fertility: each harvest costs 10 (rice 6). Fertilizer restores 25 per unit per tile. Nutrient-rich irrigation restores 2 per day. Below 30 fertility, yield drops to 60%. New ground starts at 100. Fertility belongs to the tile, so removing and repainting a plot keeps it.
+
+Growth and watering (added in M1-03; `balance.json` section `crops`):
+
+| Constant | Value |
+|---|---|
+| Growth | A crop grows only while its tile is wet (moist field, flooded paddy). "Dry is fine" crops always grow. A dry crop waits; it never dies |
+| Stages | seed below 15% growth, sprout from 15%, growing from 50%, mature at 100%, overripe 24 game hours after maturing |
+| Overripe | Quality falls from 100 to 0 over 48 game hours. Harvests below quality 70 drop one grade (B → C). The yield stays |
+| Regrowing crops | After a harvest the plant drops back to 50% growth (the growing stage), so later harvests come at half the grow time |
+| Harvest grade | B, with freshness 100 |
+| Placeholder watering (until M2-03) | Watering a field by hand keeps it moist for 24 game hours. Flooding a paddy by hand lasts 72 game hours. A field within 2 tiles of a well pump stays moist. Paddies are never filled by the well |
 
 ## 4. Farm machines and recipes
 Times are in game minutes unless marked d (days). "Op" means it needs a worker at tier 1.

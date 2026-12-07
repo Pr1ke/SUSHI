@@ -1,47 +1,50 @@
 class_name ExactFloat
 extends RefCounted
-## Floats that survive a save exactly (added in M1-01).
+## Bit-exact save form for floats that accumulate tick by tick (growth timers,
+## water levels...).
 ##
-## Godot 4.7's text-to-float parsing (used by [JSON]) is not correctly rounded:
-## [code]JSON.stringify(x, "", false, true)[/code] writes the shortest exact text,
-## but parsing it back can land one bit off for some values (for example
-## 0.0006724490187090986), which breaks the save round trip's [code]state_hash[/code]
-## equality. Sim state with free-running floats should write them with
-## [method write] and read them with [method read]:
+## Godot 4.7's JSON parser is not correctly rounded: a float written with
+## [code]full_precision[/code] (17 digits) can come back one ULP off, for
+## example [code]1811.1600000000458[/code] reads back as
+## [code]...456[/code]. That breaks "save, load, same state hash" for any
+## system whose state holds such values. Saving them as the hex of their 8
+## bytes round-trips exactly:
 ## [codeblock]
-## return {"oxygen": ExactFloat.write(oxygen)}          # save_state / to_dict
-## oxygen = ExactFloat.read(data.get("oxygen"))         # load_state / from_dict
+## return {"water": ExactFloat.encode_array(water)}          # save_state
+## water = ExactFloat.decode_array(data.get("water"), n)     # load_state
 ## [/codeblock]
-## A float whose text parses back exactly (most of them, and every "nice" number)
-## stays a plain JSON number; the rest become a string [code]"f64:<bits>"[/code]
-## holding the IEEE-754 bit pattern as a decimal integer.
-
-## Prefix of the bit-pattern form.
-const PREFIX: String = "f64:"
+## Plain numbers (old saves, hand-written fixtures) are still accepted when
+## decoding. Same machine and build only, like the rest of determinism (TECH §3.7).
 
 
-## [param x] as a plain number when its JSON text reads back exactly, otherwise
-## as [code]"f64:<bits>"[/code].
-static func write(x: float) -> Variant:
-	if is_finite(x):
-		var back: float = DataRead.as_float(JSON.parse_string(JSON.stringify(x, "", false, true)), NAN)
-		if back == x:
-			return x
-	var bytes: PackedByteArray = PackedByteArray()
-	bytes.resize(8)
-	bytes.encode_double(0, x)
-	return PREFIX + str(bytes.decode_s64(0))
+## [param values] as one hex string (8 bytes per value).
+static func encode_array(values: PackedFloat64Array) -> String:
+	return values.to_byte_array().hex_encode()
 
 
-## Reads a value written by [method write] (or any plain number);
-## [param fallback] for anything else.
-static func read(value: Variant, fallback: float = 0.0) -> float:
-	if value is String:
+## The array written by [method encode_array], resized to [param n] (padded
+## with 0). Also reads a plain JSON array of numbers.
+static func decode_array(value: Variant, n: int) -> PackedFloat64Array:
+	var out: PackedFloat64Array = PackedFloat64Array()
+	if typeof(value) == TYPE_STRING:
 		var text: String = value
-		if text.begins_with(PREFIX) and text.substr(PREFIX.length()).is_valid_int():
-			var bytes: PackedByteArray = PackedByteArray()
-			bytes.resize(8)
-			bytes.encode_s64(0, text.substr(PREFIX.length()).to_int())
-			return bytes.decode_double(0)
-		return fallback
+		out = text.hex_decode().to_float64_array()
+	else:
+		for item: Variant in DataRead.as_array(value):
+			out.append(DataRead.as_float(item))
+	out.resize(n)
+	return out
+
+
+## [param value] as a hex string.
+static func encode(value: float) -> String:
+	return encode_array(PackedFloat64Array([value]))
+
+
+## The float written by [method encode] (or a plain number); [param fallback]
+## otherwise.
+static func decode(value: Variant, fallback: float = 0.0) -> float:
+	if typeof(value) == TYPE_STRING:
+		var values: PackedFloat64Array = decode_array(value, 1)
+		return values[0]
 	return DataRead.as_float(value, fallback)

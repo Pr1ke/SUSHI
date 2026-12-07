@@ -122,3 +122,16 @@ func test_24_days_of_fast_forward_are_quick_and_stay_bounded() -> void:
 		assert_between(t.water.oxygen, 0.0, 20.0)
 		if t.is_stocked():
 			assert_between(t.cohort.health, 0.0, 1.0)
+
+
+func test_reloads_at_odd_ticks_keep_the_hash_and_the_future() -> void:
+	var reference: SimWorld = _scenario_world()
+	var reloaded: SimWorld = _scenario_world()
+	for save_at: int in [777, 12345, 23456, 31111]:
+		_run_until(reference, save_at)
+		_run_until(reloaded, save_at)
+		reloaded = SaveDocument.from_json(SaveDocument.from_world(reloaded).to_json()).to_world()
+		assert_eq(reloaded.state_hash(), reference.state_hash(), "equal after a reload at tick %d" % save_at)
+	_run_until(reference, 40000)
+	_run_until(reloaded, 40000)
+	assert_eq(reloaded.state_hash(), reference.state_hash(), "four reloads later, still identical")

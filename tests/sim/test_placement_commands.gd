@@ -196,7 +196,7 @@ func test_the_cost_is_deducted() -> void:
 
 func test_painting_costs_per_tile() -> void:
 	var extra: Array[Dictionary] = [
-		{"id": "herb_box", "name": "Herb box", "kind": "plot", "category": "farm", "terrain": ["land"],
+		{"id": "herb_box", "name": "Herb box", "kind": "plot", "plot_type": "herb_box", "category": "farm", "terrain": ["land"],
 				"cost": 3, "unlock": "start"},
 	]
 	world = GridTestSupport.small_world(GridTestSupport.content_with_buildings(extra))

@@ -73,7 +73,7 @@ func to_dict() -> Dictionary:
 		cohort_data = cohort.to_dict()
 	return {
 		"id": id, "map": String(map_id), "def": String(def_id),
-		"water": water.to_dict(), "feed": ExactFloat.write(feed),
+		"water": water.to_dict(), "feed": ExactFloat.encode(feed),
 		"cohort": cohort_data,
 		"output": out_list,
 	}
@@ -86,7 +86,7 @@ static func from_dict(data: Dictionary) -> TankState:
 	t.map_id = DataRead.as_string_name(data.get("map"))
 	t.def_id = DataRead.as_string_name(data.get("def"))
 	t.water = TankWater.from_dict(DataRead.as_dict(data.get("water")))
-	t.feed = ExactFloat.read(data.get("feed"))
+	t.feed = ExactFloat.decode(data.get("feed"))
 	var cohort_data: Variant = data.get("cohort")
 	if cohort_data is Dictionary:
 		var cd: Dictionary = cohort_data
