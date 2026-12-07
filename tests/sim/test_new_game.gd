@@ -2,7 +2,8 @@ extends GutTest
 ## M0-05 acceptance: the starting map from data/map.json is the same every time
 ## and holds the CONTENT §13 start (owned 64 x 64 with coast, a 6 x 6 field, a
 ## well pump, an empty round tank piped toward an unbuilt sea intake, the
-## shack facade linked to its interior map) in the GDD §7 zones.
+## shack facade linked to its interior map) in the GDD §7 zones. The shack's
+## interior map itself is covered by test_interior_map.gd (M1-09).
 
 var world: SimWorld
 var farm: WorldGrid
@@ -15,7 +16,7 @@ func before_all() -> void:
 
 func test_the_farm_map_exists_with_its_plots() -> void:
 	assert_not_null(farm)
-	assert_eq(world.map_ids(), [&"farm"] as Array[StringName], "a new game creates the farm only")
+	assert_eq(world.map_ids(), [&"farm", &"shack"] as Array[StringName], "a new game creates the farm and the shack interior (M1-09)")
 	assert_eq(farm.kind, WorldGrid.KIND_OUTDOOR)
 	assert_eq(farm.size, Vector2i(256, 256), "GDD 7.1")
 	assert_eq(farm.plot_size, 32)
@@ -57,7 +58,8 @@ func test_it_includes_the_starting_structures() -> void:
 	var shacks: Array[PlacedStructure] = farm.structures_of(&"shack")
 	assert_eq(shacks.size(), 1, "the shack facade")
 	assert_eq(shacks[0].interior_map_id, &"shack", "linked to its interior map (M1-09)")
-	assert_eq(world.entities.count(), farm.structure_count(), "one entity per structure")
+	assert_eq(world.entities.count(), farm.structure_count() + world.map(NewGame.SHACK).structure_count(),
+			"one entity per structure, on both maps")
 	assert_eq(WalletSystem.balance(world), 20000, "CONTENT 1: 20,000 coins")
 
 

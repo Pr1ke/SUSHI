@@ -10,6 +10,7 @@ extends ContentDef
 ##  "start_owned_plots": [[1, 3], [2, 3]],
 ##  "start_structures": [{"def": "well_pump", "at": [62, 126]}],
 ##  "start_areas": [{"def": "field_plot", "rect": [64, 128, 6, 6]}],
+##  "start_surfaces": [{"surface": "stone_tiles", "rect": [1, 1, 14, 4]}],   # interiors only
 ##  "rows": ["~~~~--::....", ...]}
 ## [/codeblock]
 ## [code]rows[/code] has one string per tile row (y from north to south), one
@@ -42,6 +43,12 @@ var start_owned_plots: Array[Vector2i] = []
 var start_structures: Array[MapPlacement] = []
 ## Areas painted at the start, in order.
 var start_areas: Array[MapPlacement] = []
+## Interior maps: floor and wall styles painted at the start, in order (later
+## entries paint over earlier ones). Ids of [SurfaceDef]s, one per rect in
+## [member start_surface_rects]. Tiles no entry covers show the default style.
+var start_surface_ids: Array[StringName] = []
+## The rects of [member start_surface_ids], same order.
+var start_surface_rects: Array[Rect2i] = []
 
 
 ## Reads an entry of [code]map.json[/code].
@@ -66,8 +73,23 @@ static func read(r: ContentEntryReader) -> MapDef:
 		def.start_structures.append(MapPlacement.read(sub, false))
 	for sub: ContentEntryReader in r.objects("start_areas", false):
 		def.start_areas.append(MapPlacement.read(sub, true))
+	def._read_surfaces(r)
 	def._read_terrain(r)
 	return def
+
+
+func _read_surfaces(r: ContentEntryReader) -> void:
+	var subs: Array[ContentEntryReader] = r.objects("start_surfaces", false)
+	if not subs.is_empty() and kind != WorldGrid.KIND_INTERIOR:
+		r.error("start_surfaces", "only interior maps have floor and wall styles")
+		return
+	for sub: ContentEntryReader in subs:
+		var surface_id: StringName = sub.req_ref("surface", &"surfaces")
+		var rect: PackedInt32Array = sub.int_list("rect", 4, true)
+		sub.finish()
+		if not surface_id.is_empty() and rect.size() == 4:
+			start_surface_ids.append(surface_id)
+			start_surface_rects.append(Rect2i(rect[0], rect[1], rect[2], rect[3]))
 
 
 func _read_zones(r: ContentEntryReader) -> void:
