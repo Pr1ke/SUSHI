@@ -53,7 +53,7 @@ Notes for next agent: —
 ---
 
 ### M1-03 · Crops core (sim)
-Status: in-progress · Branch: task/M1-03-crops-core · Workstream: FARM · Depends on: M0-03, M0-05
+Status: review · Branch: task/M1-03-crops-core · Workstream: FARM · Depends on: M0-03, M0-05
 Read: GDD §8.3 · CONTENT §3 (rice, cucumber, shiso)
 
 Build:
@@ -66,13 +66,39 @@ Build:
 - Mature crops become overripe after 1 game day and slowly lose quality.
 
 Acceptance:
-- [ ] Tests:
+- [x] Tests:
   - rice matures in 2 days when flooded, and not at all when dry
   - cucumber gives 3 harvests in total, then the tile is empty (CONTENT §3 "yes (3 harvests)")
   - fertility drops 6 for rice and 10 for others
   - yield falls to 60% below 30 fertility
 
-Notes for next agent: —
+Evidence (2026-12-07):
+- `tools/test.ps1`: 50 scripts, 414 tests, all pass (M1-03 adds 4 scripts, 29 tests). `tools/lint.ps1`: 215 scripts, no warnings.
+- `tests/sim/test_crops.gd` (each acceptance bullet through real ticks): `test_rice_matures_in_2_days_when_flooded` (growing at 47 h, mature at 48 h), `test_rice_does_not_grow_at_all_when_dry` (3 dry days: growth 0, still seeds; flooded, then 2 days), `test_cucumber_gives_3_harvests_in_total_then_the_tile_is_empty` (16, 32, 48 cucumbers, then empty, harvest rejected, nothing regrows), `test_fertility_drops_6_for_rice_and_10_for_others` (94 / 90), `test_yield_falls_to_60_percent_below_30_fertility` (10 tiles at 29 give 24; at 30 give 40). Plus flood and moisture running out, the well, overripe after 1 day with the grade drop, events.
+- `tests/sim/test_crop_commands.gd`: validation messages, seed cost 5 per tile, too few coins, paint + flood + plant in one tick, `take_output`, bunds, `tile_info`, soil memory, the new-game field, command-log round trip.
+- `tests/integration/test_crops_save_ff.gd`: save → JSON → load gives an equal hash, and both worlds stay equal 31 game hours later with commands; fast-forward (30-minute steps) gives the same growth, water and stages as live ticks, and the same harvest (never more).
+- `tools/balance.ps1 -Scenario crops -Days 3`: PASS, 72 rows. 85 tiles planted (425 c of seeds); 40 ready from hour 1, 76 once the rice matures at 48 h; the big paddy's flood runs out at 72 h (wet tiles 60 → 24).
+
+Notes for next agent:
+- **What exists.** `src/sim/crops/`: `CropSystem` (id `crops`, slot CROPS), `CropPlot` (state of one painted area), `CropGrowth` (the rules, pure functions), `CropSites` (which structures are plots and wells), the commands `PlantCropCommand`, `HarvestPlotCommand`, `WaterPlotCommand`, `FloodPaddyCommand`, `ClearCropCommand`, and `CropCommandArgs`. `src/core/exact_float.gd` (see Decisions). `src/debug/metrics/crop_metrics.gd`. `scenarios/crops.json`. `tests/support/crop_test_support.gd`.
+- **Commands address a plot by any tile it covers**, not by entity id: `PlantCropCommand.new(&"farm", cell, &"rice"[, area])`, `HarvestPlotCommand.new(map, cell)`, `WaterPlotCommand.new(map, cell)`, `FloodPaddyCommand.new(map, cell)`, `ClearCropCommand.new(map, cell[, area])`. Log args: `{"map", "x", "y"}` plus `"crop"` and optional `"area": [x, y, w, h]`. Ids shift whenever someone adds a starting structure; tiles don't. `cmd.plot_id(world)` resolves the id.
+- **Queries** (`CropSystem.of(world)`): `plots()`, `plots_on(map)`, `plot(id)`, `plot_at(world, map, cell)`, `tile_info(world, map, cell)` (crop, stage name, progress 0..1, water, wet, fertility, quality, harvests, bunds; for the M1-13 inspector), `count_tiles(world, map, id[, area])` → `{empty, planted, ready}`, `harvested(item = all)`, `take_output(world, id, item, max_qty) -> Array[ItemStack]`. Static: `CropSites.plot_id_at`, `plot_type_of`, `check_plot`, `well_feeds`, `is_well`.
+- **Per-tile state** (`CropPlot`, arrays indexed row by row inside `rect`; `index_of(cell)`, `cell_of(i)`, `indices_in(area)`): `crop: Array[StringName]` (`&""` = empty), `stage: PackedByteArray` (`CropPlot.Stage` EMPTY, SEED, SPROUT, GROWING, MATURE, OVERRIPE; `STAGE_NAMES`), `growth_min`, `mature_min`, `water` (0..100: moisture on a field, water level on a paddy), `fertility` (0..100), `harvests`. Per plot: `id` (the painted area's entity), `map_id`, `def_id`, `plot_type` (`field`, `paddy`, ...), `rect`, `output: Array[ItemStack]`, `well_fed`, `is_wet(i)`, `is_ready(i)`, `bund_mask(cell)`, `count_stage(stage)`, `output_count(item)`.
+- **Events** (entity = plot id, data always has `map`): `crop_planted` (crop, tiles, cost), `crop_harvested` (items as `ItemStack.to_dict()`, tiles, cleared, cells: `Array[Vector2i]`), `plot_watered`, `paddy_flooded`, `crop_cleared` (tiles), `crop_stages_changed` (tiles), `crop_matured` (tiles), `crop_overripe` (tiles), `plot_dried` (tiles), `crop_output_taken` (item, qty), `plot_removed` (lost: the output that was still in the plot).
+- **For M1-04 (crop visuals).** Rebuild a plot's MultiMesh on `crop_stages_changed`, `crop_planted`, `crop_harvested` and `crop_cleared`. Sparkle on `crop_matured`. Use `crop_harvested.cells` for the pop and item arc. `bund_mask(cell)` gives the paddy walls as `BUND_NORTH|EAST|SOUTH|WEST` bits. **Bunds sit on tile edges**, around the outside of each paddy, so a 6 × 6 paddy has 36 plantable tiles; neighbouring paddies each keep their own wall. `water_paddy`: show it while `plot.is_paddy() and plot.water[i] > 0`. `scenarios/crops.json` (presets `default`, `paddy`, `fields`) has every stage at once: empty, seed (dry paddy), growing (rice), mature (cucumber, shiso). Stages lag the clock by up to 1.2 game minutes (each plot catches up every 10 ticks).
+- **For M1-05 (items).** Harvests go to `plot.output` (stacks merged by item and grade). There's no cap and no freshness decay in the plot yet; produce should probably decay there like ambient storage once M1-05 has the rules. Take items with `CropSystem.take_output`. Removing a plot drops its output (reported in `plot_removed.lost`); M1-05 could turn that into loose crates.
+- **For M1-06 (jobs).** Plant, harvest, water and flood jobs push the commands above with `plot.rect.position` (or the clicked tile). Find work with `count_tiles(...)["ready"]`, `plot.is_wet(i)`, `plot.well_fed`, and the `crop_matured` / `plot_dried` events. Validate first: a paddy rejects `WaterPlot`, a field rejects `FloodPaddy`, a well-fed field rejects `WaterPlot`.
+- **Watering placeholders (until M2-03).** `WaterPlot` sets a field's moisture to 100; it falls to 0 over `field_moisture_hours` (24). `FloodPaddy` sets a paddy's water level to 100; it falls to 0 over `paddy_flood_hours` (72), so one flood carries one rice crop. A field (never a paddy) with a tile within `well_reach_tiles` (2) of a fresh-water source (`well_pump`) stays at 100; the starting field qualifies. A tile grows only while wet; a dry crop waits and never dies. The well has no tile cap. M2-03 should replace `CropPlot.well_fed` and the manual fills with its network demand.
+- **Decisions** (small gaps, decided here).
+  - **Plot type is data:** `BuildingDef.plot_type` (required for kind `plot`, one of `CropDef.PLOTS`); `field_plot` → field, `paddy_plot` → paddy. Herb boxes etc. water like fields until their task.
+  - **New balance constants** (`crops` section, CONTENT §3 "Growth and watering"): `plot_start_fertility` 100, `field_moisture_hours` 24, `paddy_flood_hours` 72, `well_reach_tiles` 2, `stage_sprout_at` 0.15, `stage_growing_at` 0.5, `regrow_start_progress` 0.5, `overripe_after_hours` 24, `overripe_quality_hours` 48, `overripe_full_grade_min` 70.
+  - **Regrow:** after a harvest a regrowing plant drops back to 50% (the growing stage), so cucumber gives harvests at 24 h, 36 h and 48 h. CONTENT has no regrow time; tune it with balance runs.
+  - **Quality:** harvests are grade B, freshness 100. An overripe crop loses quality (100 → 0 over 48 h); below 70 its harvest is grade C. Yield isn't reduced.
+  - **Yield rounding:** each plot keeps a fractional carry per item, so 60% yields add up exactly (4 × 0.6 per tile → 24 from 10 tiles), with no RNG.
+  - **Fertility belongs to the ground:** removing a plot remembers its tiles' fertility, and a repainted plot starts from it, so repainting can't restore soil. Nothing restores fertility yet (fertilizer and nutrient water are M2/M3), and the rice nutrient bonus (+25%) is not applied until there's nutrient water (M2-03).
+  - **`ClearCropCommand`** added (not in the card's list): without it, a shiso bed (regrows forever) could never be replanted.
+  - **Fast-forward** uses the same model as live ticks (`CropGrowth.advance` is exact for any step length), so it grows exactly as live play and no FF efficiency factor applies: crops produce nothing without a harvest; the factor belongs where output is made (M4 staff model).
+  - **ExactFloat (new in `src/core/`, additive):** Godot 4.7's JSON parser is not correctly rounded, so a 17-digit float can come back one ULP off (seen: growth `1811.1600000000458` loaded as `...456`), which broke save → load hash equality. M0-04's note that floats round-trip exactly holds only for values that happen to parse back. Crop state saves its accumulated floats as hex bytes (`ExactFloat.encode_array` / `decode_array`, which also read plain numbers). **M1-01 and any system with accumulated float state should do the same.**
 
 ---
 
