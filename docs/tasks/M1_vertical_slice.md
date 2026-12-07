@@ -73,7 +73,7 @@ Acceptance:
   - yield falls to 60% below 30 fertility
 
 Evidence (2026-12-07):
-- `tools/test.ps1`: 50 scripts, 414 tests, all pass (M1-03 adds 4 scripts, 29 tests). `tools/lint.ps1`: 215 scripts, no warnings.
+- `tools/test.ps1`: 50 scripts, 414 tests, all pass (M1-03 adds 4 scripts, 29 tests). `tools/lint.ps1`: 215 scripts, no warnings. `test_balance_run.gd` now pins only the core CSV columns, since every new MetricSource (this one, M1-01's) appends columns.
 - `tests/sim/test_crops.gd` (each acceptance bullet through real ticks): `test_rice_matures_in_2_days_when_flooded` (growing at 47 h, mature at 48 h), `test_rice_does_not_grow_at_all_when_dry` (3 dry days: growth 0, still seeds; flooded, then 2 days), `test_cucumber_gives_3_harvests_in_total_then_the_tile_is_empty` (16, 32, 48 cucumbers, then empty, harvest rejected, nothing regrows), `test_fertility_drops_6_for_rice_and_10_for_others` (94 / 90), `test_yield_falls_to_60_percent_below_30_fertility` (10 tiles at 29 give 24; at 30 give 40). Plus flood and moisture running out, the well, overripe after 1 day with the grade drop, events.
 - `tests/sim/test_crop_commands.gd`: validation messages, seed cost 5 per tile, too few coins, paint + flood + plant in one tick, `take_output`, bunds, `tile_info`, soil memory, the new-game field, command-log round trip.
 - `tests/integration/test_crops_save_ff.gd`: save → JSON → load gives an equal hash, and both worlds stay equal 31 game hours later with commands; fast-forward (30-minute steps) gives the same growth, water and stages as live ticks, and the same harvest (never more).
