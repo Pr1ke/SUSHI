@@ -17,10 +17,17 @@ const BUBBLE_Y: float = 1.2
 const BUBBLE_Y_CRATE: float = 1.55
 ## How fast the bean turns toward its heading (1/s, exponential).
 const TURN_RATE: float = 12.0
-## Seconds per floating effect (a heart while happy, a puff while impatient).
-const FX_PERIOD: float = 0.9
-## How far an effect floats up over its life, in texels.
-const FX_RISE: float = 10.0
+## Activity -> little effect sprite: [kind, offset from the feet in the
+## bean's own space (front is -Z), seconds per cycle, rise in texels]. Work
+## effects sit at the hands, so the work reads even at the default zoom.
+const ACTIVITY_FX: Dictionary = {
+	CharacterSnapshot.HAPPY: [BubbleIcons.FX_HEART, Vector3(0.3, 0.95, 0.0), 0.9, 10.0],
+	CharacterSnapshot.IMPATIENT: [BubbleIcons.FX_PUFF, Vector3(-0.3, 0.95, 0.0), 0.9, 10.0],
+	CharacterSnapshot.WORK_CHOP: [BubbleIcons.FX_CHOP, Vector3(0.25, 0.45, -0.55), 0.34, 3.0],
+	CharacterSnapshot.WORK_NET: [BubbleIcons.FX_SPLASH, Vector3(0.1, 0.05, -0.8), 0.7, 5.0],
+	CharacterSnapshot.WORK_STIR: [BubbleIcons.FX_PUFF, Vector3(0.1, 0.55, -0.5), 1.1, 8.0],
+	CharacterSnapshot.WORK_PLANT: [BubbleIcons.FX_DIRT, Vector3(0.1, 0.02, -0.6), 0.85, 3.0],
+}
 ## The bubble shader.
 const BUBBLE_SHADER: String = "res://assets/shaders/bean_bubble.gdshader"
 
@@ -49,6 +56,9 @@ var _fx: MeshInstance3D = null
 var _fx_t: float = 0.0
 var _fx_kind: StringName = &""
 var _fx_step: int = -1
+var _fx_offset: Vector3 = Vector3.ZERO
+var _fx_period: float = 1.0
+var _fx_rise: float = 0.0
 var _seat_y: float = 0.0
 var _last_pos: Vector3 = Vector3.INF
 var _last_moving: bool = false
@@ -257,14 +267,10 @@ func _sync_bubble(snapshot: CharacterSnapshot) -> void:
 	_bubble.visible = true
 
 
-## Starts or stops the floating effect for [param activity] (a heart while
-## happy, a steam puff while impatient).
+## Starts or stops the little effect for [param activity] (ACTIVITY_FX).
 func _set_fx(activity: StringName) -> void:
-	var kind: StringName = &""
-	if activity == CharacterSnapshot.HAPPY:
-		kind = BubbleIcons.FX_HEART
-	elif activity == CharacterSnapshot.IMPATIENT:
-		kind = BubbleIcons.FX_PUFF
+	var spec: Array = ACTIVITY_FX.get(activity, [])
+	var kind: StringName = spec[0] if not spec.is_empty() else &""
 	if kind == _fx_kind:
 		return
 	_fx_kind = kind
@@ -276,17 +282,20 @@ func _set_fx(activity: StringName) -> void:
 		return
 	if _fx == null:
 		_fx = _sprite("Fx")
+	_fx_offset = spec[1]
+	_fx_period = spec[2]
+	_fx_rise = spec[3]
 	_fx.visible = true
-	_fx.position = Vector3(0.3 if kind == BubbleIcons.FX_HEART else -0.3, 0.95, 0.0)
+	_fx.position = _fx_offset
 	_fx.set_instance_shader_parameter(&"cell", Vector2(BubbleIcons.cell_for(kind)))
 
 
 ## Moves the effect up and fades it; the shader only sees whole-texel steps,
 ## so its parameters change only when the next texel is reached.
 func _advance_fx(dt: float) -> void:
-	_fx_t = fposmod(_fx_t + dt, FX_PERIOD)
-	var u: float = _fx_t / FX_PERIOD
-	var step: int = floori(u * FX_RISE)
+	_fx_t = fposmod(_fx_t + dt, _fx_period)
+	var u: float = _fx_t / _fx_period
+	var step: int = floori(u * _fx_rise)
 	if step == _fx_step:
 		return
 	_fx_step = step

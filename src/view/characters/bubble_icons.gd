@@ -22,6 +22,12 @@ const ROWS: int = 2
 const FX_HEART: StringName = &"fx_heart"
 ## Effect sprite: a steam puff (impatient).
 const FX_PUFF: StringName = &"fx_puff"
+## Effect sprite: knife sparks (chop).
+const FX_CHOP: StringName = &"fx_chop"
+## Effect sprite: water droplets (net).
+const FX_SPLASH: StringName = &"fx_splash"
+## Effect sprite: soil specks (plant).
+const FX_DIRT: StringName = &"fx_dirt"
 
 ## Icon pixel maps. Characters map to palette swatches through PIXEL_COLORS;
 ## "." is transparent. Each icon is centred in the bubble's inner area.
@@ -116,6 +122,10 @@ const PIXEL_COLORS: Dictionary = {
 	"G": ["cucumber", 0],
 	"t": ["tamago", 1],
 	"T": ["tamago", 0],
+	"b": ["sea_mid", 1],
+	"B": ["sea_foam", 0],
+	"d": ["soil", 1],
+	"D": ["sand_dark", 1],
 }
 ## Frameless effect sprites.
 const FX: Dictionary = {
@@ -135,13 +145,34 @@ const FX: Dictionary = {
 		".PPPPPP.",
 		"..PP.PP.",
 	],
+	FX_CHOP: [
+		"..P..",
+		"P.P.P",
+		".PPP.",
+		"P.P.P",
+		"..P..",
+	],
+	FX_SPLASH: [
+		".b...b.",
+		"bB..bB.",
+		"bb..bb.",
+		"...b...",
+		"..bB...",
+		"..bb...",
+	],
+	FX_DIRT: [
+		".d...D.",
+		"D.d.d..",
+		".dDd..d",
+		"ddddDd.",
+	],
 }
 ## Bubble kinds drawn as speech bubbles (pointed tail); the rest are thought
 ## bubbles (two trailing dots).
 const SPEECH: Array[StringName] = [&"alert", &"greet"]
 ## Cell order in the atlas (row-major).
 const ORDER: Array[StringName] = [&"clock", &"hearts", &"alert", &"greet", &"salmon_nigiri", &"kappa_maki",
-		&"tamago_nigiri", &"dish", FX_HEART, FX_PUFF]
+		&"tamago_nigiri", &"dish", FX_HEART, FX_PUFF, FX_CHOP, FX_SPLASH, FX_DIRT]
 
 static var _texture: ImageTexture = null
 static var _image: Image = null

@@ -169,10 +169,10 @@ func _eat() -> void:
 func _work_chop() -> void:
 	var beat: float = _t * TAU * 3.0 + _phase
 	var chop: float = absf(sin(beat))
-	_pose(0.0, Vector3(-6.0, 0.0, 0.0), 1.0 + 0.04 * sin(beat * 2.0))
+	_pose(0.0, Vector3(-6.0 - 4.0 * chop, 0.0, 0.0), 1.0 + 0.07 * sin(beat * 2.0))
 	if _hands.size() == 2:
 		_hands[0].position = Vector3(-0.25, 0.44, -0.41)
-		_hands[1].position = Vector3(0.28, 0.44 + chop * 0.11, -0.44)
+		_hands[1].position = Vector3(0.28, 0.44 + chop * 0.16, -0.44)
 		_hands[1].rotation = Vector3(deg_to_rad(25.0 * chop - 10.0), 0.0, 0.0)
 
 
@@ -180,7 +180,7 @@ func _work_net() -> void:
 	# A slow scoop: dip the net forward and down, lift it up and back. 0.7 Hz.
 	var cycle: float = fposmod(_t * 0.7 + _phase / TAU, 1.0)
 	var dip: float = 0.5 - 0.5 * cos(cycle * TAU)
-	var squash: float = 1.0 + 0.04 * sin(_t * TAU * 3.0 + _phase)
+	var squash: float = 1.0 + 0.06 * sin(_t * TAU * 3.0 + _phase)
 	_pose(0.0, Vector3(-14.0 * dip, 0.0, 0.0), squash - 0.05 * dip)
 	if _hands.size() == 2:
 		var reach: Vector3 = Vector3(0.0, -0.12 * dip, -0.1 * dip)
@@ -192,7 +192,7 @@ func _work_net() -> void:
 func _work_stir() -> void:
 	# The paddle circles in a pot in front of the bean, 1.2 turns a second.
 	var a: float = _t * TAU * 1.2 + _phase
-	_pose(0.0, Vector3(-5.0, 0.0, 3.0 * sin(a)), 1.0 + 0.035 * sin(_t * TAU * 3.0 + _phase))
+	_pose(0.0, Vector3(-5.0, 0.0, 3.0 * sin(a)), 1.0 + 0.06 * sin(_t * TAU * 3.0 + _phase))
 	if _hands.size() == 2:
 		_hands[0].position = Vector3(-0.27, 0.4, -0.4)
 		_hands[1].position = Vector3(0.08 + 0.09 * cos(a), 0.5, -0.47 + 0.07 * sin(a))
@@ -203,7 +203,7 @@ func _work_plant() -> void:
 	# Crouch, push a seedling into the soil in front, stand up. 0.6 Hz.
 	var cycle: float = fposmod(_t * 0.6 + _phase / TAU, 1.0)
 	var down: float = _bump(cycle, 0.05, 0.7)
-	var squash: float = 1.0 + 0.03 * sin(_t * TAU * 3.0 + _phase)
+	var squash: float = 1.0 + 0.05 * sin(_t * TAU * 3.0 + _phase)
 	_pose(0.0, Vector3(-22.0 * down, 0.0, 0.0), squash - 0.14 * down)
 	if _hands.size() == 2:
 		_hands[0].position = Vector3(-0.3, 0.34 - 0.08 * down, -0.3)

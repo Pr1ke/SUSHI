@@ -11,7 +11,7 @@ extends RefCounted
 enum Carry { NONE, CRATE, PLATE }
 
 ## Scale of a crate carried over the head (the model is 0.5 m wide).
-const CRATE_SCALE: float = 0.62
+const CRATE_SCALE: float = 0.8
 ## Item id -> crate model, for items that don't use [constant DEFAULT_CRATE].
 const CRATE_MODELS: Dictionary = {
 	&"salmon": "item_crate_salmon",

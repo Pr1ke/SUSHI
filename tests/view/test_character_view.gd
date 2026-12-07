@@ -78,6 +78,7 @@ func test_held_items_tools_and_bubbles() -> void:
 	assert_eq(b.animator().state, BeanAnimator.State.WORK_NET)
 	assert_not_null(b.tool_node(), "net in hand")
 	assert_eq(b.tool_node().name, "char_tool_net")
+	assert_true(b.fx_node() != null and b.fx_node().visible, "a splash at the net, so the work reads when zoomed out")
 	s.bubble = CharacterSnapshot.BUBBLE_DISH
 	s.bubble_item = &"kappa_maki"
 	_view.update_beans(0.016)
