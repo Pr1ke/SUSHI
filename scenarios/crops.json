@@ -1,0 +1,23 @@
+{
+  "_note": "M1-03 crops showcase and balance baseline. Plots are addressed by any tile they cover (crop commands take x, y). Placeholder watering until M2-03: the starting field is kept moist by the well pump (66, 126); the shiso field was watered once (24 h); the big paddy was flooded once (72 h); the small paddy was never flooded, so its rice stays at the seed stage. Nothing harvests on its own until M1-06 jobs.",
+  "description": "Crops after 30 hours: a flooded 6 x 6 rice paddy, a dry 3 x 3 paddy, cucumbers next to the well, a hand-watered shiso bed.",
+  "seed": 3,
+  "commands": [
+    {"type": "paint_area", "args": {"map": "farm", "def": "paddy_plot", "x": 58, "y": 124, "w": 6, "h": 6}, "_note": "West of the well."},
+    {"type": "flood_paddy", "args": {"map": "farm", "x": 58, "y": 124}},
+    {"type": "plant_crop", "args": {"map": "farm", "x": 58, "y": 124, "crop": "rice"}},
+    {"type": "paint_area", "args": {"map": "farm", "def": "paddy_plot", "x": 53, "y": 125, "w": 3, "h": 3}, "_note": "Never flooded: shows rice waiting at the seed stage."},
+    {"type": "plant_crop", "args": {"map": "farm", "x": 53, "y": 125, "crop": "rice"}},
+    {"type": "plant_crop", "args": {"map": "farm", "x": 68, "y": 124, "crop": "cucumber", "area": [68, 124, 4, 6]}, "_note": "The starting field, within reach of the well; its two east columns stay empty."},
+    {"type": "paint_area", "args": {"map": "farm", "def": "field_plot", "x": 68, "y": 116, "w": 4, "h": 4}, "_note": "Out of the well's reach: watered by hand once."},
+    {"type": "plant_crop", "args": {"map": "farm", "x": 68, "y": 116, "crop": "shiso"}},
+    {"type": "water_plot", "args": {"map": "farm", "x": 68, "y": 116}}
+  ],
+  "advance_minutes": 1800,
+  "camera_presets": {
+    "default": {"map": "farm", "focus": [63, 125], "yaw_step": 0, "size": 24},
+    "paddy": {"map": "farm", "focus": [61, 127], "yaw_step": 0, "size": 12},
+    "fields": {"map": "farm", "focus": [70, 122], "yaw_step": 0, "size": 14}
+  },
+  "default_camera": "default"
+}

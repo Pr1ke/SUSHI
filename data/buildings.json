@@ -31,12 +31,12 @@
     "_note": "CONTENT 4: pipes cost 20 per tile. One entry per tile. Runs under plots and belts (M0-05)."
   },
   {
-    "id": "field_plot", "name": "Field", "kind": "plot", "category": "farm", "layer": "ground",
+    "id": "field_plot", "name": "Field", "kind": "plot", "plot_type": "field", "category": "farm", "layer": "ground",
     "terrain": ["land"], "stacks_with": ["pipe"], "cost": 0, "unlock": "start",
     "_note": "GDD 8.3, painted as an area. Cost is per tile; CONTENT gives no price for painting plots, so it is free for now (M0-05)."
   },
   {
-    "id": "paddy_plot", "name": "Paddy", "kind": "plot", "category": "farm", "layer": "ground",
+    "id": "paddy_plot", "name": "Paddy", "kind": "plot", "plot_type": "paddy", "category": "farm", "layer": "ground",
     "terrain": ["land"], "stacks_with": ["pipe"], "cost": 0, "unlock": "start",
     "_note": "GDD 8.3, painted as an area; bunds are drawn automatically (M1-04). Free for now, like the field (M0-05)."
   },

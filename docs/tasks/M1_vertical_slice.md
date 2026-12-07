@@ -7,7 +7,7 @@ Prerequisite: gate G1 approved (M0-09).
 ---
 
 ### M1-01 · Livestock core (sim)
-Status: todo · Branch: — · Workstream: FARM · Depends on: M0-03, M0-05
+Status: review · Branch: task/M1-01-livestock-core · Workstream: FARM · Depends on: M0-03, M0-05
 Read: GDD §8.2 · CONTENT §2 (salmon), §1
 
 Build:
@@ -21,14 +21,50 @@ Build:
 - Harvested fish become item stacks. Use a minimal item API, extended in M1-05.
 
 Acceptance:
-- [ ] Tests:
+- [x] Tests:
   - at ideal conditions, salmon reach market size in 3 days ±2%
   - out-of-range temperature slows growth as CONTENT §2 specifies
   - losses never exceed 5% per game hour, and only after the 2 h low-health window
   - partial harvest takes only fish at or above the threshold
-- [ ] Determinism and save round-trip still pass with livestock present.
+- [x] Determinism and save round-trip still pass with livestock present.
 
-Notes for next agent: —
+Evidence (2026-12-07, after merging main with M1-03):
+- `tools/test.ps1`: 55 scripts, 457 tests, 4,014 asserts, all pass. M1-01 adds 5 scripts and 43 tests: `tests/sim/test_livestock_{growth,health,commands}.gd`, `tests/integration/test_livestock_save.gd`, `tests/data/test_livestock_content.gd`, plus `tests/support/livestock_test_support.gd`. `tools/lint.ps1`: `checked 233, failed 0`, PASS.
+- **3 days ±2%** (`test_salmon_reach_market_size_in_3_days_at_ideal_conditions`): a full tank of 20 on a sea intake, hopper kept full. At 2.94 days the median fish is short of market size and the average weight is under 98% of 4 kg; at 3.06 days progress is ≥ 1 and the average weight is within 2% of 4 kg. The condition never left 1.0 over the whole run (oxygen stays ≥ 7 mg/L with 80 kg of salmon in the tank), no losses, health 1, stress 0. Progress is exactly t ÷ 3 days at ideal conditions.
+- **Temperature (CONTENT §2):** a day pinned 2.5 °C above the range grows 70% of a normal day, 5 °C below grows 40%, 5.5 °C above grows nothing; the factor function is checked at 1, 2.5, 5, 5.1 and 6 °C out on both sides.
+- **Bounded losses** (`test_livestock_health.gd`): health pinned at 0: the first death comes after more than 120 min, at most 1 fish (5% of 20) in any 60-minute window over 20 h, and the 5%/h cap is actually reached (≥ 10 lost). A dip to 15% health that recovers within 2 h loses nothing. Real bad water (oxygen pinned at 0): exactly one `stress_warning` (cause `oxygen`), long before any loss; health under 20% later, the first loss more than 2 h after that, never more than 1 per hour.
+- **Partial harvest** (`test_livestock_commands.gd`): at progress 0.98, a 4 kg threshold takes exactly the 6 fish at 4 kg, every fish left is under 4 kg, and the output holds 6 whole salmon. A 3.9 kg threshold takes the fish ≥ 3.9 kg and counts them by weight. A threshold nobody reaches is rejected.
+- **Determinism and saves** (`test_livestock_save.gd`, on the `livestock` scenario with a water change, a feed top-up and a partial harvest during the run): two runs of 36,000 ticks give the same hash (another seed differs); a JSON save at tick 36,001 (with harvested items in the output and a stressed tank) loads with an equal hash and both worlds stay equal to tick 48,000; four reloads at ticks 777, 12,345, 23,456 and 31,111 keep the hash and the future. The existing `test_determinism`, `test_save*` and `test_scenarios` (now also over `livestock`) pass.
+- **Fast-forward** (TECH §7): one game day coarse vs live: growth is 85% of live (never more), feed, nutrients and stress match live within tolerance. 24 game days of catch-up for two tanks run in well under 2 s with every value in range.
+- **Balance:** `tools/balance.ps1 -Scenario livestock -Days 3` PASS, 72 rows in 1.9 s. Connected tank (10 fish): grows on schedule, 5 of its fish at 4 kg at hour 72 exactly (the faster half). Unconnected tank (10 fish): first losses around hour 26, 9 lost by hour 72, gradual (`fish_lost` 0 → 2 → 4 → 6 ...).
+
+Notes for next agent:
+- **What exists** (`src/sim/livestock/`): `LivestockSystem` (id `livestock`, slot LIVESTOCK), `LivestockModel` (the stateless rules), `TankState`, `TankWater`, `Cohort`, `WaterLink` (the placeholder water rule), `TankCommand` (abstract) and `StockFryCommand`, `FeedTankCommand`, `HarvestTankCommand`, `WaterChangeCommand`. `src/core/content/defs/livestock_tuning.gd` (`balance().livestock`). `src/debug/metrics/livestock_metrics.gd`. `scenarios/livestock.json`.
+- **Queries** (`LivestockSystem.of(world)`): `tank(id)`, `tank_ids()`, `tanks_on(map)`, `total_fish()`, `total_biomass_kg(world)`, `total_market_ready(world)`, `capacity(world, tank, species)`, `feed_space(world, tank)`, `grade_of(world, id)` (0..3, -1 empty), `condition_report(world, id)` → `{factors: {temperature, oxygen, nutrients, clarity, salinity}, limiting, condition, fed, grade, connected}`, `peek_tank(world, map, id)` (no side effects). Tanks are keyed by the placed structure's entity id; every placed building of kind `container` gets one, on every map.
+- **Tank state shape:** `TankState { id, map_id, def_id, water: TankWater, feed (hopper units), cohort: Cohort or null, output: Array[ItemStack] }` plus derived, unsaved `connected`, `source_ids`, `source`. `TankWater { temp_c, oxygen (mg/L), nutrients 0..100, clarity 0..1, pathogens 0..1, salinity salt|fresh|brackish }`. `Cohort { species, count, progress, g_lo, g_hi, age_min, health, stress, quality_sum, quality_min, low_health_min, loss_accum, hunger_min, sick, stress_warned }` with `mean_size_fraction()` (0 fry .. 1 market), `size_fractions()`, `avg_weight_kg(def)`, `biomass_kg(def)`, `weight_of(def, i)`, `count_at_or_above(def, kg)`, `avg_condition()`.
+- **Actions** (commands call these; jobs and machines can too): `ensure_tank`, `add_feed(world, id, units) -> accepted`, `stock(world, id, species, n)`, `harvest(world, id, min_kg) -> ItemStack` (≤ 0 = full), `water_change(world, id)`, `take_output(id, item, max_qty = -1) -> Array[ItemStack]`.
+- **Commands** (map first, D4): `StockFryCommand.new(map, tank, species, count)` (empty tank only, ≤ capacity, pays `fry_cost` each), `FeedTankCommand.new(map, tank, amount = 0)` (0 fills the hopper; stocked tank only), `HarvestTankCommand.new(map, tank, min_kg = 0)`, `WaterChangeCommand.new(map, tank)`. `tank` is the structure id; with 0, set `.at` to any footprint tile (log form `{"map", "x", "y"}` instead of `{"map", "tank"}`), which scenarios use because ids depend on placement order.
+- **Events** (entity = tank id; data always has `map`): `fed` {item, amount, hopper}, `harvested` {species, fish, item, qty, grade, avg_kg, partial}, `stress_warning` {species, stress, cause = a need name or `hunger`}, `fish_lost` {species, count, remaining, reason = `health` or `removed`}, plus `stocked` {species, count}, `water_changed` {fraction} and `fish_sick` {species, pathogens}. Constants on `LivestockSystem.EVENT_*`. Note M1-03's crops also push a `harvested` type: check that the entity is a tank (`LivestockSystem.of(world).tank(e.entity)`).
+- **For M1-02 (fish visuals):** school size `tank.fish_count()`, fish size `cohort.mean_size_fraction()` (or `size_fractions()` per fish), stress `cohort.stress` (0..1), water tint from `water.clarity` and `water.nutrients`. Splashes on `fed` and `harvested`. The `livestock` scenario has a healthy tank (42,116) and a stressed one (42,120); camera presets `default` and `overview`.
+- **For M1-05 (items):** harvests produce `ItemStack.of(species.harvest_item, qty, grade)` at freshness 100 into `tank.output` (merged by item and grade; no capacity limit yet). Move them out with `take_output`. Whole fish (`salmon`) are seafood; decay in the buffer is M1-05's call (today nothing decays there).
+- **For M1-06 (jobs):** feed job = `add_feed` (the hopper takes `feed_space`), harvest job = `harvest` then haul from `take_output`, water change job = `water_change`. `FeedTankCommand` buys the pellets on the spot at the supplier price as a placeholder; once storage exists, a feed job should take pellets from storage instead. `condition_report(...).fed` and `tank.feed` tell when a tank needs feeding (20 salmon eat 20 units a day; the hopper holds 40).
+- **For M1-15 (auto-feeder, restock rule):** call `add_feed` on a schedule and `stock` after a harvest leaves the tank empty (`tank.is_stocked()`).
+- **For M2-01 (water):** replace `WaterLink.refresh` (sets `connected`, `source_ids`, `source`); `LivestockModel.update_water` already moves the water toward `tank.source` at draw ÷ volume per minute, which is TECH §4.2's container rule. Drop the `livestock` water-placeholder numbers from `balance.json` once networks own them.
+- **Decisions** (small gaps, decided here):
+  - **Water placeholder rule:** a tank is connected when a `water_source` building touches its footprint edge, or a 4-neighbour run of pipe tiles starting next to the tank reaches a tile next to a source. Pipes don't pass through other buildings; supply capacity is ignored. Sources mix by `supply_lpm`; the sea intake delivers `sea_temp_c`, fresh + salt make brackish. Unconnected water warms toward `ambient_temp_c`, loses oxygen to the fish, and gathers waste, murk and pathogens. The new-game tank is **not** connected (its pipe stops at the unbuilt sea intake site, CONTENT §13), so a player who stocks it before building the intake will see stress within hours: the `stress_warning` names the cause, and `WaterChange` (free, 50%) buys time.
+  - **Size spread:** fish in a cohort grow at 1 ± 5% of the median rate, evenly spread, so partial harvest by size works without tracking individuals. Losses take the smallest fish, a partial harvest the largest. Fish stop growing at market size.
+  - **No harvest exploit:** harvested fish give `floor(harvested kg ÷ market kg)` whole fish, at most one each, so harvesting fry is worthless.
+  - **One cohort per tank:** `StockFry` needs an empty tank. Removing a stocked tank loses its fish (`fish_lost`, reason `removed`); UI should confirm first.
+  - **Condition = the lowest need factor** (so the UI can name what limits growth); growth also needs feed. Hunger stops growth at once and counts as stress after 24 h (GDD §14). Grades: see OPEN_QUESTIONS Q8 (placeholder: ideal = B).
+  - **Sickness:** below 50% health with pathogens above 0.3, a 10%/h chance (`world.rng(&"livestock")`); it costs extra health and ends when pathogens fall back.
+  - **Fast-forward** runs the live rules in 5-minute sub-steps with growth × `ff_efficiency` (0.85, CONTENT §1), so catch-up never grows more than live play.
+  - Every new number is in `balance.json` / `species.json` and the new CONTENT §2 "Weights" and "Livestock model" tables.
+- **Gotchas.**
+  - Godot 4.7's JSON parser can read a float back one bit off; all livestock floats are saved with `ExactFloat.encode` (M1-03's helper). Do the same for any accumulating float.
+  - `validate()` must not change the world (views dry-run it): use `TankCommand.tank_view` (peek) there and `tank_state` (registers) in `apply`.
+  - Commands can run on tick 0 before the system's first grid scan; `ensure_tank`/`peek_tank` handle that.
+  - `tests/data/test_content_db.gd`'s inline broken species now carries the two weight fields (required fields).
+
 
 ---
 
@@ -53,7 +89,7 @@ Notes for next agent: —
 ---
 
 ### M1-03 · Crops core (sim)
-Status: todo · Branch: — · Workstream: FARM · Depends on: M0-03, M0-05
+Status: review · Branch: task/M1-03-crops-core · Workstream: FARM · Depends on: M0-03, M0-05
 Read: GDD §8.3 · CONTENT §3 (rice, cucumber, shiso)
 
 Build:
@@ -66,13 +102,39 @@ Build:
 - Mature crops become overripe after 1 game day and slowly lose quality.
 
 Acceptance:
-- [ ] Tests:
+- [x] Tests:
   - rice matures in 2 days when flooded, and not at all when dry
   - cucumber gives 3 harvests in total, then the tile is empty (CONTENT §3 "yes (3 harvests)")
   - fertility drops 6 for rice and 10 for others
   - yield falls to 60% below 30 fertility
 
-Notes for next agent: —
+Evidence (2026-12-07):
+- `tools/test.ps1`: 50 scripts, 414 tests, all pass (M1-03 adds 4 scripts, 29 tests). `tools/lint.ps1`: 215 scripts, no warnings. `test_balance_run.gd` now pins only the core CSV columns, since every new MetricSource (this one, M1-01's) appends columns.
+- `tests/sim/test_crops.gd` (each acceptance bullet through real ticks): `test_rice_matures_in_2_days_when_flooded` (growing at 47 h, mature at 48 h), `test_rice_does_not_grow_at_all_when_dry` (3 dry days: growth 0, still seeds; flooded, then 2 days), `test_cucumber_gives_3_harvests_in_total_then_the_tile_is_empty` (16, 32, 48 cucumbers, then empty, harvest rejected, nothing regrows), `test_fertility_drops_6_for_rice_and_10_for_others` (94 / 90), `test_yield_falls_to_60_percent_below_30_fertility` (10 tiles at 29 give 24; at 30 give 40). Plus flood and moisture running out, the well, overripe after 1 day with the grade drop, events.
+- `tests/sim/test_crop_commands.gd`: validation messages, seed cost 5 per tile, too few coins, paint + flood + plant in one tick, `take_output`, bunds, `tile_info`, soil memory, the new-game field, command-log round trip.
+- `tests/integration/test_crops_save_ff.gd`: save → JSON → load gives an equal hash, and both worlds stay equal 31 game hours later with commands; fast-forward (30-minute steps) gives the same growth, water and stages as live ticks, and the same harvest (never more).
+- `tools/balance.ps1 -Scenario crops -Days 3`: PASS, 72 rows. 85 tiles planted (425 c of seeds); 40 ready from hour 1, 76 once the rice matures at 48 h; the big paddy's flood runs out at 72 h (wet tiles 60 → 24).
+
+Notes for next agent:
+- **What exists.** `src/sim/crops/`: `CropSystem` (id `crops`, slot CROPS), `CropPlot` (state of one painted area), `CropGrowth` (the rules, pure functions), `CropSites` (which structures are plots and wells), the commands `PlantCropCommand`, `HarvestPlotCommand`, `WaterPlotCommand`, `FloodPaddyCommand`, `ClearCropCommand`, and `CropCommandArgs`. `src/core/exact_float.gd` (see Decisions). `src/debug/metrics/crop_metrics.gd`. `scenarios/crops.json`. `tests/support/crop_test_support.gd`.
+- **Commands address a plot by any tile it covers**, not by entity id: `PlantCropCommand.new(&"farm", cell, &"rice"[, area])`, `HarvestPlotCommand.new(map, cell)`, `WaterPlotCommand.new(map, cell)`, `FloodPaddyCommand.new(map, cell)`, `ClearCropCommand.new(map, cell[, area])`. Log args: `{"map", "x", "y"}` plus `"crop"` and optional `"area": [x, y, w, h]`. Ids shift whenever someone adds a starting structure; tiles don't. `cmd.plot_id(world)` resolves the id.
+- **Queries** (`CropSystem.of(world)`): `plots()`, `plots_on(map)`, `plot(id)`, `plot_at(world, map, cell)`, `tile_info(world, map, cell)` (crop, stage name, progress 0..1, water, wet, fertility, quality, harvests, bunds; for the M1-13 inspector), `count_tiles(world, map, id[, area])` → `{empty, planted, ready}`, `harvested(item = all)`, `take_output(world, id, item, max_qty) -> Array[ItemStack]`. Static: `CropSites.plot_id_at`, `plot_type_of`, `check_plot`, `well_feeds`, `is_well`.
+- **Per-tile state** (`CropPlot`, arrays indexed row by row inside `rect`; `index_of(cell)`, `cell_of(i)`, `indices_in(area)`): `crop: Array[StringName]` (`&""` = empty), `stage: PackedByteArray` (`CropPlot.Stage` EMPTY, SEED, SPROUT, GROWING, MATURE, OVERRIPE; `STAGE_NAMES`), `growth_min`, `mature_min`, `water` (0..100: moisture on a field, water level on a paddy), `fertility` (0..100), `harvests`. Per plot: `id` (the painted area's entity), `map_id`, `def_id`, `plot_type` (`field`, `paddy`, ...), `rect`, `output: Array[ItemStack]`, `well_fed`, `is_wet(i)`, `is_ready(i)`, `bund_mask(cell)`, `count_stage(stage)`, `output_count(item)`.
+- **Events** (entity = plot id, data always has `map`): `crop_planted` (crop, tiles, cost), `crop_harvested` (items as `ItemStack.to_dict()`, tiles, cleared, cells: `Array[Vector2i]`), `plot_watered`, `paddy_flooded`, `crop_cleared` (tiles), `crop_stages_changed` (tiles), `crop_matured` (tiles), `crop_overripe` (tiles), `plot_dried` (tiles), `crop_output_taken` (item, qty), `plot_removed` (lost: the output that was still in the plot).
+- **For M1-04 (crop visuals).** Rebuild a plot's MultiMesh on `crop_stages_changed`, `crop_planted`, `crop_harvested` and `crop_cleared`. Sparkle on `crop_matured`. Use `crop_harvested.cells` for the pop and item arc. `bund_mask(cell)` gives the paddy walls as `BUND_NORTH|EAST|SOUTH|WEST` bits. **Bunds sit on tile edges**, around the outside of each paddy, so a 6 × 6 paddy has 36 plantable tiles; neighbouring paddies each keep their own wall. `water_paddy`: show it while `plot.is_paddy() and plot.water[i] > 0`. `scenarios/crops.json` (presets `default`, `paddy`, `fields`) has every stage at once: empty, seed (dry paddy), growing (rice), mature (cucumber, shiso). Stages lag the clock by up to 1.2 game minutes (each plot catches up every 10 ticks).
+- **For M1-05 (items).** Harvests go to `plot.output` (stacks merged by item and grade). There's no cap and no freshness decay in the plot yet; produce should probably decay there like ambient storage once M1-05 has the rules. Take items with `CropSystem.take_output`. Removing a plot drops its output (reported in `plot_removed.lost`); M1-05 could turn that into loose crates.
+- **For M1-06 (jobs).** Plant, harvest, water and flood jobs push the commands above with `plot.rect.position` (or the clicked tile). Find work with `count_tiles(...)["ready"]`, `plot.is_wet(i)`, `plot.well_fed`, and the `crop_matured` / `plot_dried` events. Validate first: a paddy rejects `WaterPlot`, a field rejects `FloodPaddy`, a well-fed field rejects `WaterPlot`.
+- **Watering placeholders (until M2-03).** `WaterPlot` sets a field's moisture to 100; it falls to 0 over `field_moisture_hours` (24). `FloodPaddy` sets a paddy's water level to 100; it falls to 0 over `paddy_flood_hours` (72), so one flood carries one rice crop. A field (never a paddy) with a tile within `well_reach_tiles` (2) of a fresh-water source (`well_pump`) stays at 100; the starting field qualifies. A tile grows only while wet; a dry crop waits and never dies. The well has no tile cap. M2-03 should replace `CropPlot.well_fed` and the manual fills with its network demand.
+- **Decisions** (small gaps, decided here).
+  - **Plot type is data:** `BuildingDef.plot_type` (required for kind `plot`, one of `CropDef.PLOTS`); `field_plot` → field, `paddy_plot` → paddy. Herb boxes etc. water like fields until their task.
+  - **New balance constants** (`crops` section, CONTENT §3 "Growth and watering"): `plot_start_fertility` 100, `field_moisture_hours` 24, `paddy_flood_hours` 72, `well_reach_tiles` 2, `stage_sprout_at` 0.15, `stage_growing_at` 0.5, `regrow_start_progress` 0.5, `overripe_after_hours` 24, `overripe_quality_hours` 48, `overripe_full_grade_min` 70.
+  - **Regrow:** after a harvest a regrowing plant drops back to 50% (the growing stage), so cucumber gives harvests at 24 h, 36 h and 48 h. CONTENT has no regrow time; tune it with balance runs.
+  - **Quality:** harvests are grade B, freshness 100. An overripe crop loses quality (100 → 0 over 48 h); below 70 its harvest is grade C. Yield isn't reduced.
+  - **Yield rounding:** each plot keeps a fractional carry per item, so 60% yields add up exactly (4 × 0.6 per tile → 24 from 10 tiles), with no RNG.
+  - **Fertility belongs to the ground:** removing a plot remembers its tiles' fertility, and a repainted plot starts from it, so repainting can't restore soil. Nothing restores fertility yet (fertilizer and nutrient water are M2/M3), and the rice nutrient bonus (+25%) is not applied until there's nutrient water (M2-03).
+  - **`ClearCropCommand`** added (not in the card's list): without it, a shiso bed (regrows forever) could never be replanted.
+  - **Fast-forward** uses the same model as live ticks (`CropGrowth.advance` is exact for any step length), so it grows exactly as live play and no FF efficiency factor applies: crops produce nothing without a harvest; the factor belongs where output is made (M4 staff model).
+  - **ExactFloat (new in `src/core/`, additive):** Godot 4.7's JSON parser is not correctly rounded, so a 17-digit float can come back one ULP off (seen: growth `1811.1600000000458` loaded as `...456`), which broke save → load hash equality. M0-04's note that floats round-trip exactly holds only for values that happen to parse back. Crop state saves its accumulated floats as hex bytes (`ExactFloat.encode_array` / `decode_array`, which also read plain numbers). **M1-01 and any system with accumulated float state should do the same.**
 
 ---
 
@@ -107,6 +169,7 @@ Build:
 - An inventory query API for other systems (`count(item, min_grade, min_fresh)`, `take`, `put`).
 - Placed loose items (crates on the ground) for the Owner and porters, until belts exist.
 
+- Orchestrator note (M1-03, M1-01): harvests already sit in per-structure output buffers (`CropPlot.output`, and the tank's output from M1-01), made of the shared `ItemStack` (`src/sim/items/item_stack.gd`). Extend that class rather than replacing it, give those buffers produce and seafood decay, and make sure removing a plot or tank with items in it drops them as loose crates instead of losing them (R1: nothing is ever lost). Use `ExactFloat` for saved freshness values.
 Acceptance:
 - [ ] Tests:
   - salmon portions reach 0 freshness after 24 game hours at ambient and 96 h in cold storage
@@ -271,6 +334,7 @@ Build:
 - The co-op loan baseline: coins can go negative down to the credit limit, and purchases are blocked at the limit.
 - A daily profit-and-loss record.
 
+- Orchestrator note (M1-01): replace `FeedTankCommand`'s placeholder (it buys pellets on the spot at the supplier price) with real feed from storage or a supplier order.
 Acceptance:
 - [ ] Tests: the ledger sums match, the credit limit blocks purchases but not wages, and supplier deliveries arrive on time.
 
@@ -290,6 +354,7 @@ Build:
 - An inspector panel for tanks, plots, machines, storage, staff, customers and the restaurant, with actions (feed, harvest and so on as Owner jobs) and the menu toggle for the 3 dishes.
 - A supplier panel.
 
+- Orchestrator note (M1-01): ask for confirmation before removing a stocked tank (its fish are lost with a `fish_lost` event). The inspector can use `LivestockSystem.condition_report` and `CropSystem.tile_info`.
 Acceptance:
 - [ ] Screenshot set: the HUD, the open build menu, and the inspector on a tank, a machine and the restaurant, at 100% and 150% UI scale.
 - [ ] Every action in the slice can be done with the mouse alone.
@@ -331,6 +396,7 @@ Build:
 - The `slice` scenario: a competent player's setup at hour 1 (2 salmon tanks with auto-feeders, a rice paddy, the fillet station, the rice mill, the export dock, a fish handler, a porter, a cook, a server, and the shack serving 2 dishes).
 - Balance metrics registered: coins, income by dish, customers served and lost, satisfaction, stock levels, idle staff percentage.
 
+- Orchestrator note (M1-01): the new-game tank isn't connected to water until the player builds the sea intake. Stocking it first leads to stress within hours and losses over about two days. Judge whether that's too harsh for the first 10 minutes (Notebook goal order, a warning before stocking, or a pre-built intake), and record the choice.
 Acceptance:
 - [ ] `tools/balance.ps1 -Scenario slice -Days 3` passes with no input: profit > 0 every day, no stall (the dish-served rate never drops to 0 during opening hours), no fish losses.
 - [ ] The pacing check for the 10-minute and 30-minute rows in CONTENT §12, done by an agent playing through the start with the console, is reported in the card.

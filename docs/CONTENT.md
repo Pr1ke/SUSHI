@@ -42,6 +42,45 @@ Need tolerances:
 - **Oxygen:** salmon and tuna need ≥ 7 mg/L. Other species need ≥ 5.
 - **Nutrients:** keep below 60 (on a 0–100 scale).
 
+Weights (added in M1-01, `species.json`): a salmon fry weighs **0.1 kg** and a market-size salmon **4 kg**. Fish stop growing at market size. Other species get their weights when they are added.
+
+Livestock model (added in M1-01; `balance.json`, section `livestock`). Rates are per game hour.
+
+| Group | Constant | Value |
+|---|---|---|
+| Needs | Oxygen condition reaches 0 at this many mg/L below the species minimum (linear) | 3 |
+| | Nutrient condition reaches 0 at this many points above the species maximum (linear) | 30 |
+| | Clarity: condition 1 at or above, falling linearly to 0.5 at clarity 0 | 0.4 |
+| | Salinity: water type must match the species | else condition 0 |
+| | Condition multiplier cap (ideal water with plain pellets gives 1.0) | 1.2 |
+| | Hunger counts as a fully unmet need after this long without feed | 24 h |
+| Stress, health | Stress gained per hour when needs are fully unmet (scaled by how unmet) | 0.25 |
+| | Stress lost per hour while every need is met | 0.1 |
+| | `stress_warning` fires at stress | 0.1 |
+| | Health falls above stress | 0.5 |
+| | Health lost per hour at stress 1 | 0.2 |
+| | Health regained per hour (stress under 0.5, not sick) | 0.05 |
+| Losses (GDD §8.2) | Low-health threshold / window before any deaths | 20% / 2 h |
+| | Largest loss per hour (at health 0; scales with how far under 20%) | 5% of the cohort |
+| Sickness | Can start below health 0.5 with pathogens above 0.3, at a chance per hour of | 10% |
+| | Extra health lost per hour while sick (ends when pathogens fall back under 0.3) | 0.1 |
+| Growth, quality | Spread of growth rates inside a cohort (so a partial harvest by size can pick) | ±5% |
+| | Capacity reference volume (the round tank) | 2 m³ |
+| | Tank feed hopper | 40 units |
+| | Grade from lifetime average condition × feed quality: B / A / S at | 0.85 / 1.05 / 1.15 (C below) |
+| | Fast-forward growth multiplier (§1 catch-up factor) | 0.85 |
+| Water placeholder (until M2-01) | Sea water temperature / still-air temperature | 12 °C / 18 °C |
+| | Source oxygen (and still-water saturation) | 9 mg/L |
+| | Clarity of sea water / well water | 0.8 / 1.0 |
+| | Still water's temperature and oxygen drift toward the air, per hour | 6% |
+| | Oxygen used per hour per kg of fish per m³ | 0.0126 mg/L |
+| | Nutrients added per feed unit eaten, per m³ | 20 |
+| | Clarity lost per feed unit eaten, per m³ | 0.15 |
+| | Pathogens gained per hour at nutrients 100 | 0.1 |
+| | Share of the water replaced by a manual water change | 50% |
+
+With these numbers a full round tank of 20 market-size salmon fed from a sea intake settles near 13 °C, 7.6 mg/L oxygen, nutrients 28, clarity 0.59 and pathogens 0.09, so ideal conditions hold for the whole 3-day grow-out. A tank with no water source passes nutrients 60 within about 7 hours of feeding 20 fish.
+
 ## 3. Crops
 | id | Plot | Water | Grow (d) | Yield per tile | Regrows | Use | Unlock |
 |---|---|---|---|---|---|---|---|
@@ -60,7 +99,18 @@ Need tolerances:
 | wasabi | Stream bed | Flowing fresh, 10–15 °C | 6 | 2 | no | Fresh-grated wasabi (premium) | Ag4 |
 | tea | Hill rows | Moist | 4 to mature, then leaves every 1 | 3 | yes | Green tea (*agari*) | Ag4 |
 
-Fertility: each harvest costs 10 (rice 6). Fertilizer restores 25 per unit per tile. Nutrient-rich irrigation restores 2 per day. Below 30 fertility, yield drops to 60%.
+Fertility: each harvest costs 10 (rice 6). Fertilizer restores 25 per unit per tile. Nutrient-rich irrigation restores 2 per day. Below 30 fertility, yield drops to 60%. New ground starts at 100. Fertility belongs to the tile, so removing and repainting a plot keeps it.
+
+Growth and watering (added in M1-03; `balance.json` section `crops`):
+
+| Constant | Value |
+|---|---|
+| Growth | A crop grows only while its tile is wet (moist field, flooded paddy). "Dry is fine" crops always grow. A dry crop waits; it never dies |
+| Stages | seed below 15% growth, sprout from 15%, growing from 50%, mature at 100%, overripe 24 game hours after maturing |
+| Overripe | Quality falls from 100 to 0 over 48 game hours. Harvests below quality 70 drop one grade (B → C). The yield stays |
+| Regrowing crops | After a harvest the plant drops back to 50% growth (the growing stage), so later harvests come at half the grow time |
+| Harvest grade | B, with freshness 100 |
+| Placeholder watering (until M2-03) | Watering a field by hand keeps it moist for 24 game hours. Flooding a paddy by hand lasts 72 game hours. A field within 2 tiles of a well pump stays moist. Paddies are never filled by the well |
 
 ## 4. Farm machines and recipes
 Times are in game minutes unless marked d (days). "Op" means it needs a worker at tier 1.

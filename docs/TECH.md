@@ -89,7 +89,7 @@ func load_state(data: Dictionary) -> void
 
 ### 3.4 Commands
 - Each command extends `SimCommand`. It has `validate(world) -> String` (an empty string means valid), `apply(world)`, and `to_dict()` / `from_dict()`.
-- **Every** player action is a command: place, remove, paint plot, set rule, set price, hire, research, and so on. Rules emit commands too.
+- **Every** player action is a command: place, remove, paint plot, set rule, set price, hire, research, and so on. Rules emit commands too. Commands that act on a painted area or a placed structure the player clicked should address it **by a tile it covers** (map + cell), not by entity id: ids shift when a new starting structure is added, which would break scenarios (M1-03).
 - **Command logs** are serializable, which gives us:
   - **scenarios:** a seed plus a command list (§10)
   - replay for bug reports
@@ -281,6 +281,7 @@ No ticks were dropped in any run. The largest frame gap was 109 ms (UNFOCUSED) a
 - **Autosave triggers:** every 5 real minutes, on focus loss, and on window close. An autosave is skipped when nothing changed since the last save. Autosaves are off when headless or with `--no-autosave`.
 - **API:** `SaveManager.save_slot`, `autosave(reason)`, `load_slot`, `load_latest`, `list_slots`. See the M0-04 card notes.
 - **Tests:** a round trip must give `state_hash` equality, and loading a save from every older schema in `tests/fixtures/saves/` must work.
+- **Floats (M1-03):** Godot's JSON parser can read some 17-digit floats back one step off, which breaks the round trip. Save floats that build up tick by tick with `ExactFloat` (`src/core/exact_float.gd`: the hex of the float's bytes; plain numbers still load). Constants and content values don't need it.
 
 ## 9. Content data and validation
 - **Files:** `data/` holds one JSON file per type: `species.json`, `crops.json`, `items.json`, `machines.json`, `recipes.json`, `buildings.json`, `dishes.json`, `customers.json`, `styles.json`, `decor.json`, `research.json`, `rules_templates.json`, `supplier.json`, `balance.json` (global constants).
