@@ -8,24 +8,28 @@
 [ext_resource type="Script" path="res://src/view/environment/time_of_day_rig.gd" id="6_rig"]
 [ext_resource type="Script" path="res://src/view/environment/screen_post_fx.gd" id="7_post"]
 [ext_resource type="Script" path="res://src/view/characters/character_view.gd" id="8_chars"]
+[ext_resource type="Script" path="res://src/view/maps/farm_map_view.gd" id="9_farm"]
 
 [node name="WorldView" type="Node3D"]
 script = ExtResource("1_world")
 
-[node name="TimeOfDayRig" type="Node3D" parent="."]
+[node name="FarmMap" type="Node3D" parent="."]
+script = ExtResource("9_farm")
+
+[node name="TimeOfDayRig" type="Node3D" parent="FarmMap"]
 script = ExtResource("6_rig")
+
+[node name="Terrain" type="Node3D" parent="FarmMap"]
+script = ExtResource("2_terrain")
+
+[node name="Structures" type="Node3D" parent="FarmMap"]
+script = ExtResource("5_structures")
+
+[node name="Characters" type="Node3D" parent="FarmMap"]
+script = ExtResource("8_chars")
 
 [node name="ScreenPostFx" type="Node3D" parent="."]
 script = ExtResource("7_post")
-
-[node name="Terrain" type="Node3D" parent="."]
-script = ExtResource("2_terrain")
-
-[node name="Structures" type="Node3D" parent="."]
-script = ExtResource("5_structures")
-
-[node name="Characters" type="Node3D" parent="."]
-script = ExtResource("8_chars")
 
 [node name="Camera" type="Camera3D" parent="."]
 current = true

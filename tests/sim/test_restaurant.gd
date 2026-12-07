@@ -54,10 +54,13 @@ func test_opening_hours_at_their_boundaries() -> void:
 		[23, 59, false, &""], [0, 0, false, &""],
 	]
 	for row: Array in expect:
-		var events: Array[SimEvent] = _run_to(row[0], row[1])
-		var label: String = "%02d:%02d" % [row[0], row[1]]
-		assert_eq(_shack().is_open, bool(row[2]), label)
-		assert_eq(RestaurantSystem.is_open_now(world, NewGame.SHACK), bool(row[2]), label + " (from the clock)")
+		var hour: int = row[0]
+		var minute: int = row[1]
+		var open: bool = row[2]
+		var events: Array[SimEvent] = _run_to(hour, minute)
+		var label: String = "%02d:%02d" % [hour, minute]
+		assert_eq(_shack().is_open, open, label)
+		assert_eq(RestaurantSystem.is_open_now(world, NewGame.SHACK), open, label + " (from the clock)")
 		var expected_event: StringName = row[3]
 		if expected_event.is_empty():
 			assert_eq(events.size(), 0, label + ": no event")
@@ -65,8 +68,8 @@ func test_opening_hours_at_their_boundaries() -> void:
 			assert_eq(events.size(), 1, label + ": one event")
 			if events.size() == 1:
 				assert_eq(events[0].type, expected_event, label)
-				assert_eq(events[0].data.get("map"), "shack")
-		seen[row[0] * 60 + int(row[1])] = true
+				assert_eq(DataRead.as_string(events[0].data.get("map")), "shack")
+		seen[hour * 60 + minute] = true
 	assert_eq(seen.size(), expect.size())
 
 
@@ -88,7 +91,8 @@ func test_set_opening_hours() -> void:
 	]
 	for c: Array in bad:
 		var windows: Array[TimeWindow] = []
-		windows.assign(c[0])
+		var case_windows: Array = c[0]
+		windows.assign(case_windows)
 		var reason: String = SetOpeningHoursCommand.new(NewGame.SHACK, windows).validate(world)
 		assert_string_contains(reason, str(c[1]))
 	var none: Array[TimeWindow] = []
@@ -116,7 +120,8 @@ func test_floor_and_wall_styles() -> void:
 	assert_eq(GridTestSupport.run(world, cmd), "")
 	var painted: Array[SimEvent] = world.events.of_type(RestaurantSystem.EVENT_SURFACE_PAINTED)
 	assert_eq(painted.size(), 1)
-	assert_eq(painted[0].data.get("tiles"), 16 + 5 * 2, "the back wall and the side walls of rows 1-5")
+	var tiles: int = painted[0].data.get("tiles")
+	assert_eq(tiles, 16 + 5 * 2, "the back wall and the side walls of rows 1-5")
 	assert_eq(RestaurantSystem.surface_at(world, NewGame.SHACK, Vector2i(0, 3)).id, &"wood_panel")
 	assert_eq(RestaurantSystem.surface_at(world, NewGame.SHACK, Vector2i(3, 2)).id, &"stone_tiles", "floor untouched")
 	assert_eq(world.map(NewGame.SHACK).terrain_at(3, 0), WorldGrid.Terrain.WALL, "walls stay walls")

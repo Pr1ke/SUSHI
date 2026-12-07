@@ -126,7 +126,8 @@ func test_interior_pieces_content_5() -> void:
 	}
 	for id: String in rows:
 		var b: BuildingDef = db.building(StringName(id))
-		assert_eq([b.kind, b.size, b.cost, b.seats], rows[id], id)
+		var expected: Array = rows[id]
+		assert_eq([b.kind, b.size, b.cost, b.seats], expected, id)
 		assert_eq(b.category, &"restaurant", id)
 	assert_true(db.building(&"door").fixed, "the front door is part of the room")
 	assert_eq(db.building(&"door").placement.terrain, [&"wall"] as Array[StringName], "doors sit in a wall")
