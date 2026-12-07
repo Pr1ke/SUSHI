@@ -253,7 +253,7 @@ Notes for next agent: —
 ---
 
 ### M1-09 · Restaurant interior map and map switching
-Status: todo · Branch: — · Workstream: RESTO + VIEW · Depends on: M0-05, M0-09
+Status: in-progress · Branch: task/M1-09-interior-map · Workstream: RESTO + VIEW · Depends on: M0-05, M0-09
 Read: GDD §7.2, §9.1 · TECH §4.1, §5 (maps in the view, interior walls) · D4 · ART §4a
 
 Build:
