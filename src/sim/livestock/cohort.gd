@@ -149,11 +149,12 @@ func avg_condition() -> float:
 ## The saved form.
 func to_dict() -> Dictionary:
 	return {
-		"species": String(species), "count": count, "progress": progress,
-		"g_lo": g_lo, "g_hi": g_hi, "age_min": age_min,
-		"health": health, "stress": stress,
-		"quality_sum": quality_sum, "quality_min": quality_min,
-		"low_health_min": low_health_min, "loss_accum": loss_accum, "hunger_min": hunger_min,
+		"species": String(species), "count": count, "progress": ExactFloat.write(progress),
+		"g_lo": ExactFloat.write(g_lo), "g_hi": ExactFloat.write(g_hi), "age_min": ExactFloat.write(age_min),
+		"health": ExactFloat.write(health), "stress": ExactFloat.write(stress),
+		"quality_sum": ExactFloat.write(quality_sum), "quality_min": ExactFloat.write(quality_min),
+		"low_health_min": ExactFloat.write(low_health_min), "loss_accum": ExactFloat.write(loss_accum),
+		"hunger_min": ExactFloat.write(hunger_min),
 		"sick": sick, "stress_warned": stress_warned,
 	}
 
@@ -163,17 +164,17 @@ static func from_dict(data: Dictionary) -> Cohort:
 	var c: Cohort = Cohort.new()
 	c.species = DataRead.as_string_name(data.get("species"))
 	c.count = DataRead.as_int(data.get("count"))
-	c.progress = DataRead.as_float(data.get("progress"))
-	c.g_lo = DataRead.as_float(data.get("g_lo"), 1.0)
-	c.g_hi = DataRead.as_float(data.get("g_hi"), 1.0)
-	c.age_min = DataRead.as_float(data.get("age_min"))
-	c.health = DataRead.as_float(data.get("health"), 1.0)
-	c.stress = DataRead.as_float(data.get("stress"))
-	c.quality_sum = DataRead.as_float(data.get("quality_sum"))
-	c.quality_min = DataRead.as_float(data.get("quality_min"))
-	c.low_health_min = DataRead.as_float(data.get("low_health_min"))
-	c.loss_accum = DataRead.as_float(data.get("loss_accum"))
-	c.hunger_min = DataRead.as_float(data.get("hunger_min"))
+	c.progress = ExactFloat.read(data.get("progress"))
+	c.g_lo = ExactFloat.read(data.get("g_lo"), 1.0)
+	c.g_hi = ExactFloat.read(data.get("g_hi"), 1.0)
+	c.age_min = ExactFloat.read(data.get("age_min"))
+	c.health = ExactFloat.read(data.get("health"), 1.0)
+	c.stress = ExactFloat.read(data.get("stress"))
+	c.quality_sum = ExactFloat.read(data.get("quality_sum"))
+	c.quality_min = ExactFloat.read(data.get("quality_min"))
+	c.low_health_min = ExactFloat.read(data.get("low_health_min"))
+	c.loss_accum = ExactFloat.read(data.get("loss_accum"))
+	c.hunger_min = ExactFloat.read(data.get("hunger_min"))
 	c.sick = DataRead.as_bool(data.get("sick"))
 	c.stress_warned = DataRead.as_bool(data.get("stress_warned"))
 	return c

@@ -29,7 +29,8 @@ func test_the_tank_is_connected_and_starts_ideal() -> void:
 	assert_eq(tank.cohort.count, 20)
 	assert_almost_eq(tank.feed, 40.0, 0.01, "the hopper was filled (one tick eaten since)")
 	var report: Dictionary = ls.condition_report(world, tank.id)
-	assert_eq(report.get("condition"), 1.0, "every need met at the start: %s" % report)
+	var condition: float = DataRead.as_float(report.get("condition"))
+	assert_eq(condition, 1.0, "every need met at the start: %s" % report)
 
 
 func test_salmon_reach_market_size_in_3_days_at_ideal_conditions() -> void:

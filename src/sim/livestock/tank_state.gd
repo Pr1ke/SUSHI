@@ -68,10 +68,13 @@ func to_dict() -> Dictionary:
 	var out_list: Array = []
 	for stack: ItemStack in output:
 		out_list.append(stack.to_dict())
+	var cohort_data: Variant = null
+	if cohort != null:
+		cohort_data = cohort.to_dict()
 	return {
 		"id": id, "map": String(map_id), "def": String(def_id),
-		"water": water.to_dict(), "feed": feed,
-		"cohort": cohort.to_dict() if cohort != null else null,
+		"water": water.to_dict(), "feed": ExactFloat.write(feed),
+		"cohort": cohort_data,
 		"output": out_list,
 	}
 
@@ -83,7 +86,7 @@ static func from_dict(data: Dictionary) -> TankState:
 	t.map_id = DataRead.as_string_name(data.get("map"))
 	t.def_id = DataRead.as_string_name(data.get("def"))
 	t.water = TankWater.from_dict(DataRead.as_dict(data.get("water")))
-	t.feed = DataRead.as_float(data.get("feed"))
+	t.feed = ExactFloat.read(data.get("feed"))
 	var cohort_data: Variant = data.get("cohort")
 	if cohort_data is Dictionary:
 		var cd: Dictionary = cohort_data

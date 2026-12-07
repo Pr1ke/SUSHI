@@ -58,18 +58,19 @@ func duplicate_water() -> TankWater:
 ## The saved form.
 func to_dict() -> Dictionary:
 	return {
-		"temp_c": temp_c, "oxygen": oxygen, "nutrients": nutrients,
-		"clarity": clarity, "pathogens": pathogens, "salinity": String(salinity),
+		"temp_c": ExactFloat.write(temp_c), "oxygen": ExactFloat.write(oxygen),
+		"nutrients": ExactFloat.write(nutrients),
+		"clarity": ExactFloat.write(clarity), "pathogens": ExactFloat.write(pathogens), "salinity": String(salinity),
 	}
 
 
 ## Rebuilds water from [method to_dict].
 static func from_dict(data: Dictionary) -> TankWater:
 	var w: TankWater = TankWater.new()
-	w.temp_c = DataRead.as_float(data.get("temp_c"))
-	w.oxygen = DataRead.as_float(data.get("oxygen"))
-	w.nutrients = DataRead.as_float(data.get("nutrients"))
-	w.clarity = DataRead.as_float(data.get("clarity"), 1.0)
-	w.pathogens = DataRead.as_float(data.get("pathogens"))
+	w.temp_c = ExactFloat.read(data.get("temp_c"))
+	w.oxygen = ExactFloat.read(data.get("oxygen"))
+	w.nutrients = ExactFloat.read(data.get("nutrients"))
+	w.clarity = ExactFloat.read(data.get("clarity"), 1.0)
+	w.pathogens = ExactFloat.read(data.get("pathogens"))
 	w.salinity = DataRead.as_string_name(data.get("salinity"), &"salt")
 	return w

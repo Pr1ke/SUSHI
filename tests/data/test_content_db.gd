@@ -23,7 +23,7 @@ func _with(files: Dictionary) -> ContentDB:
 func test_collects_every_error_instead_of_stopping() -> void:
 	var db: ContentDB = _with({"species.json": JSON.stringify([{
 		"id": "salmon", "name": "", "water": "lava", "temp_min": 14, "temp_max": 8, "grow_days": 0,
-		"tank_capacity": 2.5, "harvest_item": "salmon", "fry_cost": 60, "min_oxygen": 7,
+		"tank_capacity": 2.5, "fry_weight_kg": 0.1, "market_weight_kg": 4, "harvest_item": "salmon", "fry_cost": 60, "min_oxygen": 7,
 		"max_nutrients": 60, "unlock": "z9", "grow_dayz": 3, "_comment": "ignored",
 	}])})
 	assert_eq(db.error_lines(), PackedStringArray([
