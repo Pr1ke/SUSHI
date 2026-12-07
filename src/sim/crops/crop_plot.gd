@@ -60,8 +60,10 @@ var harvests: PackedInt32Array = PackedInt32Array()
 var water: PackedFloat64Array = PackedFloat64Array()
 ## Soil fertility per tile, 0 to 100 (CONTENT §3).
 var fertility: PackedFloat64Array = PackedFloat64Array()
-## Harvested items waiting to be picked up (porters in M1-06, storage in M1-05).
-var output: Array[ItemStack] = []
+## Harvested items waiting to be picked up (porters in M1-06): an
+## [ItemBuffer] with role [constant ItemBuffer.OUTPUT] at the plot's first tile.
+## It decays as ambient ([StorageSystem]); take from it with [Inventory].
+var output: ItemBuffer = ItemBuffer.create(ItemBuffer.OUTPUT, &"", Vector2i.ZERO)
 ## Fractional units still owed per item id, so reduced yields (60%) add up
 ## exactly over many harvests.
 var yield_carry: Dictionary[StringName, float] = {}
@@ -81,6 +83,7 @@ static func create(p_id: int, p_map: StringName, p_def: StringName, p_type: Stri
 	plot.def_id = p_def
 	plot.plot_type = p_type
 	plot.rect = p_rect
+	plot.output = ItemBuffer.create(ItemBuffer.OUTPUT, p_map, p_rect.position, p_id)
 	plot.synced_tick = p_tick
 	var n: int = p_rect.get_area()
 	plot.crop.resize(n)
@@ -174,43 +177,19 @@ func count_stage(wanted: int) -> int:
 
 ## Units of [param item] waiting in [member output].
 func output_count(item: StringName) -> int:
-	var total: int = 0
-	for s: ItemStack in output:
-		if s.item == item:
-			total += s.qty
-	return total
+	return output.units(item)
 
 
-## Adds [param stack] to [member output], merging it into an equal stack.
+## Adds [param stack] to [member output], merging it into a close stack.
 func add_output(stack: ItemStack) -> void:
-	if stack.is_empty():
-		return
-	for s: ItemStack in output:
-		if s.can_merge(stack):
-			s.qty += stack.qty
-			return
-	output.append(stack.duplicate_stack())
+	output.add(stack)
 
 
 ## Removes up to [param max_qty] units of [param item] from [member output] and
-## returns them (oldest stacks first). Use [method CropSystem.take_output],
+## returns them (least fresh first). Use [method CropSystem.take_output],
 ## which also reports it.
 func take_output(item: StringName, max_qty: int) -> Array[ItemStack]:
-	var taken: Array[ItemStack] = []
-	var kept: Array[ItemStack] = []
-	var left: int = max_qty
-	for s: ItemStack in output:
-		if s.item == item and left > 0:
-			var part: ItemStack = s.duplicate_stack()
-			part.qty = mini(left, s.qty)
-			s.qty -= part.qty
-			left -= part.qty
-			if not part.is_empty():
-				taken.append(part)
-		if not s.is_empty():
-			kept.append(s)
-	output = kept
-	return taken
+	return output.take(item, max_qty)
 
 
 ## Empties tile [param i] (no crop, growth reset). Water and fertility stay.
@@ -227,9 +206,6 @@ func to_dict() -> Dictionary:
 	var crops: Array = []
 	for c: StringName in crop:
 		crops.append(String(c))
-	var out_list: Array = []
-	for s: ItemStack in output:
-		out_list.append(s.to_dict())
 	var carry: Dictionary = {}
 	for item: StringName in yield_carry:
 		carry[String(item)] = ExactFloat.encode(yield_carry[item])
@@ -247,7 +223,7 @@ func to_dict() -> Dictionary:
 		"harvests": Array(harvests),
 		"water": ExactFloat.encode_array(water),
 		"fertility": ExactFloat.encode_array(fertility),
-		"output": out_list,
+		"output": output.stacks_to_save(),
 		"yield_carry": carry,
 	}
 
@@ -272,8 +248,7 @@ static func from_dict(data: Dictionary) -> CropPlot:
 	plot.harvests = _ints(DataRead.as_array(data.get("harvests")), n)
 	plot.water = ExactFloat.decode_array(data.get("water"), n)
 	plot.fertility = ExactFloat.decode_array(data.get("fertility"), n)
-	for value: Variant in DataRead.as_array(data.get("output")):
-		plot.output.append(ItemStack.from_dict(DataRead.as_dict(value)))
+	plot.output.stacks_from_save(data.get("output"))
 	var carry: Dictionary = DataRead.as_dict(data.get("yield_carry"))
 	for key: Variant in carry:
 		plot.yield_carry[StringName(str(key))] = ExactFloat.decode(carry[key])
