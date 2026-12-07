@@ -65,6 +65,7 @@ func to_dict() -> Dictionary:
 		"water": water.to_dict(), "feed": ExactFloat.encode(feed),
 		"cohort": cohort_data,
 		"output": output.stacks_to_save(),
+		"cell": [output.cell.x, output.cell.y],
 	}
 
 
@@ -80,6 +81,10 @@ static func from_dict(data: Dictionary) -> TankState:
 	if cohort_data is Dictionary:
 		var cd: Dictionary = cohort_data
 		t.cohort = Cohort.from_dict(cd)
-	t.output = ItemBuffer.create(ItemBuffer.OUTPUT, t.map_id, Vector2i.ZERO, t.id)
+	# The tank's origin tile, so a tank removed before the first rescan after a
+	# load still drops its harvest where it stood (older saves: 0, 0).
+	var c: Array = DataRead.as_array(data.get("cell"))
+	var cell: Vector2i = Vector2i(DataRead.as_int(c[0]), DataRead.as_int(c[1])) if c.size() == 2 else Vector2i.ZERO
+	t.output = ItemBuffer.create(ItemBuffer.OUTPUT, t.map_id, cell, t.id)
 	t.output.stacks_from_save(data.get("output"))
 	return t

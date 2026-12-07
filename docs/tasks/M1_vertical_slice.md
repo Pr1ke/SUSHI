@@ -404,6 +404,7 @@ Build:
 - Data: `tamago_nigiri` moves to K1 (CONTENT §7, it now needs the mixer and oven), so remove it from the M1 start menu in `data/dishes.json`.
 - Stale prep and pass timeouts (CONTENT §6) go to the waste bin.
 
+- Orchestrator note (M1-05): the 3-hour shari hold needs an age per stack, or the rice warmer as its own buffer with a timer. M1-05 left this for you. Machine and station buffers should be `ItemBuffer`s owned by an `ItemHolderSystem` (TECH §3.2).
 Acceptance:
 - [ ] Integration test: from a stocked import hatch, 50 orders are served with correct ingredient deductions and quality math.
 - [ ] Expired rice and stale pass plates are wasted and counted.

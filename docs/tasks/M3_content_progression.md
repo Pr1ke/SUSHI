@@ -91,6 +91,7 @@ Build:
 - The research tree data with all 5 branches, star gates, and unlock effects (build-menu visibility, dishes, species, machines).
 - The research panel: a node graph with costs, previews of what each node unlocks, and the current goal.
 
+- Orchestrator note (M1-05): cold storage is `start` in data because research didn't exist yet. Move it to L2 as CONTENT §10 says.
 Acceptance:
 - [ ] Tests: unlocking a node reveals exactly its listed content, and star-gated nodes refuse to unlock below the required rating.
 - [ ] Screenshot of the research panel.
@@ -218,6 +219,7 @@ Build:
 - The drone upgrade (speed, radius) and extra drones per hub (L5).
 - One export dock feeding several restaurants with a split rule (L5).
 
+- Orchestrator note (M1-05): the freezer rule "raw dishes made from frozen items drop one grade, except tuna" needs a `frozen` flag on `ItemStack`. Not built yet.
 Acceptance:
 - [ ] Tests: upgraded throughput matches data; a split dock shares fairly between two restaurants by their requests.
 - [ ] A screenshot sequence of a busy drone network at dusk.
