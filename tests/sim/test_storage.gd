@@ -72,9 +72,10 @@ func test_filter_command_validation_and_log_form() -> void:
 	assert_eq(_run(SetStorageFilterCommand.new(&"moon", SHELF, [] as Array[StringName])), "Unknown map \"moon\"")
 	assert_eq(_run(SetStorageFilterCommand.new(MAP, SHELF, [&"gold"] as Array[StringName])), "Unknown item \"gold\"")
 	var cmd: SetStorageFilterCommand = SetStorageFilterCommand.new(MAP, COLD, [&"salmon"] as Array[StringName])
-	var back: SimCommand = SimCommand.from_dict(JSON.parse_string(JSON.stringify(cmd.to_dict())))
+	var parsed: Dictionary = DataRead.as_dict(JSON.parse_string(JSON.stringify(cmd.to_dict())))
+	var back: SimCommand = SimCommand.from_dict(parsed)
 	assert_eq(back.to_dict(), cmd.to_dict())
-	assert_eq(cmd.to_dict()["args"], {"map": "test", "x": 8, "y": 4, "items": ["salmon"]})
+	assert_eq(cmd.args_to_dict(), {"map": "test", "x": 8, "y": 4, "items": ["salmon"]})
 
 
 # --- take, roles, merging ------------------------------------------------------------------
