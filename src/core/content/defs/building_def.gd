@@ -44,6 +44,9 @@ var supply_lpm: float = 0.0
 var water: StringName = &""
 ## Fixed water temperature in °C, or NAN when it follows the season (sea intake).
 var water_temp_c: float = NAN
+## The crop plot type it paints, one of [constant CropDef.PLOTS] ([code]plot[/code] only):
+## which crops grow on it ([member CropDef.plots]) and how it is watered ([CropSystem]).
+var plot_type: StringName = &""
 
 
 ## True for painted area kinds ([code]plot[/code]).
@@ -64,6 +67,10 @@ static func read(r: ContentEntryReader) -> BuildingDef:
 	elif r.has("storage"):
 		r.error("storage", "only applies to storage buildings")
 	def._read_water(r)
+	if def.kind == &"plot":
+		def.plot_type = r.req_enum("plot_type", CropDef.PLOTS)
+	elif r.has("plot_type"):
+		r.error("plot_type", "only applies to plot buildings")
 	var default_layer: StringName = &"building"
 	if def.kind == &"plot":
 		default_layer = &"ground"
