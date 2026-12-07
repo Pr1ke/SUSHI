@@ -20,7 +20,7 @@ func test_every_shipped_scenario_runs_cleanly() -> void:
 
 
 func test_a_scenario_loaded_twice_gives_the_same_hash() -> void:
-	for scenario_name: String in ["empty", "style_frame"]:
+	for scenario_name: String in ["empty", "style_frame", "livestock"]:
 		var a: ScenarioRun = ScenarioRun.start(ScenarioLoader.load_named(scenario_name))
 		var b: ScenarioRun = ScenarioRun.start(ScenarioLoader.load_named(scenario_name))
 		assert_eq(a.world.state_hash(), b.world.state_hash(), "%s: identical state_hash" % scenario_name)

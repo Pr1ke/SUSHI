@@ -89,6 +89,8 @@ var overripe_full_grade_min: float = 0.0
 var temp_tolerance: float = 0.0
 ## Temperature condition at [member temp_tolerance] °C outside the ideal range.
 var temp_tolerance_condition: float = 0.0
+## The rest of the livestock model's numbers (M1-01), read from the same section.
+var livestock: LivestockTuning = LivestockTuning.new()
 
 
 ## The multiplier of [param grade] (1.0 for an unknown grade).
@@ -145,6 +147,7 @@ func read_section(r: ContentEntryReader) -> void:
 		&"livestock":
 			temp_tolerance = r.req_float("temp_tolerance", 0.0, 40.0, true)
 			temp_tolerance_condition = r.req_float("temp_tolerance_condition", 0.0, 1.0)
+			livestock = LivestockTuning.read(r)
 		_:
 			var names: PackedStringArray = []
 			for section: StringName in SECTIONS:
