@@ -210,16 +210,10 @@ func condition_report(world: SimWorld, id: int) -> Dictionary:
 ## The tank of structure [param id] on [param map_id], created on demand (a
 ## command can run before the first scan). Null when that isn't a container.
 func ensure_tank(world: SimWorld, map_id: StringName, id: int) -> TankState:
-	if tanks.has(id):
-		return tanks[id]
-	var grid: WorldGrid = world.map(map_id)
-	var s: PlacedStructure = grid.structure(id) if grid != null else null
-	if s == null or not is_container(world, s.def_id):
-		return null
-	var t: TankState = _new_tank(world, map_id, s)
-	WaterLink.refresh(world, grid, s, t)
-	tanks[id] = t
-	_sort_tanks()
+	var t: TankState = peek_tank(world, map_id, id)
+	if t != null and not tanks.has(id):
+		tanks[id] = t
+		_sort_tanks()
 	return t
 
 
