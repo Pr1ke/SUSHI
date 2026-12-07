@@ -86,7 +86,30 @@ func _show_characters(world: SimWorld) -> void:
 	characters.content = world.content if world != null else null
 	characters.ground_height = _ground_height
 	characters.set_source(_stub_cast)
+	_show_stub_props()
 
+
+
+## Places the stub cast's scenery (stools, crates) under a StubProps node.
+## Goes away with the stub casts.
+func _show_stub_props() -> void:
+	var old: Node = get_node_or_null(^"StubProps")
+	if old != null:
+		old.free()
+	if _stub_cast == null or _stub_cast.props.is_empty():
+		return
+	var root: Node3D = Node3D.new()
+	root.name = "StubProps"
+	add_child(root)
+	for prop: Dictionary in _stub_cast.props:
+		var model: String = DataRead.as_string(prop["model"])
+		if not ModelLibrary.exists(model):
+			continue
+		var pos: Vector2 = prop["pos"]
+		var n: Node3D = ModelLibrary.instantiate(model)
+		n.position = Vector3(pos.x, _ground_height(pos) + DataRead.as_float(prop["y"]), pos.y)
+		n.rotation_degrees = Vector3(0.0, DataRead.as_float(prop["yaw"]), 0.0)
+		root.add_child(n)
 
 ## Height of the ground (m) under tile-space position [param pos] of the shown map.
 func _ground_height(pos: Vector2) -> float:

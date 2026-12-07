@@ -6,9 +6,9 @@
   "commands": [],
   "advance_minutes": 0,
   "camera_presets": {
-    "default": {"map": "farm", "focus": [62, 124], "yaw_step": 0, "size": 22},
+    "default": {"map": "farm", "focus": [62, 121.5], "yaw_step": 0, "size": 22},
     "owner": {"map": "farm", "focus": [58.5, 122.5], "yaw_step": 0, "size": 10},
-    "roles": {"map": "farm", "focus": [65, 124], "yaw_step": 0, "size": 13}
+    "roles": {"map": "farm", "focus": [65.5, 120.5], "yaw_step": 0, "size": 10}
   },
   "default_camera": "default"
 }

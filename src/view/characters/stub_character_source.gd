@@ -49,6 +49,9 @@ var _snaps: Array[CharacterSnapshot] = []
 var _steps: Array[Array] = []
 var _index: PackedInt32Array = PackedInt32Array()
 var _left: PackedInt32Array = PackedInt32Array()
+## Scenery the cast needs (stools, a table, crates), as {model, pos (tile
+## space), yaw (degrees), y (height above the ground)}. WorldView places them.
+var props: Array[Dictionary] = []
 var _revision: int = 0
 var _ticks: int = 0
 
@@ -103,6 +106,12 @@ func remove_actor(id: int) -> void:
 			_left.remove_at(i)
 			_revision += 1
 			return
+
+
+## Adds a model for the cast to use: [param model] at tile-space [param pos],
+## turned by [param yaw] degrees, [param y] metres above the ground.
+func add_prop(model: String, pos: Vector2, yaw: float = 0.0, y: float = 0.0) -> void:
+	props.append({"model": model, "pos": pos, "yaw": yaw, "y": y})
 
 
 ## Every snapshot, in the order added.
