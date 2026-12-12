@@ -48,6 +48,15 @@ Write the tests first. Commit after each step.
 #     advance(world, minutes), fast_forward(world, minutes); see tests/sim/test_crops.gd lines 50-90 for planting rice
 ```
 
+## Step 0: review fix from P02c. Commit message `M1-06: a blocked last path cell re-plans too (review fix)`
+In `StaffSystem._walk`, P02c exempted the **last** path cell from the walkability check, because "the goal can be solid". The orchestrator checked: `PathGrid.find_path` returns `[]` for a solid goal, and every staff test passes with the strict check. So the exemption only lets a member walk into a building placed on its goal tile.
+- Make the check `if not grid.is_walkable(next):` again, and remove the `last` variable. `_request` recomputes the goals, so a blocked goal tile leads to a new one.
+- Add `test_a_building_placed_on_the_goal_tile_makes_the_member_replan` to `test_staff_core.gd`:
+  - a porter walks toward a haul cell 8 tiles away
+  - when it's halfway there, place a `storage_shelf` over the goal cell
+  - the member never stands on a shelf tile, and ends up `WORKING` on a walkable tile next to it
+- Run `test_staff_core`, then commit.
+
 ## Step 1: tuning and job effects. Commit message `M1-06: auto-harvest share, plot work per tile, haul legs`
 - **`StaffTuning`:** add `auto_harvest_share: float`, read with `req_float(f, 0.0, 1.0, true)`. Add `"auto_harvest_share": 0.5` to the staff section of **both** `data/balance.json` and `tests/fixtures/content_min/balance.json`. Add this row to the CONTENT §1 table: `| Auto-harvest | Staff harvest a tank once half its fish are at market size (only those fish) |`. Extend `test_staff_tuning` to check it.
 - **`JobWork.command_for`:** `harvest_tank` uses `DataRead.as_float(job.payload.get("min_kg"), 0.0)`.
