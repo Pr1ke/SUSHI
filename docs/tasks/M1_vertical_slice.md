@@ -253,7 +253,7 @@ Notes for next agent:
 ---
 
 ### M1-06 · Jobs, staff and the Owner (sim)
-Status: in-progress · Branch: task/M1-06-jobs-staff (stacked on task/M1-17-dock-hatch) · Workstream: SYS · Depends on: M0-05, M1-05
+Status: review · Branch: task/M1-06-jobs-staff · Workstream: SYS · Depends on: M0-05, M1-05
 Read: GDD §6, §11 · TECH §4.4 · D4, D9
 
 Build:
@@ -269,7 +269,7 @@ Build:
 
 - Orchestrator note (M1-07): feed the bean view through `CharacterSource`/`CharacterSnapshot` (TECH §4.4) and delete the M1-07 stubs (`stub_character_source.gd`, `stub_casts.gd`) once real staff exist. The stub walks at 1.6 tiles/s; put the real staff walk speed in data and CONTENT §1.
 Acceptance:
-- [ ] Tests:
+- [x] Tests (`test_staff_core`, `test_job_producers`, `test_owner_crossing`; plus `test_staff_world`, `test_staff_fast_forward`, `test_staff_shifts`, `test_hire_staff`, `test_staff_save`):
   - the Owner does clicked jobs first
   - two staff never take the same job
   - unreachable jobs are skipped and flagged
@@ -277,7 +277,26 @@ Acceptance:
   - path requests stay under the per-tick cap
   - the Owner crosses from the farm to the shack for a clicked kitchen job and comes back
 
-Notes for next agent: —
+Notes for next agent:
+- **Design:** `docs/handoff/design/M1-06_jobs_staff.md`, which is binding. It records every choice made here.
+- **Classes** (`src/sim/staff/`):
+  - `StaffSystem` (id `staff`, `TickOrder.JOBS`) owns the `JobBoard`, the `PathPlanner` (one `AStarGrid2D` `PathGrid` per map, at most `path_requests_per_tick` per tick) and the members.
+  - Helpers: `StaffMovement` (walk, work, finish), `StaffTransfer` with `MapDoors` (the Owner crosses maps through the facade entry tile `BuildingDef.entry` and `MapDef.staff_entrance`), `StaffShifts` and `StaffFastForward`.
+  - `JobProducers` posts jobs on its own every `scan_interval_ticks`: feed, auto-harvest at `auto_harvest_share` of market size, harvest, water, flood, and haul (OUTPUT/LOOSE → the nearest STORE, never the import hatch).
+  - `JobWork` maps a job to its instant command, goal tiles, work time and effect. A haul has two legs (`StaffMember.leg`, `JobWork.CONTINUE`).
+  - Commands: `QueueOwnerJobCommand` (the click, priority 100) and `HireStaffCommand` (the fixed six candidates).
+- **Data:** `balance.staff` holds the walk speed (1.33 tiles/min), caps, intervals, shifts (farm 06:00–18:00; restaurant opening hours ±60 min), job priorities and work minutes, and the candidates. See CONTENT §1.
+- **Nothing is lost.** Every path that loses a job drops the carried crates loose (`_drop_carry`). A failed drop leaves a loose pile, and the next scan hauls it.
+- **`StaffSystem.auto_jobs`** (saved, on by default) toggles the producers. Tests of other systems that a busy Owner would disturb set it to false, with the comment `# M1-06: this test is about <X>, not the Owner's chores`.
+- **Adding a job kind** (M1-08 `operate`, M1-11 `cook`/`serve`/`clear`/`wash`): give it a role in `Job.ROLE_FOR`, a priority and work time in `balance.staff`, a goal rule in `JobWork.goals` if the default (tiles around `target_id`) doesn't fit, and an effect in `JobWork.finish` (return `""` or a reason, and never lose items). Post it from your system or from `JobProducers`.
+- **`operate`** has role `processor`, which nobody can hire in M1 (CONTENT has no wage for it), so the Owner operates the machines.
+- **View:** `StaffCharacterSource` (`src/view/characters/`) feeds the bean view: `farmer` is shown as `farmhand`, and TRANSFER/OFF_SHIFT members are hidden. The M1-07 stub casts stay only for the `beans`, `stress_customers` and `shack` scenarios until M1-10 deletes them. Screenshot scenario: `scenarios/staff.json`.
+- **Simplifications:**
+  - feeding happens at the tank, with no walk to a shelf
+  - fast-forward is aggregate (budget `ff_efficiency` × the step, no partial jobs, transfers finish at once)
+  - there's one outdoor map, so interior↔interior trips go through it
+  - `PathPlanner` only reacts to structure events, so a future terrain edit that changes walkability must rebuild the grid
+  - there is no member removal yet; when it comes, drop the carry first
 
 ---
 
