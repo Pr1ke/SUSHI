@@ -2,10 +2,10 @@ extends GutTest
 ## M1-08: machines run recipes from data with input and output buffers, a status
 ## and events; the machine side of processing v1 (operators and hauls are P03b).
 
-## The fixture machine: 1 × 1, no operator, 2 crates in, 1 crate out.
+## The fixture machine: 1 × 1, no operator, 2 crates in, 2 crates out (one per output item: chance outputs count at full qty).
 const PRESS: Dictionary = {"id": "test_press", "name": "Test press", "category": "farm", "size": [1, 1],
 		"recipe_group": "test_press", "minutes": 5.0, "needs_operator": false, "input_crates": 2,
-		"output_crates": 1, "cost": 100, "unlock": "start"}
+		"output_crates": 2, "cost": 100, "unlock": "start"}
 ## The fixture machine with a large output (the fast-forward test).
 const PRESS_BIG: Dictionary = {"id": "test_press_big", "name": "Test press, big", "category": "farm",
 		"size": [1, 1], "recipe_group": "test_press", "minutes": 5.0, "needs_operator": false,
@@ -76,7 +76,7 @@ func test_a_machine_registers_with_two_buffers() -> void:
 	var m: MachineState = _system().machine_at(world, GridTestSupport.MAP, SPOT)
 	assert_ne(m, null, "the machine registered")
 	assert_eq([m.input.role, m.output.role], [ItemBuffer.INPUT, ItemBuffer.OUTPUT])
-	assert_eq([m.input.capacity, m.output.capacity], [2, 1], "crates from the MachineDef")
+	assert_eq([m.input.capacity, m.output.capacity], [2, 2], "crates from the MachineDef")
 	assert_eq([m.input.cell, m.output.cell], [SPOT, SPOT], "both at the origin")
 	assert_eq([m.input.owner_id, m.output.owner_id], [m.id, m.id])
 	var holders: Array[ItemBuffer] = Inventory.holders_at(world, GridTestSupport.MAP, SPOT)
@@ -144,13 +144,28 @@ func test_output_room_is_checked_for_the_whole_batch() -> void:
 	assert_eq(m.status, MachineState.OUTPUT_FULL, "the machine says its output is full")
 
 
+func test_a_batch_that_fits_runs_beside_other_items() -> void:
+	assert_eq(_place(&"test_press_mixed"), "")
+	var m: MachineState = _system().machine_at(world, GridTestSupport.MAP, SPOT)
+	assert_eq(_feed(m, &"rice", 2), 2, "one batch's worth")
+	var crate: int = world.content.balance().crate_units
+	# One crate of an item the recipe doesn't make, and part of a crate of one
+	# it does: after the batch 1 + 1 (bran 4 + 3) + 1 + 1 = 4 crates, a fit.
+	m.output.add(ItemStack.of(&"cucumber", crate))
+	m.output.add(ItemStack.of(&"rice_bran", 4))
+	assert_eq(_system().can_run_now(world, m.id), "", "the batch fits the 4 crates")
+	_ticks(250)
+	assert_eq(m.batches, 1, "the batch ran")
+	assert_lte(m.output.crates_used(crate), 4, "the output never goes over its 4 crates")
+
+
 func test_a_full_output_stops_production_and_loses_nothing() -> void:
 	assert_eq(_place(&"test_press"), "")
 	var m: MachineState = _system().machine_at(world, GridTestSupport.MAP, SPOT)
 	# Capacity is in crates of one item (ItemBuffer): 2 crates = 20 units.
 	assert_eq(_feed(m, &"rice", 20), 20, "the input fills to its 2 crates")
-	m.output.add(ItemStack.of(&"rice_bran", 10))   # the OUTPUT role: owners fill it
-	assert_eq(m.output.units(&"rice_bran"), 10, "the output fills")
+	m.output.add(ItemStack.of(&"rice_bran", 20))   # the OUTPUT role: owners fill it
+	assert_eq(m.output.units(&"rice_bran"), 20, "the output fills its 2 crates")
 	assert_eq(m.output.room_for(&"rice_bran", world.content.balance().crate_units), 0, "no room left")
 	var before: int = Inventory.total_units(world)
 	_ticks(500)

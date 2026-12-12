@@ -95,6 +95,9 @@ static func status(world: SimWorld, system: MachineSystem, m: MachineState) -> S
 ## capacity. A capacity of 0 or less is unlimited. Per-item room checks can miss
 ## a batch that overfills the buffer together (design M1-08 §2).
 static func output_fits(world: SimWorld, m: MachineState, r: RecipeDef) -> bool:
+	for amount: ItemAmount in r.outputs:
+		if not m.output.allows(amount.item):
+			return false
 	var capacity: int = m.output.capacity
 	if capacity <= 0:
 		return true
@@ -102,14 +105,10 @@ static func output_fits(world: SimWorld, m: MachineState, r: RecipeDef) -> bool:
 	var after: Dictionary[StringName, int] = {}   # item -> units after the batch
 	for item: StringName in m.output.items():
 		after[item] = m.output.units(item)
-	var needed: Dictionary[StringName, int] = {}   # item -> units the batch adds
 	for amount: ItemAmount in r.outputs:
-		needed[amount.item] = needed.get(amount.item, 0) + amount.qty
-	for item: StringName in after.keys():
-		if m.output.units(item) + needed[item] > m.output.room_for(item, crate_units):
-			return false
+		after[amount.item] = after.get(amount.item, 0) + amount.qty
 	var crates: int = 0
-	for item: StringName in after.keys():
+	for item: StringName in after:
 		crates += ItemBuffer.crates_for(after[item], crate_units)
 	return crates <= capacity
 
