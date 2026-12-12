@@ -18,6 +18,9 @@ const PAYLOAD_ITEM: String = "item"
 const PAYLOAD_ROLE: String = "role"
 const PAYLOAD_TO: String = "to"
 const PAYLOAD_TO_OWNER: String = "to_owner"
+## The feed haul's destination role (M1-08): "store" for a storage haul,
+## "input" for a machine's input buffer.
+const PAYLOAD_TO_ROLE: String = "to_role"
 
 
 ## The instant command that does [param job]'s effect, or null for kinds without
@@ -45,6 +48,9 @@ static func command_for(job: Job) -> SimCommand:
 static func check(world: SimWorld, job: Job) -> String:
 	if job.kind == Job.HAUL:
 		return ""
+	if job.kind == Job.OPERATE:
+		var machines: MachineSystem = MachineSystem.of(world)
+		return machines.can_run_now(world, job.target_id) if machines != null else "No machine"
 	var command: SimCommand = command_for(job)
 	if command == null:
 		return "Nothing to do for %s" % String(job.kind)
@@ -86,9 +92,17 @@ static func goals(world: SimWorld, job: Job, grid: PathGrid, from: Vector2i, leg
 ## The base work time of [param job] in game minutes:
 ## [member StaffTuning.work_minutes] for its kind, 1.0 when the kind has none.
 ## plant and harvest_plot scale with the tiles they work on (the tuning value
-## is per tile); haul uses the tuning value per leg.
+## is per tile); haul uses the tuning value per leg; operate takes the machine
+## def's [member MachineDef.minutes] (design M1-08 §3).
 static func work_minutes(world: SimWorld, job: Job, tuning: StaffTuning) -> float:
 	match job.kind:
+		Job.OPERATE:
+			# The machine's own batch time (design M1-08 §3), not the tuning.
+			var machines: MachineSystem = MachineSystem.of(world)
+			var m: MachineState = machines.machine(job.target_id) if machines != null else null
+			if m == null:
+				return tuning.work_minutes.get(job.kind, 1.0)
+			return machines.def_of(world, m).minutes
 		Job.PLANT:
 			var plot: CropPlot = CropSystem.of(world).plot_at(world, job.map_id, job.cell)
 			if plot == null:
@@ -113,6 +127,9 @@ static func work_minutes(world: SimWorld, job: Job, tuning: StaffTuning) -> floa
 static func finish(world: SimWorld, job: Job, m: StaffMember) -> String:
 	if job.kind == Job.HAUL:
 		return _haul(world, job, m)
+	if job.kind == Job.OPERATE:
+		var machines: MachineSystem = MachineSystem.of(world)
+		return machines.operate(world, job.target_id) if machines != null else "No machine"
 	var command: SimCommand = command_for(job)
 	if command == null:
 		return "Nothing to do for %s" % String(job.kind)
@@ -144,7 +161,10 @@ static func _haul(world: SimWorld, job: Job, m: StaffMember) -> String:
 	var leftovers: Array[ItemStack] = []
 	var target: ItemBuffer = null
 	if DataRead.as_int(job.payload.get(PAYLOAD_TO_OWNER), 0) != 0:
-		target = _store_of(world, job.map_id, DataRead.as_int(job.payload.get(PAYLOAD_TO_OWNER), 0))
+		# Feed hauls (M1-08) drop into the machine's input (`to_role`); storage
+		# hauls into its STORE buffer.
+		var to_role: StringName = DataRead.as_string_name(job.payload.get(PAYLOAD_TO_ROLE, String(ItemBuffer.STORE)))
+		target = _target_buffer(world, job.map_id, DataRead.as_int(job.payload.get(PAYLOAD_TO_OWNER), 0), to_role)
 	for stack: ItemStack in m.carry:
 		if target != null:
 			Inventory.put(world, target, stack)
@@ -173,11 +193,12 @@ static func _buffer_at(world: SimWorld, map_id: StringName, cell: Vector2i, role
 	return null
 
 
-## The open STORE buffer owned by [param owner_id] on [param map_id] (the haul
-## target's storage), or null when it is gone or closed.
-static func _store_of(world: SimWorld, map_id: StringName, owner_id: int) -> ItemBuffer:
+## The open buffer of [param role] owned by [param owner_id] on [param map_id]
+## (the haul target: a storage STORE buffer, or a machine's INPUT buffer for a
+## feed haul), or null when it is gone or closed.
+static func _target_buffer(world: SimWorld, map_id: StringName, owner_id: int, role: StringName) -> ItemBuffer:
 	for buffer: ItemBuffer in Inventory.buffers_on(world, map_id):
-		if buffer.role == ItemBuffer.STORE and buffer.owner_id == owner_id and not buffer.closed:
+		if buffer.role == role and buffer.owner_id == owner_id and not buffer.closed:
 			return buffer
 	return null
 

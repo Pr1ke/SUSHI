@@ -55,6 +55,11 @@ static func _scan_map(world: SimWorld, board: JobBoard, tuning: StaffTuning, map
 	if crops != null:
 		for plot: CropPlot in crops.plots_on(map_id):
 			posted += _scan_plot(world, board, tuning, plot)
+	var machines: MachineSystem = MachineSystem.of(world)
+	if machines != null:
+		posted += _scan_machines(world, board, tuning, machines, map_id)
+		if posted < tuning.max_posts_per_scan:
+			posted += _scan_feed(world, board, tuning, machines, map_id)
 	for source: HaulSource in sources:
 		if posted >= tuning.max_posts_per_scan:
 			break
@@ -126,6 +131,86 @@ static func _has_dry_planted_tile(plot: CropPlot) -> bool:
 		if not plot.crop[i].is_empty() and not plot.is_wet(i):
 			return true
 	return false
+
+
+## The operate jobs of [param map_id]'s machines (M1-08, design §3): every
+## machine that needs an operator and can run a batch now, by id. The job cell
+## is the machine's origin.
+static func _scan_machines(world: SimWorld, board: JobBoard, tuning: StaffTuning, machines: MachineSystem,
+		map_id: StringName) -> int:
+	var posted: int = 0
+	for m: MachineState in machines.machines_on(map_id):
+		if posted >= tuning.max_posts_per_scan:
+			break
+		if not machines.needs_operator(world, m):
+			continue
+		if machines.can_run_now(world, m.id) != "":
+			continue
+		if _post(world, board, tuning, Job.OPERATE, map_id, m.id, m.origin):
+			posted += 1
+	return posted
+
+
+## The feed hauls of [param map_id]'s machines (M1-08, design §4): for each
+## machine, for the input items of its first recipe (by id), when the input
+## holds less than 2 × the recipe qty, a HAUL of one crate from the nearest
+## STORE, OUTPUT or LOOSE buffer on the map that holds the item (Manhattan from
+## the machine origin, then the lowest owner id), never its own buffer. A STORE
+## buffer feeds a machine through this path only (the generic haul scan takes
+## OUTPUT and LOOSE sources only), so a shelf never ping-pongs (design §4). The
+## drop leg goes into the machine's input (`to_role`).
+static func _scan_feed(world: SimWorld, board: JobBoard, tuning: StaffTuning, machines: MachineSystem,
+		map_id: StringName) -> int:
+	var posted: int = 0
+	for m: MachineState in machines.machines_on(map_id):
+		if posted >= tuning.max_posts_per_scan:
+			break
+		var recipe: RecipeDef = machines.first_recipe(world, m)
+		if recipe == null:
+			continue
+		for amount: ItemAmount in recipe.inputs:
+			if posted >= tuning.max_posts_per_scan:
+				break
+			if m.input.units(amount.item) >= 2 * amount.qty:
+				continue
+			var source: ItemBuffer = _feed_source(world, map_id, m, amount.item)
+			if source == null:
+				continue
+			if _post(world, board, tuning, Job.HAUL, map_id, source.owner_id, source.cell,
+					{"item": String(amount.item), "role": String(source.role),
+							"to": [m.origin.x, m.origin.y], "to_owner": m.id, "to_role": "input"}):
+				posted += 1
+	return posted
+
+
+## The nearest open STORE, OUTPUT or LOOSE buffer on [param map_id] that holds
+## [param item] and isn't the machine's own buffer: Manhattan from the machine
+## origin, then the lowest owner id. Null when there is none. A STORE buffer is
+## a feed source (design §4): the main feed path, harvested fish on a shelf
+## feeding the fillet station. It can't ping-pong: the generic haul scan only
+## takes OUTPUT and LOOSE sources, and INPUT buffers are never sources here.
+static func _feed_source(world: SimWorld, map_id: StringName, m: MachineState, item: StringName) -> ItemBuffer:
+	var best: ItemBuffer = null
+	var best_distance: int = 0
+	for buffer: ItemBuffer in Inventory.buffers_on(world, map_id):
+		if buffer.closed or buffer.owner_id == m.id or buffer.role == ItemBuffer.INPUT:
+			continue
+		if buffer.role != ItemBuffer.STORE and buffer.role != ItemBuffer.OUTPUT and buffer.role != ItemBuffer.LOOSE:
+			continue
+		if buffer.units(item) <= 0:
+			continue
+		var distance: int = absi(buffer.cell.x - m.origin.x) + absi(buffer.cell.y - m.origin.y)
+		if best == null or distance < best_distance \
+				or (distance == best_distance and buffer.owner_id < best.owner_id):
+			best = buffer
+			best_distance = distance
+	return best
+
+
+## True when [param def_id] is a machine or station def with a recipe group.
+static func _is_machine(world: SimWorld, def_id: StringName) -> bool:
+	var def: MachineDef = world.content.machine(def_id)
+	return def != null and not def.recipe_group.is_empty()
 
 
 ## The haul sources of the whole world: every OUTPUT and LOOSE buffer with

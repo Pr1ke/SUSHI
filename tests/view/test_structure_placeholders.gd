@@ -13,7 +13,9 @@ func test_one_box_per_structure_without_a_real_view() -> void:
 	var tanks: int = farm.structures_of(&"round_tank").size()
 	assert_gt(tanks, 0, "the scenario has tanks")
 	var docks: int = farm.structures_of(DockSystem.DOCK_DEF).size()
-	assert_eq(view.box_count(), farm.structure_count() - tanks - docks, "every structure but the tanks and the dock")
+	var machines: int = farm.structures_of(&"fillet_station").size() + farm.structures_of(&"rice_mill").size()
+	assert_eq(view.box_count(), farm.structure_count() - tanks - docks - machines,
+			"every structure but the tanks, the dock and the machines")
 	var tank: PlacedStructure = farm.structures_of(&"round_tank")[0]
 	assert_null(view.get_node_or_null("round_tank_%d" % tank.id), "tanks are drawn by TanksView")
 	var pump: PlacedStructure = farm.structures_of(&"well_pump")[0]

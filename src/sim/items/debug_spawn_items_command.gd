@@ -63,6 +63,9 @@ func apply(world: SimWorld) -> void:
 	var docks: DockSystem = DockSystem.of(world)
 	if docks != null:
 		docks.dock_at(world, map_id, cell)
+	var machines: MachineSystem = MachineSystem.of(world)
+	if machines != null:
+		machines.machine_at(world, map_id, cell)
 	var stack: ItemStack = ItemStack.of(item, qty, grade, freshness)
 	Inventory.put_at(world, map_id, cell, stack)
 	if not stack.is_empty():

@@ -380,7 +380,7 @@ Notes for next agent:
 ---
 
 ### M1-08 · Processing v1 (machine framework)
-Status: todo · Branch: — · Workstream: FARM · Depends on: M1-05, M1-06
+Status: review · Branch: task/M1-08-machines · Workstream: FARM · Depends on: M1-05, M1-06
 Read: GDD §8.4 · CONTENT §4 (fillet station, rice mill)
 
 Build:
@@ -394,10 +394,19 @@ Build:
 - `MachineView`: the working animation, status icons (ART §9 shapes) and output pops.
 
 Acceptance:
-- [ ] Tests: recipe timing, buffer limits, a full output stops production without losing items, and the operator requirement.
-- [ ] Screenshot: both machines working, plus one showing an "output full" icon.
+- [x] Tests: recipe timing, buffer limits, a full output stops production without losing items, and the operator requirement (`tests/sim/test_machines.gd`, `tests/sim/test_machine_staff.gd`).
+- [~] Screenshot: `scenarios/machines.json` (`out/screens/machines_default.png`, `machines_wide.png`): the fillet station working (no icon) with the Owner at it, the rice mill with the no-staff triangle, an empty station with the no-input triangle. *Both working at once* needs two operators, and in M1 only the Owner operates (the processor role has no wage and can't be hired, design §3). The output-full octagon is checked in `tests/view/test_machine_view.gd`, since no debug command fills a machine output.
 
-Notes for next agent: —
+Notes for next agent:
+- Design: `docs/handoff/design/M1-08_machines.md`. Code: `src/sim/machines/` (`MachineState`, `MachineSystem` with lifecycle, buffers, batches and save, `MachineRules` with status, `output_fits` and the adjacent pull), the operate jobs and feed hauls in `src/sim/staff/job_producers.gd`, and `JobWork` (OPERATE, `to_role`).
+- Every `MachineDef` with a recipe group is a machine, the shack's kitchen stations included, and they already get feed hauls (from the hatch, the fridge or loose crates) and operate jobs. M1-11 replaces `pick_recipe` for the assemblers (see `docs/handoff/design/M1-11_kitchen.md`).
+- **Feed hauls:** sources are STORE, OUTPUT and LOOSE (the nearest one, by owner id). One pile gets one haul (`Job.key` is kind, target, cell and item), and feed hauls are scanned before storage hauls, so a pile next to a hungry machine feeds it first.
+- **Output room:** `output_fits` counts the crates of the whole batch (chance outputs at full qty) and the filters. `ItemBuffer` roles: others may put into INPUT and take from OUTPUT, never the reverse; the machine uses `input.take` and `output.add`.
+- **Status order (design §2):** WORKING, OUTPUT_FULL, NO_INPUT, NO_STAFF (runnable, with an unreserved operate job), IDLE.
+- **Interface for M2-04 ports:** belts use `Inventory.put` into `input` and `Inventory.take` from `output` through `holders_at` (both at the machine origin). No new interface is needed.
+- **Data decision:** `fillet_station` has 8 output crates (one fish fills 3–4), noted in CONTENT §4. Operate priority is 45 (`staff.job_priority`).
+- **View:** `src/view/machines/machine_view.gd` (`Machines` node under FarmMap); the models come from `asset_src/blender/farm_machines/farm_machines.py` (fillet 764 tris, mill 1184); the icons are `assets/icons/ui/status_*.svg` (circle, triangle, octagon). The kitchen stations stay drawn by `InteriorFurniture`; M1-11 gives them icons.
+- **Known gap:** no `debug_fill_machine_output` command exists, so a scenario can't show the octagon.
 
 ---
 

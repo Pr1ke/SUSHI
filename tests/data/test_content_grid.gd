@@ -42,6 +42,8 @@ func test_placement_defaults_and_layers() -> void:
 		assert_true(plot.placement.stacks_on(WorldGrid.Layer.PIPE))
 	assert_false(db.placeable(&"round_tank").is_paintable())
 	assert_same(db.placeable(&"rice_mill"), db.machine(&"rice_mill"), "placeable() finds machines")
+	assert_eq([db.machine(&"rice_mill").input_crates, db.machine(&"rice_mill").output_crates], [4, 4],
+			"machine buffers default to 4 crates in and out (M1-08)")
 	assert_same(db.placeable(&"shack"), db.building(&"shack"), "and buildings")
 	assert_null(db.placeable(&"nothing"))
 	assert_false(db.building(&"shack").has_cost(), "the shack is not for sale")
@@ -113,6 +115,24 @@ func test_machine_and_building_ids_must_not_collide() -> void:
 	texts["buildings.json"] = JSON.stringify(entries)
 	assert_eq(ContentDB.from_texts(texts).error_lines(), PackedStringArray([
 		"buildings.json [rice_mill] id: also used by a machine: machine and building ids must be unique together"]))
+
+
+func test_machine_buffer_fields_are_read_and_checked() -> void:
+	var texts: Dictionary[String, String] = ContentLoader.read_dir(ContentDB.DATA_DIR)
+	var entries: Array = DataRead.as_array(JSON.parse_string(texts["machines.json"]))
+	for entry: Dictionary in entries:
+		if str(entry.get("id")) == "rice_mill":
+			entry["input_crates"] = 2
+			entry["output_crates"] = 9
+	entries.append({"id": "tiny_press", "name": "Tiny press", "category": "farm", "recipe_group": "press",
+			"minutes": 1.0, "needs_operator": false, "input_crates": 0, "unlock": "start"})
+	texts["machines.json"] = JSON.stringify(entries)
+	var db2: ContentDB = ContentDB.from_texts(texts)
+	var mill: MachineDef = db2.machine(&"rice_mill")
+	assert_eq([mill.input_crates, mill.output_crates], [2, 9], "explicit crate counts are read")
+	assert_eq(db2.machine(&"fillet_station").input_crates, 4, "and default to 4")
+	assert_true(db2.error_lines().has("machines.json [tiny_press] input_crates: must be >= 1, got 0"),
+			str(db2.error_lines()))
 
 
 func test_bad_placement_fields_are_reported() -> void:

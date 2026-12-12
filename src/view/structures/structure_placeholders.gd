@@ -54,7 +54,7 @@ func rebuild() -> void:
 		return
 	var terrain: WorldGridTerrainSource = WorldGridTerrainSource.new(_world, map_id)
 	for s: PlacedStructure in grid.structures():
-		if TankView.has_model(s.def_id) or DockView.draws(s.def_id):
+		if TankView.has_model(s.def_id) or DockView.draws(s.def_id) or MachineView.draws(s.def_id):
 			continue
 		add_child(_box(s, terrain))
 

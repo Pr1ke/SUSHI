@@ -21,7 +21,7 @@ M1-13 HUD, M1-04 crop visuals, M1-14 lighting ───────────�
 | # | Step | Who | Status |
 |---|---|---|---|
 | 0.1 | Install git-lfs, then `git lfs install && git lfs pull`. | user | done (2026-12-12). All 588 tests on main pass with the assets |
-| 0.2 | Install the Godot 4.7.2 standard Linux build and pwsh 7, and later Blender 5.3. Put the paths in `tools/paths.local.ps1`. | orchestrator | done (Godot and pwsh in `~/.local`; Blender still to do) |
+| 0.2 | Install the Godot 4.7.2 standard Linux build and pwsh 7, and later Blender 5.3. Put the paths in `tools/paths.local.ps1`. | orchestrator | done (Godot, pwsh and Blender 5.3.1 in `~/.local`) |
 | 0.3 | Local model: Strata at `http://localhost:8080`, Qwen4-35B-A3B UD-IQ4_XS, 128k context. The harness is the orchestrator's runner (`~/Dokumente/SUSHI/agent-runner/run_packet.py`, outside the repo). | user | done |
 | 0.4 | **P00**: tools run on Linux; green baseline | implementer (or orchestrator, if the user prefers not to wait) | ready |
 | 0.5 | Mark the merged M1 cards `done` | orchestrator, after the user's OK | waiting-user |
@@ -31,12 +31,15 @@ M1-13 HUD, M1-04 crop visuals, M1-14 lighting ───────────�
 |---|---|---|---|
 | P01, P01-2 to P01-5 | M1-17 | Dock and hatch sim, data and tests, test fallout, review fixes | done and **merged into main** (223ef96, local, not pushed): 588/588 pass, lint clean. The card stays in-progress until P01b's screenshots |
 | P01b, P01b-2, P01b-3 | M1-17 | Dock and hatch view, screenshot pair. Branch `task/M1-17-dock-view`, worktree `wt-dock-view` | done and **merged into main** (9d97564, local, not pushed): 596/596, lint clean, screenshot pair checked. Card at review. P01b hit the round limit once; P01b-2 fixed review bugs (deck leak, hatch slides never shown, hatch placement); P01b-3 fixed what the screenshots showed (`DockSystem.dock_at` so scenario spawns reach the inbox, hatch buried in the wall, shot timing) |
-| P02a–g | M1-06 | Jobs, staff and the Owner, split into 7 packets (below). **Critical path.** Design: `docs/handoff/design/M1-06_jobs_staff.md`. Branch `task/M1-06-jobs-staff`, stacked on M1-17 | P02a–e2 done (plus P02d-2, a carry fix): 666/666, lint clean. P02f (staff view) is running, then P02g (acceptance). P02d, P02e and P02e2 each needed a continuation run after hitting the old 150-round cap (now 220) |
-| P03 | M1-13 | HUD, build menu, inspector, at 100% and 150% UI scale. The fonts are already in `assets/fonts/`. | design |
-| P04 | M1-04 | Crop and terrain visuals | design |
-| P05 | M1-14 | Day/night lighting and ambience. Every sound must be licensed (Q2: music placeholder). | design |
+| P02a–g | M1-06 | Jobs, staff and the Owner (7 packets plus the P02d-2 carry fix). Design: `docs/handoff/design/M1-06_jobs_staff.md` | done and **merged into main** (29d74dc, local, not pushed): 675/675, lint clean, bean screenshot checked. Card at review |
+| P03a–c | M1-08 | Machines. Design: `docs/handoff/design/M1-08_machines.md`. Branch `task/M1-08-machines` from main. P03a: MachineSystem core; P03b: step 0 review fixes, operators, feed hauls, adjacent pull, acceptance tests, `scenarios/machines.json`; P03c: fillet station and rice mill models (Blender 5.3.1 now installed; runner tool `build_model`), status icon SVGs, MachineView | P03a done (685/685; no report, it hit the round limit). P03b done (691/692, with one failure it caused itself and called pre-existing). P03b-2 done (review fixes: split, status order, STORE feeds, operate 45), then orchestrator fixes b63b54a (the kitchen haul test checked no storage haul) and 6756493 (`output_fits` never counted the batch): 694/694, lint clean. P03c running |
+| P04a–c | M1-10 | Customers. Design: `docs/handoff/design/M1-10_customers.md`. Branch `task/M1-10-customers` from main after M1-08 merges. P04a: tuning, seat data, state, seating, arrivals; P04b: the flow, stub pass, satisfaction, reviews, FF, acceptance; P04c: the view (to write after P04b) | P04a and P04b written |
+| P05a–d | M1-11 | Kitchen, pass and servers. Design: `docs/handoff/design/M1-11_kitchen.md`. Branch `task/M1-11-kitchen` from main after M1-10 merges. P05a: data, state, shari hold, waste bin, demand, sold out; P05b: stations (dish recipes, COOK jobs, unattended rice cooker, plates to the pass); P05c: servers (serve, clear, wash), acceptance; P05d: view | design written; packets to write after P04 |
+| P06 | M1-13 | HUD, build menu, inspector, at 100% and 150% UI scale. The fonts are already in `assets/fonts/`. | design |
+| P07 | M1-04 | Crop and terrain visuals | design |
+| P08 | M1-14 | Day/night lighting and ambience. Every sound must be licensed (Q2: music placeholder). | design |
 
-Suggested order for a single local model: P00 → P01 → P02a…g → P01b → P03. P04 and P05 fill gaps while the orchestrator reviews.
+Suggested order for a single local model: P03 (M1-08) → P04 (M1-10) → P05 (M1-11). P06–P08 fill gaps while the orchestrator reviews.
 
 ## The M1-06 split (the orchestrator designs it before cutting packets)
 | Packet | Scope |

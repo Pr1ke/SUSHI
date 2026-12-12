@@ -17,7 +17,7 @@ Units: time is in **game time**, money in **coins (c)**, and food in **portions*
 | Path requests | At most 20 served per tick; the rest wait in a queue |
 | Farm shift | 06:00–18:00. Restaurant staff: one hour before opening to one hour after closing |
 | Work times | Feed 2 min, harvest a tank 10 min, water or flood 3 min, plant or harvest 0.5 min per tile, haul 0.5 min per pickup and per drop. Each skill level above 1 works 10% faster |
-| Job priorities | Clicked (Owner) 100, feed 60, harvest 50, water and flood 40, haul 30 |
+| Job priorities | Clicked (Owner) 100, feed 60, harvest 50, water and flood 40, operate (machine, M1-08) 45, haul 30 |
 | Auto-harvest | Staff harvest a tank once half its fish are at market size (only those fish) |
 | Speeds | Pause, 1×, 2×, 4× |
 | Starting coins | 20,000 c |
@@ -140,6 +140,8 @@ Times are in game minutes unless marked d (days). "Op" means it needs a worker a
 | Harvest pump | 1×1 on a tank | Moves harvested fish to its output port | 5 per fish | no | 10 | 3,500 | A2 |
 | Planter rail cart | Rail | Plants the plots beside the rail | 1 per tile | no | 8 | 4,000 | Ag3 |
 | Harvester rail cart | Rail | Harvests the plots beside the rail | 1 per tile | no | 10 | 6,000 | Ag4 |
+
+Machine buffers: 4 crates in, 4 crates out unless a machine says otherwise (M1-08). The fillet station has 8 output crates: one fish fills 3 to 4 crates (portions, scraps, roe).
 
 Water devices:
 

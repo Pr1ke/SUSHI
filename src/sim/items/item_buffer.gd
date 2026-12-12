@@ -244,6 +244,13 @@ func _prune() -> void:
 	stacks = kept
 
 
+## Crates one [param n] units of a single item take: ceil(units /
+## [param crate_units]). Public for whole-buffer checks (design M1-08:
+## [method MachineRules.output_fits]).
+static func crates_for(n: int, crate_units: int) -> int:
+	return _crates(n, crate_units)
+
+
 static func _crates(n: int, crate_units: int) -> int:
 	var per: int = maxi(crate_units, 1)
 	@warning_ignore("integer_division")

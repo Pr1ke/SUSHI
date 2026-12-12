@@ -149,19 +149,36 @@ func test_kitchen_hauls_never_target_the_import_hatch() -> void:
 	var hatch: PlacedStructure = world.map(NewGame.SHACK).structures_of(&"import_hatch")[0]
 	var fridge: PlacedStructure = world.map(NewGame.SHACK).structures_of(&"fridge")[0]
 	_drop_loose(Vector2i(6, 8), &"rice", 10, NewGame.SHACK)
+	# Salmon feeds no machine of the shack, so its pile gets a storage haul (one
+	# pile gets one haul: Job.key is kind, target, cell and item, and the feed
+	# scan runs first, so the rice pile goes to the rice cooker).
+	_drop_loose(Vector2i(4, 8), &"salmon", 10, NewGame.SHACK)
 	var board: JobBoard = JobBoard.new()
 	var posted: int = JobProducers.scan(world, board, tuning)
 	assert_gt(posted, 0, "the pile gets a haul job")
-	var haul: Job = null
+	# Two kinds of haul: storage hauls (no `to_role`, or "store") and, since
+	# P03b, feed hauls into machines (`to_role: "input"`). Storage hauls must
+	# target the fridge, never the import hatch.
+	var hauls: Array[Job] = []
+	var feed: Job = null
 	for j: Job in board.jobs():
-		if j.kind == Job.HAUL:
-			haul = j
-	assert_not_null(haul)
-	if haul != null:
-		assert_eq(DataRead.as_int(haul.payload.get("to_owner")), fridge.id,
-				"the haul targets the fridge, not the hatch (hatch id %d)" % hatch.id)
-		assert_ne(DataRead.as_int(haul.payload.get("to_owner")), hatch.id, "never the import hatch")
-	# Fill the fridge: no haul is posted for the pile any more.
+		if j.kind != Job.HAUL:
+			continue
+		if DataRead.as_string(j.payload.get("to_role")) == "input":
+			feed = j
+		else:
+			hauls.append(j)
+	assert_false(hauls.is_empty(), "the pile gets a storage haul")
+	for j: Job in hauls:
+		assert_eq(DataRead.as_int(j.payload.get("to_owner")), fridge.id,
+				"the storage haul targets the fridge, not the hatch (hatch id %d)" % hatch.id)
+	# The rice pile feeds the rice cooker: the feed haul exists and targets it.
+	var cooker: PlacedStructure = world.map(NewGame.SHACK).structures_of(&"rice_cooker")[0]
+	assert_not_null(feed, "the rice pile gets a feed haul into the rice cooker")
+	if feed != null:
+		assert_eq(DataRead.as_int(feed.payload.get("to_owner")), cooker.id, "the feed haul targets the rice cooker")
+	# Fill the fridge: no storage haul is posted for the pile any more (the feed
+	# haul into the machine is not one).
 	var fridge_buffer: ItemBuffer = null
 	for b: ItemBuffer in Inventory.buffers_on(world, NewGame.SHACK):
 		if b.owner_id == fridge.id:
@@ -177,9 +194,13 @@ func test_kitchen_hauls_never_target_the_import_hatch() -> void:
 		JobProducers.scan(world, full_board, tuning)
 		var full_hauls: int = 0
 		for j: Job in full_board.jobs():
-			if j.kind == Job.HAUL:
-				full_hauls += 1
-		assert_eq(full_hauls, 0, "a full fridge gets no haul")
+			if j.kind != Job.HAUL:
+				continue
+			var to_role: String = DataRead.as_string(j.payload.get("to_role"))
+			if to_role == "input":
+				continue
+			full_hauls += 1
+		assert_eq(full_hauls, 0, "a full fridge gets no storage haul")
 
 
 # --- 7: a haul that can't reach its drop puts the crate down ------------------------------
