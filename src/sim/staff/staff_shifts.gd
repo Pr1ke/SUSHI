@@ -13,7 +13,7 @@ const MINUTES_PER_DAY: int = GameClock.HOURS_PER_DAY * 60
 ## The shift of a member that belongs on [param map_id]: the farm window for an
 ## outdoor map, the restaurant's opening hours plus the tuning margin for an
 ## interior one. A fresh window; callers may change it.
-static func shift_of(world: SimWorld, m: StaffMember, map_id: StringName) -> TimeWindow:
+static func shift_of(world: SimWorld, _m: StaffMember, map_id: StringName) -> TimeWindow:
 	var tuning: StaffTuning = world.content.balance().staff
 	var grid: WorldGrid = world.map(map_id)
 	if grid != null and grid.kind == WorldGrid.KIND_INTERIOR:

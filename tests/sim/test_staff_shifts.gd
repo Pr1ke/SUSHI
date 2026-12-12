@@ -64,14 +64,14 @@ func test_restaurant_shift_follows_opening_hours() -> void:
 
 
 func test_the_owner_has_no_shift() -> void:
-	var owner: StaffMember = staff.owner()
-	assert_not_null(owner)
-	assert_true(owner.is_on_shift(0), "the Owner is always on")
-	assert_true(owner.is_on_shift(1439))
+	var the_owner: StaffMember = staff.owner()
+	assert_not_null(the_owner)
+	assert_true(the_owner.is_on_shift(0), "the Owner is always on")
+	assert_true(the_owner.is_on_shift(1439))
 	_set_time(3, 0)
 	_ticks(1.0)
 	assert_not_null(staff.owner())
-	assert_has(staff.members_on(owner.map_id), owner, "the Owner is still there at 03:00")
+	assert_has(staff.members_on(the_owner.map_id), the_owner, "the Owner is still there at 03:00")
 
 
 func test_a_job_in_progress_is_finished_before_leaving() -> void:

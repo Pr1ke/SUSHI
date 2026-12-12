@@ -42,6 +42,13 @@ var auto_jobs: bool = true
 ## The indices of [member StaffTuning.hire_candidates] that were hired, in hire
 ## order (M1-06 §7); [method HireStaffCommand] refuses a second hire of one.
 var _hired: Array[int] = []
+## Jobs the members finished in fast-forward steps since the world was created
+## (saved; tests compare it with live play, M1-06 §8).
+var ff_jobs_done: int = 0
+## Fast-forward steps in which a member went off shift (saved).
+var ff_off_shift_steps: int = 0
+## Fast-forward steps in which a member came back on shift (saved).
+var ff_back_on_shift: int = 0
 
 
 ## The staff system, or null when none is registered.
@@ -211,10 +218,15 @@ func tick(world: SimWorld, dt_min: float) -> void:
 					_assign(world, m)
 
 
-## Coarse step: structure events only. Agents stay where they stand; the
-## aggregate work of a fast-forward step comes with map transfer (P02e).
-func fast_forward(world: SimWorld, _dt_min: float) -> void:
-	planner.apply_events(world)
+## Coarse step of [param dt_min] minutes (30 by default): structure events, then
+## the aggregate work of every member on shift ([class StaffFastForward], M1-06
+## §8). Never more work than live play would do: the budget is only
+## `LivestockTuning.ff_efficiency` of the step and there are no partial jobs.
+func fast_forward(world: SimWorld, dt_min: float) -> void:
+	var summary: StaffFastForward.Summary = StaffFastForward.run(world, self, dt_min)
+	ff_jobs_done += summary.jobs_done
+	ff_off_shift_steps += summary.went_off_shift
+	ff_back_on_shift += summary.came_back
 
 
 ## See [method SimSystem.save_state].
@@ -223,7 +235,8 @@ func save_state() -> Dictionary:
 	for m: StaffMember in members():
 		list.append(m.to_dict())
 	return {"board": board.to_dict(), "planner": planner.to_dict(), "members": list, "auto_jobs": auto_jobs,
-			"hired": _hired.duplicate()}
+			"hired": _hired.duplicate(), "ff_jobs_done": ff_jobs_done,
+			"ff_off_shift_steps": ff_off_shift_steps, "ff_back_on_shift": ff_back_on_shift}
 
 
 ## See [method SimSystem.load_state]. Must accept {} (old saves).
@@ -238,6 +251,9 @@ func load_state(data: Dictionary) -> void:
 	_hired = []
 	for entry: Variant in DataRead.as_array(data.get("hired", [])):
 		_hired.append(DataRead.as_int(entry))
+	ff_jobs_done = DataRead.as_int(data.get("ff_jobs_done", 0))
+	ff_off_shift_steps = DataRead.as_int(data.get("ff_off_shift_steps", 0))
+	ff_back_on_shift = DataRead.as_int(data.get("ff_back_on_shift", 0))
 	_members.clear()
 	for entry: Variant in DataRead.as_array(data.get("members", [])):
 		var m: StaffMember = StaffMember.from_dict(DataRead.as_dict(entry))
@@ -295,7 +311,7 @@ func _assign(world: SimWorld, m: StaffMember) -> void:
 
 ## Asks the planner for a path from the member to [param cell] (no job: a trip to
 ## the staff entrance at the end of a shift, [class StaffShifts]).
-func request_cell(world: SimWorld, m: StaffMember, cell: Vector2i) -> void:
+func request_cell(_world: SimWorld, m: StaffMember, cell: Vector2i) -> void:
 	planner.request(m.id, m.map_id, m.cell(), [cell])
 	m.state = StaffMember.WAITING_PATH
 
