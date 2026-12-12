@@ -156,9 +156,9 @@ static func _scan_machines(world: SimWorld, board: JobBoard, tuning: StaffTuning
 ## holds less than 2 × the recipe qty, a HAUL of one crate from the nearest
 ## STORE, OUTPUT or LOOSE buffer on the map that holds the item (Manhattan from
 ## the machine origin, then the lowest owner id), never its own buffer. A STORE
-## buffer never feeds a machine: storages stay the generic haul's targets, so a
-## shelf never ping-pongs into a machine (design §4). The drop leg goes into
-## the machine's input (`to_role`).
+## buffer feeds a machine through this path only (the generic haul scan takes
+## OUTPUT and LOOSE sources only), so a shelf never ping-pongs (design §4). The
+## drop leg goes into the machine's input (`to_role`).
 static func _scan_feed(world: SimWorld, board: JobBoard, tuning: StaffTuning, machines: MachineSystem,
 		map_id: StringName) -> int:
 	var posted: int = 0
@@ -185,7 +185,10 @@ static func _scan_feed(world: SimWorld, board: JobBoard, tuning: StaffTuning, ma
 
 ## The nearest open STORE, OUTPUT or LOOSE buffer on [param map_id] that holds
 ## [param item] and isn't the machine's own buffer: Manhattan from the machine
-## origin, then the lowest owner id. Null when there is none.
+## origin, then the lowest owner id. Null when there is none. A STORE buffer is
+## a feed source (design §4): the main feed path, harvested fish on a shelf
+## feeding the fillet station. It can't ping-pong: the generic haul scan only
+## takes OUTPUT and LOOSE sources, and INPUT buffers are never sources here.
 static func _feed_source(world: SimWorld, map_id: StringName, m: MachineState, item: StringName) -> ItemBuffer:
 	var best: ItemBuffer = null
 	var best_distance: int = 0
@@ -195,10 +198,6 @@ static func _feed_source(world: SimWorld, map_id: StringName, m: MachineState, i
 		if buffer.role != ItemBuffer.STORE and buffer.role != ItemBuffer.OUTPUT and buffer.role != ItemBuffer.LOOSE:
 			continue
 		if buffer.units(item) <= 0:
-			continue
-		# A STORE buffer never feeds a machine: storages are the generic haul's
-		# targets only (design §4), so a shelf never ping-pongs into a machine.
-		if buffer.role == ItemBuffer.STORE:
 			continue
 		var distance: int = absi(buffer.cell.x - m.origin.x) + absi(buffer.cell.y - m.origin.y)
 		if best == null or distance < best_distance \
@@ -216,12 +215,16 @@ static func _is_machine(world: SimWorld, def_id: StringName) -> bool:
 
 ## The haul sources of the whole world: every OUTPUT and LOOSE buffer with
 ## units on any map, sorted by (owner id, cell y, cell x); each carries its
-## source's first item by sorted id.
+## source's first item by sorted id. The import hatch's own stock is not a haul
+## source: its crates belong to the kitchen line (design M1-08 §4), so a storage
+## haul never takes them, and the generic haul never targets the hatch.
 static func _haul_sources(world: SimWorld) -> Array[HaulSource]:
 	var out: Array[HaulSource] = []
 	for map_id: StringName in world.map_ids():
 		for buffer: ItemBuffer in Inventory.buffers_on(world, map_id):
 			if (buffer.role != ItemBuffer.OUTPUT and buffer.role != ItemBuffer.LOOSE) or buffer.closed:
+				continue
+			if _is_hatch_buffer(world, map_id, buffer):
 				continue
 			var names: Array[StringName] = buffer.items()
 			if names.is_empty() or buffer.units(names[0]) <= 0:
@@ -265,6 +268,24 @@ static func _target_of(world: SimWorld, source: HaulSource) -> ItemBuffer:
 			best = buffer
 			best_distance = distance
 	return best
+
+
+## True when the buffer of [param owner_id] on [param map_id] belongs to a
+## structure whose def is the import hatch (its stock is never a haul source or
+## target, design M1-08 §4).
+static func _is_hatch_buffer(world: SimWorld, map_id: StringName, buffer: ItemBuffer) -> bool:
+	var grid: WorldGrid = world.map(map_id)
+	var s: PlacedStructure = grid.structure(buffer.owner_id) if grid != null else null
+	var def: BuildingDef = world.content.building(s.def_id) if s != null else null
+	return def != null and def.kind == &"import_hatch"
+
+
+## True when [param owner_id] on [param map_id] is the import hatch structure.
+static func _is_hatch(world: SimWorld, map_id: StringName, owner_id: int) -> bool:
+	var grid: WorldGrid = world.map(map_id)
+	var s: PlacedStructure = grid.structure(owner_id) if grid != null else null
+	var def: BuildingDef = world.content.building(s.def_id) if s != null else null
+	return def != null and def.kind == &"import_hatch"
 
 
 ## Posts [param job] on [param board]; true when it is a new post (a duplicate
