@@ -30,20 +30,19 @@ func _group(state: StringName) -> CustomerGroup:
 	return g
 
 
-func _pose(group: CustomerGroup, member: Customer) -> Array:
+func _pose(group: CustomerGroup, member: Customer) -> CustomerPose:
 	return CustomerCharacterSource.pose_for(group, member)
 
 
 func test_pose_for_queued() -> void:
 	var g: CustomerGroup = _group(CustomerGroup.QUEUED)
-	g.impatient = false
-	var standing: Array = _pose(g, g.members[0])
-	assert_eq(standing[0], CharacterSnapshot.IDLE, "queued: idle")
-	assert_eq(standing[1], CharacterSnapshot.BUBBLE_NONE, "queued: no bubble")
+	var standing: CustomerPose = _pose(g, g.members[0])
+	assert_eq(standing.activity, CharacterSnapshot.IDLE, "queued: idle")
+	assert_eq(standing.bubble, CharacterSnapshot.BUBBLE_NONE, "queued: no bubble")
 	g.impatient = true
-	var tapping: Array = _pose(g, g.members[0])
-	assert_eq(tapping[0], CharacterSnapshot.IMPATIENT, "impatient queue: foot tap")
-	assert_eq(tapping[1], CharacterSnapshot.BUBBLE_CLOCK, "impatient queue: clock bubble")
+	var tapping: CustomerPose = _pose(g, g.members[0])
+	assert_eq(tapping.activity, CharacterSnapshot.IMPATIENT, "impatient queue: foot tap")
+	assert_eq(tapping.bubble, CharacterSnapshot.BUBBLE_CLOCK, "impatient queue: clock bubble")
 
 
 func test_pose_for_moving_and_seated_states() -> void:
@@ -51,39 +50,39 @@ func test_pose_for_moving_and_seated_states() -> void:
 	var member: Customer = g.members[0]
 	member.path = [Vector2i(5, 5)]
 	member.path_index = 0
-	var walking: Array = _pose(g, member)
-	assert_eq(walking[0], CharacterSnapshot.WALK, "a path left to walk is WALK")
+	var walking: CustomerPose = _pose(g, member)
+	assert_eq(walking.activity, CharacterSnapshot.WALK, "a path left to walk is WALK")
 	member.path = []
 	g.state = CustomerGroup.TO_SEAT
-	assert_eq(_pose(g, member)[0], CharacterSnapshot.WALK, "TO_SEAT walks")
+	assert_eq(_pose(g, member).activity, CharacterSnapshot.WALK, "TO_SEAT walks")
 	g.state = CustomerGroup.ORDERING
-	var ordering: Array = _pose(g, member)
-	assert_eq(ordering[0], CharacterSnapshot.SIT, "ORDERING sits")
-	assert_eq(ordering[1], CharacterSnapshot.BUBBLE_NONE, "ORDERING has no bubble")
+	var ordering: CustomerPose = _pose(g, member)
+	assert_eq(ordering.activity, CharacterSnapshot.SIT, "ORDERING sits")
+	assert_eq(ordering.bubble, CharacterSnapshot.BUBBLE_NONE, "ORDERING has no bubble")
 
 
 func test_pose_for_waiting_dish_and_impatient() -> void:
 	var g: CustomerGroup = _group(CustomerGroup.WAITING)
 	var member: Customer = g.members[0]
-	var no_dish: Array = _pose(g, member)
-	assert_eq(no_dish[0], CharacterSnapshot.SIT, "WAITING sits")
-	assert_eq(no_dish[1], CharacterSnapshot.BUBBLE_NONE, "no dish: no bubble")
+	var no_dish: CustomerPose = _pose(g, member)
+	assert_eq(no_dish.activity, CharacterSnapshot.SIT, "WAITING sits")
+	assert_eq(no_dish.bubble, CharacterSnapshot.BUBBLE_NONE, "no dish: no bubble")
 	member.dish = &"salmon_portion"
-	var with_dish: Array = _pose(g, member)
-	assert_eq(with_dish[0], CharacterSnapshot.SIT, "WAITING sits")
-	assert_eq(with_dish[1], CharacterSnapshot.BUBBLE_DISH, "the ordered dish shows a dish bubble")
-	assert_eq(with_dish[2], &"salmon_portion", "bubble_item names the dish")
+	var with_dish: CustomerPose = _pose(g, member)
+	assert_eq(with_dish.activity, CharacterSnapshot.SIT, "WAITING sits")
+	assert_eq(with_dish.bubble, CharacterSnapshot.BUBBLE_DISH, "the ordered dish shows a dish bubble")
+	assert_eq(with_dish.bubble_item, &"salmon_portion", "bubble_item names the dish")
 	g.impatient = true
-	var tapping: Array = _pose(g, member)
-	assert_eq(tapping[0], CharacterSnapshot.IMPATIENT, "impatient waiting: foot tap")
-	assert_eq(tapping[1], CharacterSnapshot.BUBBLE_CLOCK, "impatient waiting: clock bubble")
+	var tapping: CustomerPose = _pose(g, member)
+	assert_eq(tapping.activity, CharacterSnapshot.IMPATIENT, "impatient waiting: foot tap")
+	assert_eq(tapping.bubble, CharacterSnapshot.BUBBLE_CLOCK, "impatient waiting: clock bubble")
 
 
 func test_pose_for_eating() -> void:
 	var g: CustomerGroup = _group(CustomerGroup.EATING)
-	var pose: Array = _pose(g, g.members[0])
-	assert_eq(pose[0], CharacterSnapshot.EAT, "EATING eats")
-	assert_eq(pose[1], CharacterSnapshot.BUBBLE_NONE, "EATING has no bubble")
+	var pose: CustomerPose = _pose(g, g.members[0])
+	assert_eq(pose.activity, CharacterSnapshot.EAT, "EATING eats")
+	assert_eq(pose.bubble, CharacterSnapshot.BUBBLE_NONE, "EATING has no bubble")
 
 
 func test_pose_for_leaving() -> void:
@@ -91,30 +90,30 @@ func test_pose_for_leaving() -> void:
 	var member: Customer = g.members[0]
 	member.path = [Vector2i(12, 10)]
 	member.path_index = 0
-	assert_eq(_pose(g, member)[0], CharacterSnapshot.WALK, "walking out is WALK")
+	assert_eq(_pose(g, member).activity, CharacterSnapshot.WALK, "walking out is WALK")
 	member.path = []
 	# A happy visit: hearts for the first two game minutes.
 	g.leave_reason = &"done"
 	g.satisfaction = 85.0
-	var happy: Array = _pose(g, member)
-	assert_eq(happy[0], CharacterSnapshot.HAPPY, "a happy visit hops")
-	assert_eq(happy[1], CharacterSnapshot.BUBBLE_HEARTS, "hearts bubble")
+	var happy: CustomerPose = _pose(g, member)
+	assert_eq(happy.activity, CharacterSnapshot.HAPPY, "a happy visit hops")
+	assert_eq(happy.bubble, CharacterSnapshot.BUBBLE_HEARTS, "hearts bubble")
 	g.state_min = 2.0
-	assert_eq(_pose(g, member)[0], CharacterSnapshot.WALK, "after 2 minutes: WALK")
+	assert_eq(_pose(g, member).activity, CharacterSnapshot.WALK, "after 2 minutes: WALK")
 	# The unhappy reasons: IMPATIENT for the first two minutes.
 	g.state_min = 0.0
 	g.satisfaction = 0.0
 	g.leave_reason = &"walkout"
-	assert_eq(_pose(g, member)[0], CharacterSnapshot.IMPATIENT, "walkout: IMPATIENT")
+	assert_eq(_pose(g, member).activity, CharacterSnapshot.IMPATIENT, "walkout: IMPATIENT")
 	g.leave_reason = &"patience"
-	assert_eq(_pose(g, member)[0], CharacterSnapshot.IMPATIENT, "patience: IMPATIENT")
+	assert_eq(_pose(g, member).activity, CharacterSnapshot.IMPATIENT, "patience: IMPATIENT")
 	g.leave_reason = &"no_dish"
-	assert_eq(_pose(g, member)[0], CharacterSnapshot.IMPATIENT, "no_dish: IMPATIENT")
+	assert_eq(_pose(g, member).activity, CharacterSnapshot.IMPATIENT, "no_dish: IMPATIENT")
 	# A low-satisfaction done visit just walks out.
 	g.state_min = 0.0
 	g.leave_reason = &"done"
 	g.satisfaction = 40.0
-	assert_eq(_pose(g, member)[0], CharacterSnapshot.WALK, "a sad visit just leaves")
+	assert_eq(_pose(g, member).activity, CharacterSnapshot.WALK, "a sad visit just leaves")
 
 
 # --- refresh on a world ---------------------------------------------------------

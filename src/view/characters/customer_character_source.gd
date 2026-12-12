@@ -52,10 +52,10 @@ func refresh(world: SimWorld) -> void:
 				snap.pos_prev = member.pos_prev
 				snap.pos_curr = member.pos_curr
 				snap.facing = member.facing
-				var pose: Array = pose_for(g, member)
-				snap.activity = pose[0]
-				snap.bubble = pose[1]
-				snap.bubble_item = pose[2]
+				var pose: CustomerPose = pose_for(g, member)
+				snap.activity = pose.activity
+				snap.bubble = pose.bubble
+				snap.bubble_item = pose.bubble_item
 				snap.held_item = &""
 				snap.look_seed = member.id
 				seen[member.id] = true
@@ -78,8 +78,8 @@ func unbind_driver() -> void:
 		SimDriver.ticks_advanced.disconnect(_on_ticks)
 
 
-## The pose of one member of [param group] (design §8), as [activity, bubble,
-## bubble_item]:
+## The pose of one member of [param group] (design §8), as a [class
+## CustomerPose]:
 ## - moving ([method CustomerWalk.arrived] is false): WALK;
 ## - QUEUED: IDLE, or IMPATIENT with a clock bubble when [member
 ##   CustomerGroup.impatient];
@@ -94,47 +94,47 @@ func unbind_driver() -> void:
 ##   [member CustomerGroup.satisfaction] ≥ [constant HAPPY_SATISFACTION] and
 ##   the reason is `done`, IMPATIENT for the reasons [constant UNHAPPY_REASONS];
 ##   WALK after that.
-static func pose_for(group: CustomerGroup, member: Customer) -> Array:
+static func pose_for(group: CustomerGroup, member: Customer) -> CustomerPose:
 	if not CustomerWalk.arrived(member):
-		return [CharacterSnapshot.WALK, CharacterSnapshot.BUBBLE_NONE, &""]
+		return CustomerPose.new(CharacterSnapshot.WALK)
 	match group.state:
 		CustomerGroup.QUEUED:
 			if group.impatient:
 				return _impatient_pose()
-			return [CharacterSnapshot.IDLE, CharacterSnapshot.BUBBLE_NONE, &""]
+			return CustomerPose.new(CharacterSnapshot.IDLE)
 		CustomerGroup.TO_SEAT:
-			return [CharacterSnapshot.WALK, CharacterSnapshot.BUBBLE_NONE, &""]
+			return CustomerPose.new(CharacterSnapshot.WALK)
 		CustomerGroup.ORDERING:
-			return [CharacterSnapshot.SIT, CharacterSnapshot.BUBBLE_NONE, &""]
+			return CustomerPose.new(CharacterSnapshot.SIT)
 		CustomerGroup.WAITING:
 			if group.impatient:
 				return _impatient_pose()
 			if member.dish.is_empty():
-				return [CharacterSnapshot.SIT, CharacterSnapshot.BUBBLE_NONE, &""]
-			return [CharacterSnapshot.SIT, CharacterSnapshot.BUBBLE_DISH, member.dish]
+				return CustomerPose.new(CharacterSnapshot.SIT)
+			return CustomerPose.new(CharacterSnapshot.SIT, CharacterSnapshot.BUBBLE_DISH, member.dish)
 		CustomerGroup.EATING:
-			return [CharacterSnapshot.EAT, CharacterSnapshot.BUBBLE_NONE, &""]
+			return CustomerPose.new(CharacterSnapshot.EAT)
 		CustomerGroup.LEAVING:
 			return _leaving_pose(group)
-	return [CharacterSnapshot.IDLE, CharacterSnapshot.BUBBLE_NONE, &""]
+	return CustomerPose.new()
 
 
 ## The IMPATIENT pose with a clock bubble (design §8).
-static func _impatient_pose() -> Array:
-	return [CharacterSnapshot.IMPATIENT, CharacterSnapshot.BUBBLE_CLOCK, &""]
+static func _impatient_pose() -> CustomerPose:
+	return CustomerPose.new(CharacterSnapshot.IMPATIENT, CharacterSnapshot.BUBBLE_CLOCK)
 
 
 ## The LEAVING pose within [constant HAPPY_WINDOW_MIN] game minutes: hearts for
 ## a happy `done` visit, IMPATIENT for the unhappy reasons, otherwise WALK
 ## (design §8).
-static func _leaving_pose(group: CustomerGroup) -> Array:
+static func _leaving_pose(group: CustomerGroup) -> CustomerPose:
 	if group.state_min >= HAPPY_WINDOW_MIN:
-		return [CharacterSnapshot.WALK, CharacterSnapshot.BUBBLE_NONE, &""]
+		return CustomerPose.new(CharacterSnapshot.WALK)
 	if group.leave_reason == &"done" and group.satisfaction >= HAPPY_SATISFACTION:
-		return [CharacterSnapshot.HAPPY, CharacterSnapshot.BUBBLE_HEARTS, &""]
+		return CustomerPose.new(CharacterSnapshot.HAPPY, CharacterSnapshot.BUBBLE_HEARTS)
 	if UNHAPPY_REASONS.has(group.leave_reason):
 		return _impatient_pose()
-	return [CharacterSnapshot.WALK, CharacterSnapshot.BUBBLE_NONE, &""]
+	return CustomerPose.new(CharacterSnapshot.WALK)
 
 
 func characters_on(map_id: StringName) -> Array[CharacterSnapshot]:

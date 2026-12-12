@@ -222,8 +222,10 @@ func test_debug_spawn_customers_queues_in_order() -> void:
 	var index: int = 0
 	for g: CustomerGroup in CustomerStates.queued_groups(_r()):
 		for i: int in g.members.size():
+			@warning_ignore("integer_division")
+			var group_no: int = (index + 1) / 2   # groups of 2: the 1st tile is group 1
 			assert_eq(CustomerWalk.cell_of(g.members[i]), tiles[index],
-					"group %d member %d on queue tile %d" % [index / 2 + 1, i + 1, index])
+					"group %d member %d on queue tile %d" % [group_no, i + 1, index])
 			index += 1
 
 
