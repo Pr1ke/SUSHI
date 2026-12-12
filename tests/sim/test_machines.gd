@@ -83,7 +83,7 @@ func test_a_batch_takes_exactly_the_recipe_time() -> void:
 	world.step()
 	assert_eq(m.batches, 1, "exactly one batch at 5 minutes")
 	assert_eq(m.output.units(&"rice_bran"), 1)
-	assert_eq(m.input.units(&"rice"), 0)
+	assert_eq(m.input.units(&"rice"), 0, "the input is empty afterwards")
 	var done: Array[SimEvent] = world.events.of_type(MachineSystem.EVENT_BATCH_DONE)
 	assert_eq(done.size(), 1, "one batch-done event")
 	if done.is_empty():
@@ -123,6 +123,27 @@ func test_a_full_output_stops_production_and_loses_nothing() -> void:
 	assert_eq(m.output.take_all().size(), 1, "the output is taken away")
 	_ticks(50)   # 6 game minutes
 	assert_gt(m.batches, 0, "production resumes")
+
+
+func test_outputs_inherit_the_consumed_inputs_quality() -> void:
+	assert_eq(_place(&"test_press"), "")
+	var m: MachineState = _system().machine_at(world, GridTestSupport.MAP, SPOT)
+	# One stack of grade 1 and freshness 60 only: when it is taken, nothing else
+	# describes the batch's inputs, so the output must come out just as poor.
+	assert_eq(Inventory.put(world, m.input, ItemStack.of(&"rice", 2, 1, 60.0)), 2)
+	_ticks(BATCH_TICKS)
+	assert_eq(m.batches, 1, "one batch runs")
+	var out: ItemStack = null
+	for s: ItemStack in m.output.stacks:
+		if s.item == &"rice_bran":
+			out = s
+	assert_ne(out, null, "the bran is there")
+	if out == null:
+		return
+	assert_eq(out.grade, 1, "the bran is as poor as the rice it came from")
+	# Freshness decays a little over the 5-minute batch.
+	assert_gt(out.freshness, 59.0, "freshness barely moved")
+	assert_lte(out.freshness, 60.0, "and never gained")
 
 
 func test_chance_outputs_are_deterministic() -> void:
@@ -213,10 +234,10 @@ func test_fillet_station_and_rice_mill_are_machines() -> void:
 				"%s placed at %s" % [def_id, spot])
 		assert_ne(MachineSystem.of(w).machine_at(w, NewGame.FARM, spot), null, "%s registers" % def_id)
 	for m: MachineState in MachineSystem.of(w).machines():
-		# Nobody operates them yet, so they wait for an operator (NO_STAFF until
-		# P03b wires the operate job in).
-		assert_true(m.status == MachineState.NO_STAFF or m.status == MachineState.NO_INPUT,
-				"%s waits for an operator, got %s" % [m.def_id, m.status])
+		# Empty machines: no recipe has its inputs. NO_STAFF comes only when the
+		# machine can run and its operate job is open (design §2 rule 4).
+		assert_eq(m.status, MachineState.NO_INPUT,
+				"the empty %s reports no input, got %s" % [m.def_id, m.status])
 
 
 ## The first tile of the farm whose [param size] footprint is free, on owned land

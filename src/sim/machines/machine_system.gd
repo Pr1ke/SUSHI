@@ -162,14 +162,16 @@ func can_run(world: SimWorld, m: MachineState, r: RecipeDef) -> String:
 ## outputs through [method SimWorld.rng]), puts them into [member MachineState.output]
 ## ([method can_run] guarantees room) and pushes [constant EVENT_BATCH_DONE].
 func run_batch(world: SimWorld, m: MachineState, r: RecipeDef) -> void:
-	for amount: ItemAmount in r.inputs:
-		m.input.take(amount.item, amount.qty)
+	# The outputs inherit the quality of the stacks this batch CONSUMES, so the
+	# grade and freshness come from what Inventory.take returns, not from what
+	# is left in the buffer (design M1-08 §2).
 	var grade: int = BalanceDef.GRADES.size() - 1
 	var fresh: float = 100.0
 	for amount: ItemAmount in r.inputs:
-		for s: ItemStack in m.input.stacks:
-			if s.item != amount.item:
-				continue
+		# The INPUT role only lets the machine itself take (ItemBuffer.can_take),
+		# so the buffer's take does the job and returns the consumed stacks.
+		var taken: Array[ItemStack] = m.input.take(amount.item, amount.qty)
+		for s: ItemStack in taken:
 			grade = mini(grade, s.grade)
 			fresh = minf(fresh, s.freshness)
 	var rng: RandomNumberGenerator = world.rng(&"machines")
@@ -178,6 +180,8 @@ func run_batch(world: SimWorld, m: MachineState, r: RecipeDef) -> void:
 	for amount: ItemAmount in r.outputs:
 		if amount.chance < 1.0 and rng.randf() >= amount.chance:
 			continue
+		# The OUTPUT role only accepts what the machine itself makes: ItemBuffer
+		# .add (the machine's own buffer; Inventory.put refuses OUTPUT buffers).
 		var stack: ItemStack = ItemStack.of(amount.item, amount.qty, grade, fresh)
 		m.output.add(stack)
 		outputs[amount.item] = outputs.get(amount.item, 0) + amount.qty
@@ -189,10 +193,32 @@ func run_batch(world: SimWorld, m: MachineState, r: RecipeDef) -> void:
 	world.events.push(EVENT_BATCH_DONE, m.id, {"map": String(m.map_id), "recipe": String(r.id), "outputs": made})
 
 
-## True when [param m] has an operator at work on it.
-## P03b: the operate job (M1-06 [code]Job.OPERATE[/code]) fills this in; until
-## then no staff code exists and the answer is always false.
-func _operator_working(_world: SimWorld, _m: MachineState) -> bool:
+## True when [param m] has an operator at work on it: the board has an
+## [code]Job.OPERATE[/code] for [member MachineState.id] reserved by a member
+## whose state is [constant StaffMember.WORKING]. A world without a
+## [class StaffSystem] has no operators at all.
+func _operator_working(world: SimWorld, m: MachineState) -> bool:
+	var staff: StaffSystem = StaffSystem.of(world)
+	if staff == null:
+		return false
+	for job: Job in staff.board.jobs():
+		if job.kind != Job.OPERATE or job.reserved_by == 0 or job.target_id != m.id:
+			continue
+		var member: StaffMember = staff.member(job.reserved_by)
+		if member != null and member.state == StaffMember.WORKING:
+			return true
+	return false
+
+
+## True when the board has an OPERATE job for [param m] that nobody has
+## reserved yet (design M1-08 §2 rule 4: the NO_STAFF status).
+func _operate_job_open(world: SimWorld, m: MachineState) -> bool:
+	var staff: StaffSystem = StaffSystem.of(world)
+	if staff == null:
+		return false
+	for job: Job in staff.board.jobs():
+		if job.kind == Job.OPERATE and job.target_id == m.id and job.reserved_by == 0:
+			return true
 	return false
 
 
@@ -239,24 +265,37 @@ func _fast_forward(world: SimWorld, m: MachineState, dt_min: float) -> void:
 	m.progress_min = minutes
 
 
-## The status of [param m] now (design M1-08 §2, rules 1..5 in order).
+## The status of [param m] now (design M1-08 §2, rules 1..5 in order, for both
+## kinds of machine): WORKING while an operator works on it or its batch runs,
+## OUTPUT_FULL when a recipe has its inputs but none can run, NO_INPUT when no
+## recipe has its inputs, NO_STAFF when an operator machine can run and its
+## operate job is not reserved, IDLE otherwise (an operator is on the way).
 func _status(world: SimWorld, m: MachineState) -> StringName:
 	var def: MachineDef = def_of(world, m)
 	if def == null:
 		return MachineState.IDLE
-	if _needs_operator(world, m):
+	var needs_operator: bool = _needs_operator(world, m)
+	if needs_operator:
 		if _operator_working(world, m):
 			return MachineState.WORKING
-		return MachineState.NO_STAFF   # P03b: nobody is on the way yet
-	# No operator: time run up means a batch is under way; a full output holds
-	# the machine at WORKING until its hauls empty the output.
-	if m.progress_min > 0.0:
-		return MachineState.WORKING
+	else:
+		# No operator: time run up means a batch is under way; a full output
+		# holds the machine at WORKING until its hauls empty the output.
+		if m.progress_min > 0.0:
+			return MachineState.WORKING
+	var any_inputs: bool = false
 	for r: RecipeDef in world.content.recipes_in_group(def.recipe_group):
-		if _has_inputs(m, r):
-			if can_run(world, m, r) == "":
-				return MachineState.IDLE   # runnable, waiting for its first tick
-			return MachineState.OUTPUT_FULL
+		if not _has_inputs(m, r):
+			continue
+		any_inputs = true
+		if can_run(world, m, r) == "":
+			if needs_operator:
+				return MachineState.IDLE   # runnable: waiting for its operator
+			return MachineState.IDLE   # runnable, waiting for its first tick
+	if any_inputs:
+		return MachineState.OUTPUT_FULL
+	if needs_operator and _operate_job_open(world, m):
+		return MachineState.NO_STAFF
 	return MachineState.NO_INPUT
 
 
