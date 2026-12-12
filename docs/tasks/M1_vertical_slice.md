@@ -460,7 +460,7 @@ Notes for next agent:
 ---
 
 ### M1-10 · Customers v1
-Status: todo · Branch: — · Workstream: RESTO · Depends on: M1-06, M1-09
+Status: in-progress · Branch: task/M1-10-customers · Workstream: RESTO · Depends on: M1-06, M1-09
 Read: GDD §9.7 · CONTENT §8 (office, local, family) · TECH §4.5
 
 Build:
