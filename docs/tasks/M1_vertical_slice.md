@@ -581,7 +581,7 @@ Notes for next agent: —
 ---
 
 ### M1-17 · Export dock and import hatch (sim)
-Status: in-progress (sim done, screenshots pending) · Branch: task/M1-17-dock-hatch · Workstream: FARM + RESTO · Depends on: M0-05, M1-05, M1-09
+Status: review · Branch: task/M1-17-dock-hatch (sim), task/M1-17-dock-view (view) · Workstream: FARM + RESTO · Depends on: M0-05, M1-05, M1-09
 Read: GDD §8.5 · CONTENT §5 (farm logistics pieces) · TECH §4.3 (export dock → import hatch) · D19
 
 Build:
@@ -594,10 +594,19 @@ Build:
 
 Acceptance:
 - [x] Tests: throughput matches data within 1% over a game hour; a full hatch backs the dock up and nothing is lost; returns reach the farm; save and load mid-transfer keeps every crate; determinism holds.
-- [ ] Screenshot pair: crates sliding into the dock chute on the farm, and arriving at the hatch in the shack.
+- [x] Screenshot pair: crates sliding into the dock chute on the farm, and arriving at the hatch in the shack. (`scenarios/dock.json`, cameras `default` and `hatch`; shoot with `--warmup-ticks=0`.)
 
 Notes for next agent:
-- **The sim is done; the view is not.** The screenshot pair needs the dock and hatch view, plus the real models (`git lfs pull`). The orchestrator's packet P01b covers it.
+- **Done: sim and view.** The screenshot pair is checked. Shoot `scenarios/dock.json` with `--warmup-ticks=0` (`tools/screenshot.ps1` warms up 200 ticks by default). The 20-crate hatch fills about 5 game minutes in, and the traffic stops after that until the kitchen draws from it.
+- **View.**
+  - `DockView` (`src/view/logistics/dock_view.gd`, the `Docks` node under `FarmMap` in `world_view.tscn`) draws each `export_dock` with the `logistics_export_dock` model. Up to 6 inbox crates sit on its deck. On `crate_sent`, a crate slides into the chute over 0.8 s, with at most 8 in flight.
+  - `StructurePlaceholders` skips the dock through `DockView.draws`.
+  - `HatchView` (`src/view/logistics/hatch_view.gd`, mounted by `InteriorMapView` as `Hatch`) sits at the hatch origin. It stacks up to 4 crates of its stock on the output tiles (2–3, 1). On `crate_arrived`, a crate slides out of the opening over 0.6 s.
+  - The hatch model comes from `InteriorFurniture.LOOKS` (z +0.42, so its frame sits in the back wall at z 1.0; the floor starts at row 1).
+  - Both views listen to `SimDriver.ticks_advanced` and don't poll.
+  - Tests: `tests/view/test_dock_view.gd`.
+- **`DockSystem.dock_at(world, map, cell)`** registers the docks of a world no tick has run in yet, like `StorageSystem.storage_at`. Before it, `debug_spawn_items` at the dock in a scenario landed loose, because commands run before the system's first sync. Anything that writes to a dock tile before the first tick should call it.
+- **Not done here:** the shack's facade on the farm is still a placeholder box (no exterior model yet), and the hatch wall has no cut-out gap (the model covers it).
 - **Content.**
   - `BuildingDef.KINDS` has `export_dock` and `import_hatch`. `STORAGE_KINDS` lists the kinds that must state a climate and a crate capacity.
   - New fields: `throughput_per_min` (crates per game minute) and `return_capacity` (crates).

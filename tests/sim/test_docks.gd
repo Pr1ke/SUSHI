@@ -211,5 +211,24 @@ func test_events_report_the_units_actually_moved() -> void:
 	assert_eq(_hatch().stock.units(&"rice"), 3, "and the hatch holds exactly those units")
 
 
+func test_items_spawned_at_the_dock_before_the_first_tick_go_into_its_inbox() -> void:
+	var raw: SimWorld = NewGame.create_world(5)   # no step() yet: the docks are not registered
+	assert_eq(GridTestSupport.run(raw, DebugSpawnItemsCommand.new(NewGame.FARM, Vector2i(85, 151), &"rice", 200)), "")
+	var docks: DockSystem = DockSystem.of(raw)
+	var dock_state: DockState = null
+	for d: DockState in docks.docks():
+		dock_state = d
+	assert_not_null(dock_state, "the dock registered when the command asked for it")
+	assert_eq(dock_state.inbox.units(&"rice"), 200, "the inbox holds the spawned rice")
+	var loose: ItemBuffer = StorageSystem.of(raw).loose_at(NewGame.FARM, Vector2i(85, 151))
+	assert_true(loose == null or loose.units() == 0, "nothing landed as a loose pile at the dock")
+	raw.step()
+	assert_true(dock_state.inbox.units(&"rice") <= 200, "the dock still holds the same buffer after a tick")
+	var total: int = dock_state.inbox.units() + dock_state.return_bay.units()
+	var h: HatchState = docks.hatch_on(NewGame.SHACK)
+	total += h.stock.units() + h.returns.units()
+	assert_eq(total, 200, "after one tick the units are all still in the dock and hatch")
+
+
 func _run(command: SimCommand) -> String:
 	return GridTestSupport.run(world, command)

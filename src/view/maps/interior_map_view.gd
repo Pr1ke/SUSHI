@@ -16,6 +16,8 @@ var rig: InteriorLightRig = null
 var room: InteriorRoom = null
 ## Stations, seating, storage.
 var furniture: InteriorFurniture = null
+## The crates of this map's import hatch.
+var hatch: HatchView = null
 ## People on this map.
 var characters: CharacterView = null
 
@@ -43,6 +45,10 @@ func build(world: SimWorld) -> void:
 		furniture.name = "Furniture"
 		furniture.lamp_added.connect(_on_lamp)
 		add_child(furniture)
+		hatch = HatchView.new()
+		hatch.name = "Hatch"
+		add_child(hatch)
+		hatch.build(world, map_id)
 		characters = CharacterView.new()
 		characters.name = "Characters"
 		add_child(characters)

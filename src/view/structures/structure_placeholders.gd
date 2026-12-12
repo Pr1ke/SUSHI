@@ -4,7 +4,8 @@ extends Node3D
 ## (M0-08), so scenarios and screenshots show what the commands built. The
 ## real views replace it: plots and crops (M1-04), the shack and interiors
 ## (M1-09), pipes (M2-02). Delete this node then. Tanks already have their
-## real view (TanksView, M1-02), so buildings with a TankView model are skipped.
+## real view (TanksView, M1-02) and the export dock its own (DockView, M1-17),
+## so buildings with a TankView model or drawn by DockView are skipped.
 ##
 ## It rebuilds from [method WorldGrid.structures] when the world is replaced
 ## and after ticks that placed or removed a structure. Colours are palette
@@ -53,7 +54,7 @@ func rebuild() -> void:
 		return
 	var terrain: WorldGridTerrainSource = WorldGridTerrainSource.new(_world, map_id)
 	for s: PlacedStructure in grid.structures():
-		if TankView.has_model(s.def_id):
+		if TankView.has_model(s.def_id) or DockView.draws(s.def_id):
 			continue
 		add_child(_box(s, terrain))
 
