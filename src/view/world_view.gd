@@ -67,11 +67,12 @@ var _shown_minute: int = -1
 var _shadow_for_size: float = -1.0
 var _stub_cast: StubCharacterSource = null
 ## The character source the farm and restaurant views draw (a stub or the
-## real [class StaffCharacterSource]); unbound when the world changes.
+## real [class PeopleCharacterSource]); unbound when the world changes.
 var _character_source: CharacterSource = null
-## True when [member _character_source] is a [class StaffCharacterSource]
-## (stubs bind themselves, staff sources bind through [member _staff_source]).
-var _staff_source_active: bool = false
+## True when [member _character_source] is a [class PeopleCharacterSource]
+## (stubs bind themselves, people sources bind through
+## [method _show_characters]).
+var _people_source_active: bool = false
 var _maps: MapSwitcher = null
 
 
@@ -186,33 +187,35 @@ func _after_switch() -> void:
 ## Shows the people of every map. Scenarios with a scripted cast (StubCasts:
 ## `beans`, `stress_customers`, `shack`) keep their StubCharacterSource as a
 ## view fixture until M1-10 brings real customers and deletes them; every other
-## world draws the real staff and the Owner through a StaffCharacterSource over
-## the sim's StaffSystem. Whichever it is, every map's CharacterView shares it
-## (each draws the characters on its own map).
+## world draws the real staff and the Owner through a StaffCharacterSource and
+## the guests through a CustomerCharacterSource, both held by a
+## PeopleCharacterSource over the sim's StaffSystem and RestaurantSystem.
+## Whichever it is, every map's CharacterView shares it (each draws the
+## characters on its own map).
 func _show_characters(world: SimWorld) -> void:
 	if _stub_cast != null:
 		_stub_cast.unbind_driver()
 	_stub_cast = StubCasts.source_for(_boot_scenario_name(), MAP_ID)
-	var staff: StaffCharacterSource = null
+	var people: PeopleCharacterSource = null
 	if _stub_cast != null:
 		_stub_cast.unbind_driver()
 	_stub_cast = StubCasts.source_for(_boot_scenario_name(), MAP_ID)
-	if _staff_source_active:
-		staff = _character_source as StaffCharacterSource
-		if staff != null:
-			staff.unbind_driver()
-		_staff_source_active = false
+	if _people_source_active:
+		people = _character_source as PeopleCharacterSource
+		if people != null:
+			people.unbind_driver()
+		_people_source_active = false
 	if _stub_cast != null:
 		_stub_cast.bind_driver()
 		_character_source = _stub_cast
 	elif world != null:
-		staff = _character_source as StaffCharacterSource
-		if staff == null:
-			staff = StaffCharacterSource.new()
-		staff.bind_driver()
-		staff.refresh(world)
-		_character_source = staff
-		_staff_source_active = true
+		people = _character_source as PeopleCharacterSource
+		if people == null:
+			people = PeopleCharacterSource.new()
+		people.bind_driver()
+		people.refresh(world)
+		_character_source = people
+		_people_source_active = true
 	else:
 		_character_source = null
 	characters.map_id = MAP_ID
