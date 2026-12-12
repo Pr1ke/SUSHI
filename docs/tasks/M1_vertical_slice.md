@@ -498,7 +498,7 @@ Notes for next agent:
 ---
 
 ### M1-11 · Kitchen v1, the pass and servers
-Status: todo · Branch: — · Workstream: RESTO · Depends on: M1-08, M1-10, M1-17
+Status: in-progress · Branch: task/M1-11-kitchen · Workstream: RESTO · Depends on: M1-08, M1-10, M1-17
 Read: GDD §9.3, §9.4 · CONTENT §5, §7 (salmon nigiri, kappa maki) · TECH §4.5 · D16
 
 This is the **manual rung** of the kitchen line. Belts inside the kitchen come with M2-04 and M2-08.

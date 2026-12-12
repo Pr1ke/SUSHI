@@ -44,7 +44,7 @@ There are no new jobs yet. Write the tests first. Commit after each step.
 - **Tests** (`tests/data/`): the new fields and their errors; the kitchen section is read.
 
 ## Step 2: state. Commit message `M1-11: plate, pass and kitchen state`
-- **`src/sim/restaurant/kitchen/plate.gd`** (`class_name Plate`, RefCounted): the fields of design §3, with `to_dict`/`from_dict`.
+- **`src/sim/restaurant/kitchen/plate.gd`** (`class_name Plate`, RefCounted): the fields of design §3 plus `age_min: float` (minutes on the pass, design §9: `world.tick` doesn't move inside the restaurant's FF sub-steps, so the pass counts minutes itself), with `to_dict`/`from_dict`.
 - **`RestaurantState`** gains:
   - `pass_plates: Array[Plate]`, `clean_plates: int`, `dirty_at_seats: Dictionary` (seating structure id → int; save the keys as strings), `dirty_at_wash: int`
   - `ticket_minutes: Array[float]` (cap 200, newest last), `wasted: Dictionary` (`plates`, `shari` and `other` → int), `alerts: Array[StringName]`
@@ -56,7 +56,7 @@ There are no new jobs yet. Write the tests first. Commit after each step.
 
 ## Step 3: shari hold and compost. Commit message `M1-11: shari hold, compost out of machines, waste bin to the hatch`
 - **The hold:** `Freshness.loss_per_minute` returns `100 / (hold_hours × 60)` for items with `hold_hours > 0` and decay `none`, in every climate except the freezer (design §5). Shari then spoils into compost after 3 hours through the existing path.
-- **Wasted shari:** `RestaurantSystem.tick` counts the `items_spoiled` events whose `map` is a restaurant's and whose `item` is an item with `hold_hours > 0` into `r.wasted["shari"]`. Other spoiled items on a restaurant map go to `r.wasted["other"]`.
+- **Wasted shari:** `RestaurantSystem.tick` **and** `fast_forward` count (each event once; in FF all of the step's events are in the list together, and `RestaurantSystem._read_structure_events` shows how to read each one once) the `items_spoiled` events whose `map` is a restaurant's and whose `item` is an item with `hold_hours > 0` into `r.wasted["shari"]`. Other spoiled items on a restaurant map go to `r.wasted["other"]`.
 - **Compost leaves machines:** each tick, `MachineSystem` moves every `spoiled_item` stack out of a machine's input and output to a loose pile at its origin (`Inventory.drop_loose`).
 - **The waste bin:** `StorageSystem` also tracks kind `waste`. The buffer is a STORE with capacity `kitchen.waste_bin_crates`, ambient climate and filters `[spoiled_item]`. Keep the change small: `is_storage` accepts both kinds, and the capacity and filters come from the kind.
 - **Filtered storage first:** in `JobProducers._target_of`, rank the candidate STOREs whose `filters` contain the item before the others (then distance, then owner id). Loose compost then goes to the waste bin, not the fridge. It's a general rule, so check the existing haul tests still pass.
@@ -78,5 +78,6 @@ There are no new jobs yet. Write the tests first. Commit after each step.
   - shari counts as available when the rice cooker's recipe inputs (rice and vinegar) are on the map
 
 ## Check and commit
+- **Perf canary:** `tests/integration/test_livestock_save.gd` times 24 game days of catch-up against 2000 ms. Main measures about 1300 ms. Anything you add to the restaurant tick or FF sub-steps counts, so keep it cheap: no per-call scans of the event list, and no per-minute rebuilding of data that only changes with content or structures.
 - Full suite, then `run_lint`. Everything must pass. Files stay under 400 lines, with tabs.
 - Write `docs/handoff/reports/P05a.md`.
