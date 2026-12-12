@@ -54,7 +54,7 @@ func fast_forward(world: SimWorld, dt_min: float) -> void:
 	_sync(world)
 	_apply_structure_events(world)
 	for m: MachineState in machines():
-		if not _needs_operator(world, m):
+		if not needs_operator(world, m):
 			_fast_forward(world, m, dt_min)
 		_set_status(world, m, _status(world, m))
 
@@ -111,13 +111,22 @@ func _is_machine(world: SimWorld, def_id: StringName) -> bool:
 	return def != null and not def.recipe_group.is_empty()
 
 
+## The machines on [param map_id], sorted by structure id.
+func machines_on(map_id: StringName) -> Array[MachineState]:
+	var out: Array[MachineState] = []
+	for m: MachineState in machines():
+		if m.map_id == map_id:
+			out.append(m)
+	return out
+
+
 ## The [MachineDef] of [param m].
 func def_of(world: SimWorld, m: MachineState) -> MachineDef:
 	return world.content.machine(m.def_id)
 
 
 ## True when [param m] needs a worker to run.
-func _needs_operator(world: SimWorld, m: MachineState) -> bool:
+func needs_operator(world: SimWorld, m: MachineState) -> bool:
 	var def: MachineDef = def_of(world, m)
 	return def != null and def.needs_operator
 
@@ -217,16 +226,41 @@ func _operate_job_open(world: SimWorld, m: MachineState) -> bool:
 	if staff == null:
 		return false
 	for job: Job in staff.board.jobs():
-		if job.kind == Job.OPERATE and job.target_id == m.id and job.reserved_by == 0:
+		if job.kind == Job.OPERATE and job.reserved_by == 0 and job.map_id == m.map_id:
 			return true
 	return false
+
+
+## [code]""[/code] when the machine [param machine_id] can run a batch now: it
+## exists and [method pick_recipe] finds a runnable recipe. Otherwise
+## [code]"No machine"[/code], [code]"No input"[/code] or [code]"Output full"[/code].
+func can_run_now(world: SimWorld, machine_id: int) -> String:
+	var m: MachineState = machine(machine_id)
+	if m == null:
+		return "No machine"
+	var r: RecipeDef = pick_recipe(world, m)
+	if r == null:
+		return "No input"
+	return can_run(world, m, r)
+
+
+## Runs one batch of [param m]'s recipe (design M1-08 §3): [method can_run_now]
+## again, then [method run_batch]. [code]""[/code] on success, the reason
+## otherwise (the job fails and the member waits).
+func operate(world: SimWorld, machine_id: int) -> String:
+	var reason: String = can_run_now(world, machine_id)
+	if not reason.is_empty():
+		return reason
+	var m: MachineState = machine(machine_id)
+	run_batch(world, m, pick_recipe(world, m))
+	return ""
 
 
 # --- internals -------------------------------------------------------------------------
 
 
 func _step(world: SimWorld, m: MachineState, dt_min: float) -> void:
-	if _needs_operator(world, m):
+	if needs_operator(world, m):
 		return   # the operate job runs the batch (P03b)
 	var def: MachineDef = def_of(world, m)
 	if def == null:
@@ -274,8 +308,8 @@ func _status(world: SimWorld, m: MachineState) -> StringName:
 	var def: MachineDef = def_of(world, m)
 	if def == null:
 		return MachineState.IDLE
-	var needs_operator: bool = _needs_operator(world, m)
-	if needs_operator:
+	var wants_operator: bool = needs_operator(world, m)
+	if wants_operator:
 		if _operator_working(world, m):
 			return MachineState.WORKING
 	else:
@@ -289,12 +323,12 @@ func _status(world: SimWorld, m: MachineState) -> StringName:
 			continue
 		any_inputs = true
 		if can_run(world, m, r) == "":
-			if needs_operator:
+			if wants_operator:
 				return MachineState.IDLE   # runnable: waiting for its operator
 			return MachineState.IDLE   # runnable, waiting for its first tick
 	if any_inputs:
 		return MachineState.OUTPUT_FULL
-	if needs_operator and _operate_job_open(world, m):
+	if wants_operator and _operate_job_open(world, m):
 		return MachineState.NO_STAFF
 	return MachineState.NO_INPUT
 

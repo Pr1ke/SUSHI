@@ -55,6 +55,9 @@ static func _scan_map(world: SimWorld, board: JobBoard, tuning: StaffTuning, map
 	if crops != null:
 		for plot: CropPlot in crops.plots_on(map_id):
 			posted += _scan_plot(world, board, tuning, plot)
+	var machines: MachineSystem = MachineSystem.of(world)
+	if machines != null:
+		posted += _scan_machines(world, board, tuning, machines, map_id)
 	for source: HaulSource in sources:
 		if posted >= tuning.max_posts_per_scan:
 			break
@@ -126,6 +129,24 @@ static func _has_dry_planted_tile(plot: CropPlot) -> bool:
 		if not plot.crop[i].is_empty() and not plot.is_wet(i):
 			return true
 	return false
+
+
+## The operate jobs of [param map_id]'s machines (M1-08, design §3): every
+## machine that needs an operator and can run a batch now, by id. The job cell
+## is the machine's origin.
+static func _scan_machines(world: SimWorld, board: JobBoard, tuning: StaffTuning, machines: MachineSystem,
+		map_id: StringName) -> int:
+	var posted: int = 0
+	for m: MachineState in machines.machines_on(map_id):
+		if posted >= tuning.max_posts_per_scan:
+			break
+		if not machines.needs_operator(world, m):
+			continue
+		if machines.can_run_now(world, m.id) != "":
+			continue
+		if _post(world, board, tuning, Job.OPERATE, map_id, m.id, m.origin):
+			posted += 1
+	return posted
 
 
 ## The haul sources of the whole world: every OUTPUT and LOOSE buffer with

@@ -17,7 +17,7 @@ Units: time is in **game time**, money in **coins (c)**, and food in **portions*
 | Path requests | At most 20 served per tick; the rest wait in a queue |
 | Farm shift | 06:00–18:00. Restaurant staff: one hour before opening to one hour after closing |
 | Work times | Feed 2 min, harvest a tank 10 min, water or flood 3 min, plant or harvest 0.5 min per tile, haul 0.5 min per pickup and per drop. Each skill level above 1 works 10% faster |
-| Job priorities | Clicked (Owner) 100, feed 60, harvest 50, water and flood 40, haul 30 |
+| Job priorities | Clicked (Owner) 100, feed 60, harvest 50, water and flood 40, operate (machine, M1-08) 45, haul 30 |
 | Auto-harvest | Staff harvest a tank once half its fish are at market size (only those fish) |
 | Speeds | Pause, 1×, 2×, 4× |
 | Starting coins | 20,000 c |
