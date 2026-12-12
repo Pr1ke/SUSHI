@@ -61,11 +61,11 @@ func test_throughput_matches_data_within_one_percent() -> void:
 			sent_events += 1
 			crates_sent += DataRead.as_int(e.data.get("qty"))
 		_hatch().stock.take_all()
-	var expected: int = int(round(world.content.building(&"export_dock").throughput_per_min * 500.0 * GameClock.TICK_MINUTES))
+	var expected: int = DataRead.as_int(round(world.content.building(&"export_dock").throughput_per_min * 500.0 * GameClock.TICK_MINUTES))
 	assert_eq(expected, 240, "the data gives 240 crates in 500 ticks")
 	assert_eq(sent_events, expected, "one crate_sent event per crate (got %d)" % sent_events)
 	assert_eq(crates_sent, expected * world.content.balance().crate_units, "and each carried a full crate")
-	assert_true(absi(sent_events - expected) <= int(ceil(float(expected) * 0.01)), "within one percent")
+	assert_true(absi(sent_events - expected) <= DataRead.as_int(ceil(float(expected) * 0.01)), "within one percent")
 
 
 func test_full_hatch_backs_up_and_loses_nothing() -> void:
@@ -168,7 +168,6 @@ func _dock_hatch_world() -> SimWorld:
 
 ## Places a second export dock on free farmland and returns its id (-1 on failure).
 func _place_dock() -> int:
-	var grid: WorldGrid = world.map(NewGame.FARM)
 	WalletSystem.of(world).coins = 100000   # the starting wallet may not cover it
 	for y: int in range(120, 145):
 		for x: int in range(90, 115):
