@@ -48,7 +48,7 @@ static func activity_for(job_kind: StringName) -> StringName
 ```
 Keep one snapshot object per member id, and reuse it across refreshes: the view keeps references.
 
-**New test `tests/view/test_staff_character_source.gd`.** It uses no scene nodes, so it runs without the LFS models.
+**New test `tests/view/test_staff_character_source.gd`.** It uses no scene nodes.
 1. `test_snapshots_follow_the_members`:
    - with `GridTestSupport.small_world()`, add the Owner at (8, 8) and a `farmer` at (10, 10), then `refresh`
    - `characters_on(&"test")` gives 2 snapshots, by id, with the roles `owner` and `farmhand`
@@ -79,12 +79,13 @@ Commit.
   - `advance_minutes` 30
   - camera presets: `default` on the farm, framed on the tanks at (42, 116), size 22; `gate` at (60, 131), size 12
   - `_note`: "M1-06: real staff (Owner, fish handler, farmer, porter) doing jobs; for the bean screenshot check."
-- **Run `test_staff_character_source`, the `tests/view` folder, and the full suite.** View tests that already failed (the LFS models are missing) may still fail. No *other* view test may start failing.
+- **Run `test_staff_character_source`, the `tests/view` folder, and the full suite.** The 3D models are on this machine now, so every view test runs for real and the whole suite must pass.
 
 Commit.
 
 ## Not in this packet
-**Screenshots.** The models are LFS pointers on this machine, so the orchestrator takes and checks them after `git lfs pull`.
+**Screenshots.** The orchestrator takes and checks them from `scenarios/staff.json` after your run.
 
 ## When you're done
-- Write `docs/handoff/reports/P02f.md`, including the list of `tests/view` failures before and after your change. The two lists must be identical.
+- The full suite passes completely, and `run_lint` passes.
+- Write `docs/handoff/reports/P02f.md`.
