@@ -1,0 +1,20 @@
+{
+  "_note": "M1-06: real staff (Owner, fish handler, farmer, porter) doing jobs; for the bean screenshot check.",
+  "description": "The farm at dawn with the hired staff doing their jobs around the salmon tanks.",
+  "seed": 1101,
+  "time": "08:00",
+  "commands": [
+    {"type": "place_structure", "args": {"map": "farm", "def": "sea_intake", "x": 35, "y": 117, "rotation": 0}, "_note": "Completes the starting pipe run (36-41, 117)."},
+    {"type": "stock_fry", "args": {"map": "farm", "x": 42, "y": 116, "species": "salmon", "count": 10}},
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 46, "y": 117, "item": "feed_pellet", "qty": 80, "grade": 1, "freshness": 100}, "_note": "A pile of feed pellets by the tanks."},
+    {"type": "hire_staff", "args": {"index": 0}, "_note": "Fish handler: feeds and harvests the tanks."},
+    {"type": "hire_staff", "args": {"index": 1}, "_note": "Farmer: plants, waters and harvests the plots."},
+    {"type": "hire_staff", "args": {"index": 2}, "_note": "Porter: hauls the feed and the harvest."}
+  ],
+  "advance_minutes": 30,
+  "camera_presets": {
+    "default": {"map": "farm", "focus": [42, 116], "yaw_step": 0, "size": 22},
+    "gate": {"map": "farm", "focus": [60, 131], "yaw_step": 0, "size": 12}
+  },
+  "default_camera": "default"
+}

@@ -30,17 +30,17 @@ func _post(member: StaffMember, kind: StringName) -> void:
 
 
 func test_snapshots_follow_the_members() -> void:
-	var owner: StaffMember = _owner(Vector2i(8, 8))
+	var owner_member: StaffMember = _owner(Vector2i(8, 8))
 	var farmer: StaffMember = _farmer(Vector2i(10, 10))
 	source.refresh(world)
 	var cast: Array[CharacterSnapshot] = source.characters_on(&"test")
 	assert_eq(cast.size(), 2)
-	assert_eq(cast[0].id, owner.id)
+	assert_eq(cast[0].id, owner_member.id)
 	assert_eq(cast[0].role, &"owner")
 	assert_eq(cast[1].id, farmer.id)
 	assert_eq(cast[1].role, &"farmhand")   # the sim's farmer is the view's farmhand
-	assert_eq(cast[0].pos_curr, owner.pos_curr)
-	assert_eq(cast[0].pos_prev, owner.pos_prev)
+	assert_eq(cast[0].pos_curr, owner_member.pos_curr)
+	assert_eq(cast[0].pos_prev, owner_member.pos_prev)
 	assert_eq(cast[1].pos_curr, farmer.pos_curr)
 	assert_eq(cast[1].pos_prev, farmer.pos_prev)
 
@@ -71,8 +71,8 @@ func test_revision_changes_only_when_the_cast_changes() -> void:
 	source.refresh(world)
 	var rev: int = source.revision()
 	# Movement alone: same revision.
-	var owner: StaffMember = staff.owner()
-	owner.pos_curr += Vector2(1.0, 0.0)
+	var owner_member: StaffMember = staff.owner()
+	owner_member.pos_curr += Vector2(1.0, 0.0)
 	source.refresh(world)
 	assert_eq(source.revision(), rev)
 	# A new member: changes.
@@ -87,10 +87,10 @@ func test_revision_changes_only_when_the_cast_changes() -> void:
 
 
 func test_snapshot_objects_are_reused() -> void:
-	var owner: StaffMember = _owner(Vector2i(8, 8))
+	var owner_member: StaffMember = _owner(Vector2i(8, 8))
 	source.refresh(world)
 	var first: CharacterSnapshot = source.characters_on(&"test")[0]
-	owner.pos_curr += Vector2(2.0, 0.0)
+	owner_member.pos_curr += Vector2(2.0, 0.0)
 	source.refresh(world)
 	var second: CharacterSnapshot = source.characters_on(&"test")[0]
 	assert_eq(first, second, "the view keeps references; snapshots update in place")

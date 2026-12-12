@@ -66,6 +66,12 @@ var _ocean_floor: MeshInstance3D = null
 var _shown_minute: int = -1
 var _shadow_for_size: float = -1.0
 var _stub_cast: StubCharacterSource = null
+## The character source the farm and restaurant views draw (a stub or the
+## real [class StaffCharacterSource]); unbound when the world changes.
+var _character_source: CharacterSource = null
+## True when [member _character_source] is a [class StaffCharacterSource]
+## (stubs bind themselves, staff sources bind through [member _staff_source]).
+var _staff_source_active: bool = false
 var _maps: MapSwitcher = null
 
 
@@ -177,21 +183,42 @@ func _after_switch() -> void:
 	_share_characters()
 
 
-## Shows the people of every map. Until M1-06 and M1-10 the sim has none, so
-## scenarios with a scripted cast (StubCasts: `beans`, `stress_customers`,
-## `shack`) get a StubCharacterSource, shared by every map's CharacterView
-## (each draws the characters on its own map); M1-06 replaces this with a
-## source over the sim's staff and customers.
+## Shows the people of every map. Scenarios with a scripted cast (StubCasts:
+## `beans`, `stress_customers`, `shack`) keep their StubCharacterSource as a
+## view fixture until M1-10 brings real customers and deletes them; every other
+## world draws the real staff and the Owner through a StaffCharacterSource over
+## the sim's StaffSystem. Whichever it is, every map's CharacterView shares it
+## (each draws the characters on its own map).
 func _show_characters(world: SimWorld) -> void:
 	if _stub_cast != null:
 		_stub_cast.unbind_driver()
 	_stub_cast = StubCasts.source_for(_boot_scenario_name(), MAP_ID)
+	var staff: StaffCharacterSource = null
+	if _stub_cast != null:
+		_stub_cast.unbind_driver()
+	_stub_cast = StubCasts.source_for(_boot_scenario_name(), MAP_ID)
+	if _staff_source_active:
+		staff = _character_source as StaffCharacterSource
+		if staff != null:
+			staff.unbind_driver()
+		_staff_source_active = false
 	if _stub_cast != null:
 		_stub_cast.bind_driver()
+		_character_source = _stub_cast
+	elif world != null:
+		staff = _character_source as StaffCharacterSource
+		if staff == null:
+			staff = StaffCharacterSource.new()
+		staff.bind_driver()
+		staff.refresh(world)
+		_character_source = staff
+		_staff_source_active = true
+	else:
+		_character_source = null
 	characters.map_id = MAP_ID
 	characters.content = world.content if world != null else null
 	characters.ground_height = _ground_height
-	characters.set_source(_stub_cast)
+	characters.set_source(_character_source)
 	_share_characters()
 	_show_stub_props()
 
@@ -202,8 +229,8 @@ func _share_characters() -> void:
 		return
 	for view: MapView in _maps.views():
 		var interior: InteriorMapView = view as InteriorMapView
-		if interior != null and interior.characters != null and interior.characters.source() != _stub_cast:
-			interior.characters.set_source(_stub_cast)
+		if interior != null and interior.characters != null and interior.characters.source() != _character_source:
+			interior.characters.set_source(_character_source)
 
 
 ## Places the stub cast's farm scenery (stools, crates) under a StubProps node
