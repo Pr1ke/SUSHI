@@ -14,6 +14,19 @@ const PRESS_BIG: Dictionary = {"id": "test_press_big", "name": "Test press, big"
 const PRESS_ROOMY: Dictionary = {"id": "test_press_roomy", "name": "Test press, roomy", "category": "farm",
 		"size": [1, 1], "recipe_group": "test_press", "minutes": 5.0, "needs_operator": false,
 		"input_crates": 10, "output_crates": 10, "cost": 100, "unlock": "start"}
+## The fixture machine with a 4-crate output, sized so three separate per-item
+## room checks pass but the batch's outputs together need more crates (the
+## output_fits test: 2 + 2 + 2 = 6 > 4).
+const PRESS_MIXED: Dictionary = {"id": "test_press_mixed", "name": "Test press, mixed", "category": "farm",
+		"size": [1, 1], "recipe_group": "test_press_mixed", "minutes": 5.0, "needs_operator": false,
+		"input_crates": 2, "output_crates": 4, "cost": 100, "unlock": "start"}
+## The fixture recipe with three outputs (2 rice → 3 rice_bran + 1 fish_scraps +
+## 1 salmon_roe at chance 0.5): on a 4-crate output holding one crate (10 units)
+## of each item every per-item check passes, but the batch needs 6 crates.
+const RECIPE_MIXED: Dictionary = {"id": "press_mixed", "name": "Press rice, mixed", "group": "test_press_mixed",
+		"inputs": [{"item": "rice", "qty": 2}],
+		"outputs": [{"item": "rice_bran", "qty": 3}, {"item": "fish_scraps", "qty": 1},
+				{"item": "salmon_roe", "qty": 1, "chance": 0.5}]}
 ## The fixture recipe: 2 rice → 1 rice_bran + 1 fish_scraps at chance 0.5.
 const RECIPE: Dictionary = {"id": "press_rice", "name": "Press rice", "group": "test_press",
 		"inputs": [{"item": "rice", "qty": 2}],
@@ -31,8 +44,8 @@ var content: ContentDB
 
 
 func before_each() -> void:
-	content = GridTestSupport.content_with({"machines.json": [PRESS, PRESS_BIG, PRESS_ROOMY],
-			"recipes.json": [RECIPE]})
+	content = GridTestSupport.content_with({"machines.json": [PRESS, PRESS_BIG, PRESS_ROOMY, PRESS_MIXED],
+			"recipes.json": [RECIPE, RECIPE_MIXED]})
 	world = GridTestSupport.small_world(content)
 
 
@@ -105,6 +118,30 @@ func test_no_input_means_no_progress() -> void:
 	assert_eq(m.batches, 0)
 	assert_eq(m.status, MachineState.NO_INPUT)
 	assert_eq(Inventory.total_units(world, &"rice_bran"), 0)
+
+
+## The whole batch must fit together (design §2): with 1 crate (10 units) of each
+## output item in a 4-crate output, every per-item room check passes (10 units of
+## room each), but the batch's outputs together (bran 3, scraps 1, roe 1) need
+## 2 + 2 + 2 = 6 crates, so can_run says "Output full" and no batch runs.
+func test_output_room_is_checked_for_the_whole_batch() -> void:
+	assert_eq(_place(&"test_press_mixed"), "")
+	var m: MachineState = _system().machine_at(world, GridTestSupport.MAP, SPOT)
+	assert_eq(_feed(m, &"rice", 4), 4, "the input takes two batches' worth")
+	var crate: int = world.content.balance().crate_units
+	assert_eq(crate, 10, "the fixture's crate size")
+	m.output.add(ItemStack.of(&"rice_bran", crate))
+	m.output.add(ItemStack.of(&"fish_scraps", crate))
+	m.output.add(ItemStack.of(&"salmon_roe", crate))
+	assert_eq(m.output.room_for(&"rice_bran", crate), 10, "every per-item check passes")
+	assert_eq(m.output.room_for(&"fish_scraps", crate), 10)
+	assert_eq(m.output.room_for(&"salmon_roe", crate), 10)
+	assert_eq(_system().can_run_now(world, m.id), "Output full", "but the batch together needs 6 crates")
+	_ticks(250)   # 30 game minutes: 6 batches' time
+	assert_eq(m.batches, 0, "no batch runs")
+	assert_eq(m.input.units(&"rice"), 4, "the input is untouched")
+	assert_eq(m.output.crates_used(crate), 3, "the output keeps its 3 crates, never overfilled")
+	assert_eq(m.status, MachineState.OUTPUT_FULL, "the machine says its output is full")
 
 
 func test_a_full_output_stops_production_and_loses_nothing() -> void:

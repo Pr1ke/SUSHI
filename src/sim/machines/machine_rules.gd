@@ -78,6 +78,33 @@ static func status(world: SimWorld, system: MachineSystem, m: MachineState) -> S
 	return MachineState.NO_INPUT
 
 
+## True when [param m]'s output holds room for every output of [param r] at its
+## full qty (chance outputs included), after the batch: the sum of
+## [method ItemBuffer.crates_for] over every item the output will hold (the
+## current units plus the recipe's qty for its outputs, chance ones at full qty;
+## items the recipe doesn't touch keep their units) is at most the output's
+## capacity. A capacity of 0 or less is unlimited. Per-item room checks can miss
+## a batch that overfills the buffer together (design M1-08 §2).
+static func output_fits(world: SimWorld, m: MachineState, r: RecipeDef) -> bool:
+	var capacity: int = m.output.capacity
+	if capacity <= 0:
+		return true
+	var crate_units: int = world.content.balance().crate_units
+	var after: Dictionary[StringName, int] = {}   # item -> units after the batch
+	for item: StringName in m.output.items():
+		after[item] = m.output.units(item)
+	var needed: Dictionary[StringName, int] = {}   # item -> units the batch adds
+	for amount: ItemAmount in r.outputs:
+		needed[amount.item] = needed.get(amount.item, 0) + amount.qty
+	for item: StringName in after.keys():
+		if m.output.units(item) + needed[item] > m.output.room_for(item, crate_units):
+			return false
+	var crates: int = 0
+	for item: StringName in after.keys():
+		crates += ItemBuffer.crates_for(after[item], crate_units)
+	return crates <= capacity
+
+
 ## Pulls from the loose crates around [param m] every [member
 ## StaffTuning.scan_interval_ticks] ticks (design M1-08 §4): the ring of tiles
 ## around its rect (by row then column), every item a recipe of its group uses,

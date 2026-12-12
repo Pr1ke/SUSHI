@@ -161,10 +161,8 @@ func _recipe_group(world: SimWorld, m: MachineState) -> StringName:
 func can_run(world: SimWorld, m: MachineState, r: RecipeDef) -> String:
 	if not MachineRules.has_inputs(m, r):
 		return "No input"
-	var crate_units: int = world.content.balance().crate_units
-	for amount: ItemAmount in r.outputs:
-		if m.output.room_for(amount.item, crate_units) < amount.qty:
-			return "Output full"
+	if not MachineRules.output_fits(world, m, r):
+		return "Output full"
 	return ""
 
 
