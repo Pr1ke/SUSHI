@@ -149,10 +149,14 @@ func order() -> int:
 func tick(world: SimWorld, dt_min: float) -> void:
 	_sync(world)
 	_update_open(world)
+	_count_spoiled(world, world.events.items())
 	var minute: int = world.clock.minute_of_day_whole()
+	var scan: bool = world.tick % world.content.balance().staff.scan_interval_ticks == 0
 	for map_id: StringName in restaurant_ids():
 		var r: RestaurantState = _restaurants[map_id]
 		CustomerFlow.step(world, self, r, dt_min, minute)
+		if scan:
+			KitchenWaste.empty_bin(world, map_id)
 
 
 ## Same as [method tick]: opening hours are exact at any step length, and the
@@ -163,7 +167,9 @@ func tick(world: SimWorld, dt_min: float) -> void:
 func fast_forward(world: SimWorld, dt_min: float) -> void:
 	_sync(world)
 	# The ClockSystem (TickOrder.CLOCK) has already moved the clock to the end
-	# of the step, so the step started dt_min earlier.
+	# of the step, so the step started dt_min earlier. The whole step's spoiled
+	# events are in the list now: count them once (design M1-11 §5).
+	_count_spoiled(world, world.events.items())
 	var start: float = world.clock.total_minutes() - dt_min
 	var ids: Array[StringName] = restaurant_ids()
 	var elapsed: float = 0.0
@@ -180,6 +186,16 @@ func fast_forward(world: SimWorld, dt_min: float) -> void:
 			else:
 				r.arrival_minute = -1   # closed and empty: the step would do only this
 		elapsed += step_min
+	# world.tick doesn't move inside the step: the bins empty once per step.
+	for map_id: StringName in ids:
+		KitchenWaste.empty_bin(world, map_id)
+
+
+## Counts this tick's or step's spoiled events into the `wasted` of their
+## restaurant (design M1-11 §5); events of other maps are ignored.
+func _count_spoiled(world: SimWorld, events: Array[SimEvent]) -> void:
+	for map_id: StringName in restaurant_ids():
+		KitchenWaste.count_spoiled(world, _restaurants[map_id], events)
 
 
 ## See [method SimSystem.save_state].

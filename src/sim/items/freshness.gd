@@ -7,7 +7,9 @@ extends RefCounted
 ##   raw seafood reaches 0 after [member BalanceDef.freshness_hours_ambient] (24 h)
 ##   at ambient and [member BalanceDef.freshness_hours_cold] (96 h, ×0.25) in cold
 ##   storage; produce decays at [member BalanceDef.produce_decay_factor] of that;
-##   [code]none[/code] items and anything in a freezer never decay.
+##   [code]none[/code] items never decay; items with a hold
+##   ([member ItemDef.hold_hours] > 0, like shari) reach 0 after their hold in
+##   every climate but the freezer; anything in a freezer never decays.
 ## - Steps ([enum Step]): at or above [member BalanceDef.freshness_full_grade_min]
 ##   (70) no penalty; below it the item counts one grade lower
 ##   ([method effective_grade]); below [member BalanceDef.freshness_raw_min] (40) it
@@ -39,11 +41,18 @@ const EVENT_SPOILED: StringName = &"items_spoiled"
 
 
 ## Freshness points [param item] loses per game minute in [param climate]
-## (an unknown climate counts as ambient). 0 for items that don't decay.
+## (an unknown climate counts as ambient). 0 for items that don't decay. Items
+## with a hold ([member ItemDef.hold_hours] > 0 and decay [code]none[/code],
+## like shari) lose [code]100 / (hold_hours × 60)[/code] in every climate but
+## the freezer (design M1-11 §5): they reach 0 after their hold and spoil.
 static func loss_per_minute(content: ContentDB, item: StringName, climate: StringName) -> float:
 	var def: ItemDef = content.item(item)
-	if def == null or def.decay == &"none" or climate == FREEZER:
+	if def == null or climate == FREEZER:
 		return 0.0
+	if def.decay == &"none":
+		if def.hold_hours <= 0.0:
+			return 0.0
+		return 100.0 / (def.hold_hours * 60.0)
 	var b: BalanceDef = content.balance()
 	var hours: float = b.freshness_hours_cold if climate == COLD else b.freshness_hours_ambient
 	var rate: float = 100.0 / (hours * 60.0)

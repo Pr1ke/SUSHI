@@ -45,6 +45,7 @@ func tick(world: SimWorld, dt_min: float) -> void:
 	for m: MachineState in machines():
 		MachineRules.pull_adjacent(world, self, m)
 		_step(world, m, dt_min)
+		_drop_compost(world, m)
 		_set_status(world, m, MachineRules.status(world, self, m))
 
 
@@ -57,6 +58,7 @@ func fast_forward(world: SimWorld, dt_min: float) -> void:
 	for m: MachineState in machines():
 		if not needs_operator(world, m):
 			_fast_forward(world, m, dt_min)
+		_drop_compost(world, m)
 		_set_status(world, m, MachineRules.status(world, self, m))
 
 
@@ -270,6 +272,19 @@ func _fast_forward(world: SimWorld, m: MachineState, dt_min: float) -> void:
 
 
 ## Pushes [constant EVENT_STATUS] when the status changed.
+## Every compost (spoiled) stack of [param m]'s input and output leaves the
+## machine as a loose pile at its origin (design M1-11 §8): nothing rots inside
+## a machine, and the Owner hauls the pile to a waste bin.
+func _drop_compost(world: SimWorld, m: MachineState) -> void:
+	var spoiled_item: StringName = world.content.balance().spoiled_item
+	var compost: Array[ItemStack] = []
+	for buffer: ItemBuffer in [m.input, m.output]:
+		for s: ItemStack in buffer.take(spoiled_item, buffer.units(spoiled_item)):
+			compost.append(s)
+	if not compost.is_empty():
+		Inventory.drop_loose(world, m.map_id, m.origin, compost, m.id)
+
+
 func _set_status(world: SimWorld, m: MachineState, status: StringName) -> void:
 	if m.status == status:
 		return

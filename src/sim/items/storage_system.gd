@@ -6,7 +6,9 @@ extends ItemHolderSystem
 ##   building of kind [code]storage[/code] on every map (the farm's shelves and
 ##   cold storage, a restaurant's fridge), with the definition's
 ##   [member BuildingDef.capacity] in crates and its [member BuildingDef.storage]
-##   climate. Filters are set with [SetStorageFilterCommand].
+##   climate. Filters are set with [SetStorageFilterCommand]. A waste bin
+##   ([constant WASTE_KIND]) gets one too: [member KitchenTuning.waste_bin_crates]
+##   crates of ambient storage filtered to [member BalanceDef.spoiled_item].
 ## - **Loose crates:** piles on the ground, one unlimited buffer (role
 ##   [constant ItemBuffer.LOOSE]) per tile, for the Owner and porters until belts
 ##   exist. A removed storage building, plot or tank drops its items here, so
@@ -27,6 +29,10 @@ extends ItemHolderSystem
 const ID: StringName = &"storage"
 ## Building kind it tracks.
 const STORAGE_KIND: StringName = &"storage"
+## Building kind it also tracks: waste bins. Their buffer is an ambient STORE of
+## [member KitchenTuning.waste_bin_crates] crates with the filter
+## [member BalanceDef.spoiled_item] (design M1-11 §8).
+const WASTE_KIND: StringName = &"waste"
 ## Loose crates were put down. Entity = where they came from (a removed
 ## structure) or none. Data: [code]map, x, y, items[/code] (plain stack dicts).
 const EVENT_DROPPED: StringName = &"items_dropped"
@@ -165,10 +171,11 @@ func spoiled(item: StringName = &"") -> int:
 	return total
 
 
-## True when [param def_id] is a building of kind [code]storage[/code].
+## True when [param def_id] is a building this system tracks: kind
+## [constant STORAGE_KIND] or [constant WASTE_KIND].
 static func is_storage(world: SimWorld, def_id: StringName) -> bool:
 	var def: BuildingDef = world.content.building(def_id)
-	return def != null and def.kind == STORAGE_KIND
+	return def != null and (def.kind == STORAGE_KIND or def.kind == WASTE_KIND)
 
 
 # --- changes --------------------------------------------------------------------------
@@ -288,6 +295,10 @@ func _ensure(world: SimWorld, map_id: StringName, s: PlacedStructure) -> ItemBuf
 		return _stores[s.id]
 	var def: BuildingDef = world.content.building(s.def_id)
 	var b: ItemBuffer = ItemBuffer.create(ItemBuffer.STORE, map_id, s.origin, s.id, def.storage, def.capacity)
+	if def.kind == WASTE_KIND:
+		b.capacity = world.content.balance().kitchen.waste_bin_crates   # crates, like every STORE
+		b.climate = Freshness.AMBIENT
+		b.filters = [world.content.balance().spoiled_item]
 	_stores[s.id] = b
 	return b
 

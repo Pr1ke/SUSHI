@@ -238,11 +238,14 @@ static func _haul_sources(world: SimWorld) -> Array[HaulSource]:
 
 ## The nearest open STORE buffer on the source's map that has room for the item
 ## (decision 3): never the source's own owner, never the import hatch, nearest
-## by Manhattan distance from the source cell, then the lowest owner id. Null
+## by Manhattan distance from the source cell, then the lowest owner id. A STORE
+## whose [member ItemBuffer.filters] list the item ranks before the others, so
+## loose compost goes to the waste bin and not the fridge (M1-11 §8). Null
 ## when there is none.
 static func _target_of(world: SimWorld, source: HaulSource) -> ItemBuffer:
 	var best: ItemBuffer = null
 	var best_distance: int = 0
+	var best_filtered: bool = false
 	for buffer: ItemBuffer in Inventory.buffers_on(world, source.map_id):
 		if buffer.role != ItemBuffer.STORE or buffer.closed or buffer.owner_id == source.owner_id:
 			continue
@@ -259,11 +262,25 @@ static func _target_of(world: SimWorld, source: HaulSource) -> ItemBuffer:
 		if def != null and def.kind == &"import_hatch":
 			continue
 		var distance: int = absi(buffer.cell.x - source.cell.x) + absi(buffer.cell.y - source.cell.y)
-		if best == null or distance < best_distance \
-				or (distance == best_distance and buffer.owner_id < best.owner_id):
+		var filtered: bool = buffer.allows(source.item) and not buffer.filters.is_empty()
+		if _better_target(best, best_distance, best_filtered, distance, filtered, buffer):
 			best = buffer
 			best_distance = distance
+			best_filtered = filtered
 	return best
+
+
+## True when the candidate at [param distance] with filter rank [param filtered]
+## beats the current best (same rank, then distance, then owner id).
+static func _better_target(best: ItemBuffer, best_distance: int, best_filtered: bool,
+		distance: int, filtered: bool, buffer: ItemBuffer) -> bool:
+	if best == null:
+		return true
+	if filtered != best_filtered:
+		return filtered
+	if distance != best_distance:
+		return distance < best_distance
+	return buffer.owner_id < best.owner_id
 
 
 ## Posts [param job] on [param board]; true when it is a new post (a duplicate
