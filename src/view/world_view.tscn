@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://src/view/characters/character_view.gd" id="8_chars"]
 [ext_resource type="Script" path="res://src/view/maps/farm_map_view.gd" id="9_farm"]
 [ext_resource type="Script" path="res://src/view/fish/tanks_view.gd" id="10_tanks"]
+[ext_resource type="Script" path="res://src/view/logistics/dock_view.gd" id="13_docks"]
 
 [node name="WorldView" type="Node3D"]
 script = ExtResource("1_world")
@@ -28,6 +29,9 @@ script = ExtResource("5_structures")
 
 [node name="Tanks" type="Node3D" parent="FarmMap"]
 script = ExtResource("10_tanks")
+
+[node name="Docks" type="Node3D" parent="FarmMap"]
+script = ExtResource("13_docks")
 
 [node name="Characters" type="Node3D" parent="FarmMap"]
 script = ExtResource("8_chars")

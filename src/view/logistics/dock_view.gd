@@ -42,7 +42,7 @@ const STOCK_EVENTS: Array[StringName] = [
 	Inventory.EVENT_PUT, Inventory.EVENT_TAKEN,
 ]
 
-## The map drawn.
+## The map drawn; empty means "the map SimDriver is on".
 @export var map_id: StringName = &"farm"
 
 var _world: SimWorld = null
