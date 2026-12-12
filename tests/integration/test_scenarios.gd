@@ -38,6 +38,94 @@ func test_a_different_seed_gives_a_different_hash() -> void:
 	assert_ne(a.state_hash(), b.state_hash())
 
 
+## M1-10: the lunch rush stages groups for the 6 seats of the shack, so at
+## minute 4 several groups still wait in line at the door. The shack's queue
+## line fits 6 tiles at a time (the queue rule of has_room), so the two
+## families of 2 are turned away when the line is full: 6 groups arrive, and
+## the rest queue while the first groups walk to their seats.
+func test_lunch_rush_queues_at_minute_four() -> void:
+	var run: ScenarioRun = ScenarioRun.start(ScenarioLoader.load_named("lunch_rush"))
+	assert_true(run.is_ok(), "\n".join(run.errors))
+	var r: RestaurantState = RestaurantSystem.of(run.world).restaurant(NewGame.SHACK)
+	var diag: String = "is_open=%s stats=%s" % [r.is_open, r.stats.to_dict()]
+	for g: CustomerGroup in r.groups:
+		diag += " | group %d %s state=%s state_min=%.1f age=%.1f reason=%s members=%d" % [
+				g.id, String(g.segment), String(g.state), g.state_min, g.age_min,
+				String(g.leave_reason), g.size()]
+	assert_eq(r.groups.size(), 6, diag)
+	assert_eq(r.stats.arrived, 6, diag)
+	assert_eq(r.stats.turned_away, 3, diag)
+	var queued: int = 0
+	var people: int = 0
+	for g: CustomerGroup in r.groups:
+		if g.state == CustomerGroup.QUEUED:
+			queued += 1
+		people += g.size()
+	assert_true(queued >= 1, "at least one group queues at the door")
+	assert_true(people >= 8, "at least eight people are in the restaurant")
+	print("P04C lunch_rush: queued groups at minute 4: ", queued, " of ", r.groups.size())
+
+
+## The same setup on a new-game shack: how many still queue after the
+## same setup (the scenario's clock starts open, a fresh world starts closed).
+## The natural arrivals run on (they only add groups; the eight spawned ones
+## stay), and the spawn commands use the queue rule (has_room): the three
+## families of 2 do not fit the queue line and are turned away.
+func test_lunch_rush_queue_on_a_fresh_world() -> void:
+	var world: SimWorld = CustomerTestSupport.world(1010)
+	CustomerTestSupport.run_to(world, 12, 0)
+	var r: RestaurantState = CustomerTestSupport.restaurant(world)
+	assert_eq(GridTestSupport.run(world, DebugStubPassCommand.new(NewGame.SHACK, 6.0, 0.75, 90.0)), "")
+	assert_eq(GridTestSupport.run(world, DebugSpawnCustomersCommand.new(NewGame.SHACK, &"office", 2, 3)), "")
+	assert_eq(GridTestSupport.run(world, DebugSpawnCustomersCommand.new(NewGame.SHACK, &"local", 1, 3)), "")
+	assert_eq(GridTestSupport.run(world, DebugSpawnCustomersCommand.new(NewGame.SHACK, &"family", 2, 2)), "")
+	var diag: String = "is_open=%s groups=%d turned_away=%d" % [r.is_open, r.groups.size(),
+			r.stats.turned_away]
+	for g: CustomerGroup in r.groups:
+		diag += " | group %d %s state=%s members=%d" % [g.id, String(g.segment), String(g.state), g.size()]
+	CustomerTestSupport.advance(world, 4.0)
+	var queued: int = 0
+	for g: CustomerGroup in r.groups:
+		if g.state == CustomerGroup.QUEUED:
+			queued += 1
+	print("P04C fresh shack: before=", diag)
+	print("P04C fresh shack: after 4 min queued=", queued, " of ", r.groups.size(),
+			" stats=", r.stats.to_dict())
+	assert_true(queued >= 1, diag)
+
+
+## The same eight groups through the flow's own step (the scenario path) on a
+## fresh closed shack: opened at minute 0, queued groups removed at minute 10.
+func test_lunch_rush_queue_through_the_flow() -> void:
+	var world: SimWorld = CustomerTestSupport.world(1010)
+	world.clock.skip_to_time_of_day(12, 0)
+	var r: RestaurantState = CustomerTestSupport.restaurant(world)
+	var system: RestaurantSystem = RestaurantSystem.of(world)
+	CustomerFlow.step(world, system, r, 0.0, 720)   # opens at minute 0 (is_open flips)
+	r.stub_pass = {"minutes": 6.0, "quality": 0.75, "freshness": 90.0}
+	for i: int in 3:
+		CustomerFlow.spawn(world, system, r, &"office", 2)
+	for i: int in 3:
+		CustomerFlow.spawn(world, system, r, &"local", 1)
+	for i: int in 2:
+		CustomerFlow.spawn(world, system, r, &"family", 2)
+	assert_eq(r.groups.size(), 8, "eight groups spawned")
+	var tick: int = 0
+	for minute: int in 40:
+		if minute > 0:
+			CustomerFlow.step(world, system, r, 0.0, minute)   # the minute boundary
+		for i: int in 10:
+			world.step()
+			tick += 1
+	var queued: int = 0
+	for g: CustomerGroup in r.groups:
+		if g.state == CustomerGroup.QUEUED:
+			queued += 1
+	print("P04C flow: tick=", tick, " queued=", queued, " of ", r.groups.size(),
+			" is_open=", r.is_open, " stats=", r.stats.to_dict())
+	assert_true(queued >= 1, "at least one group queues at the door")
+
+
 func test_style_frame_builds_its_placeholder_structures() -> void:
 	var run: ScenarioRun = ScenarioRun.start(ScenarioLoader.load_named("style_frame"))
 	var farm: WorldGrid = run.world.map(NewGame.FARM)

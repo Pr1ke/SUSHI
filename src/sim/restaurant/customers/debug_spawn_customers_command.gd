@@ -68,7 +68,7 @@ func validate(world: SimWorld) -> String:
 ## or the turned-away bookkeeping when [method CustomerFlow.has_room] says no.
 func apply(world: SimWorld) -> void:
 	var system: RestaurantSystem = RestaurantSystem.of(world)
-	var r: RestaurantState = system.restaurant(map_id)
+	var r: RestaurantState = system.ensure(world, map_id)
 	if r == null:
 		return
 	for i: int in count:
