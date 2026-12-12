@@ -22,6 +22,28 @@
     "_note": "CONTENT 1 (opening hours) and 8 (starter shack arrival base rate)."
   },
   {
+    "id": "customers",
+    "arrival_strength": {"light": 0.4, "normal": 0.8, "strong": 1.0},
+    "arrival_off_peak": 0.2,
+    "max_customers": 200,
+    "queue_tiles": 8,
+    "walk_tiles_per_min": 1.33,
+    "order_minutes": 1.0,
+    "serve_wait_max_minutes": 45,
+    "eat_minutes": 12,
+    "max_stay_minutes": 120,
+    "impatient_at": 0.3,
+    "review_chance": 0.5,
+    "reviews_kept": 100,
+    "wait_grace_minutes": 10,
+    "variety_full_dishes": 12,
+    "seat_mismatch": 0.6,
+    "sold_out_penalty": 15,
+    "like_weight": 2.0,
+    "satisfaction_weights": {"wait": 0.3, "quality": 0.25, "freshness": 0.15, "price": 0.15, "variety": 0.05, "seat": 0.1},
+    "_note": "CONTENT 8 (Customer flow numbers) and the M1-10 design (docs/handoff/design/M1-10_customers.md §2), added by M1-10."
+  },
+  {
     "id": "freshness",
     "freshness_hours_ambient": 24,
     "freshness_hours_cold": 96,
