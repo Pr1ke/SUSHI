@@ -38,6 +38,27 @@ const EVENT_SURFACE_PAINTED: StringName = &"surface_painted"
 
 var _restaurants: Dictionary[StringName, RestaurantState] = {}
 var _seen_maps: int = -1
+## Per interior map: the walkability grid the seating helpers use (built lazily,
+## dropped on a structure event of that map; never saved).
+var _path_grids: Dictionary[StringName, PathGrid] = {}
+
+
+## The PathGrid of [param map_id] for the seating helpers: built on first use
+## and kept until a [code]structure_placed[/code] or [code]structure_removed[/code]
+## event of that map shows up in the world's event queue (design §4). Never saved.
+## Null for an unknown map.
+func path_grid(world: SimWorld, map_id: StringName) -> PathGrid:
+    for e: SimEvent in world.events.items():
+        if e.type != &"structure_placed" and e.type != &"structure_removed":
+            continue
+        if DataRead.as_string_name(e.data.get("map")) == map_id:
+            _path_grids.erase(map_id)
+    if not _path_grids.has(map_id):
+        var built: PathGrid = PathGrid.build(world, map_id)
+        if built == null:
+            return null
+        _path_grids[map_id] = built
+    return _path_grids[map_id]
 
 
 ## See [method SimSystem.system_id].
@@ -74,6 +95,7 @@ func save_state() -> Dictionary:
 func load_state(data: Dictionary) -> void:
 	_restaurants.clear()
 	_seen_maps = -1
+	_path_grids.clear()
 	for value: Variant in DataRead.as_array(data.get("restaurants")):
 		var r: RestaurantState = RestaurantState.from_dict(DataRead.as_dict(value))
 		if not r.map_id.is_empty():

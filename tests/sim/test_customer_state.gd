@@ -188,9 +188,9 @@ func test_an_old_dict_without_customer_keys_loads_empty() -> void:
 
 
 func test_price_of_returns_the_base_price() -> void:
-	var r: RestaurantState = RestaurantState.new()
-	r.menu = [&"kappa_maki", &"salmon_nigiri"]
-	var dish: DishDef = world.content.dish(r.menu[0])
-	assert_not_null(dish)
-	assert_eq(r.price_of(world, dish.id), dish.base_price)
-	assert_eq(r.price_of(world, &"no_such_dish"), 0)
+    var r: RestaurantState = RestaurantState.new()
+    r.menu = [&"kappa_maki", &"salmon_nigiri"]
+    var dish: DishDef = world.content.dish(r.menu[0])
+    assert_not_null(dish)
+    assert_eq(r.price_of(world, dish.id), dish.base_price)
+    assert_eq(r.price_of(world, &"no_such_dish"), 0)

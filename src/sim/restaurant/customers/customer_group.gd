@@ -58,49 +58,49 @@ var leave_reason: StringName = &""
 
 ## The number of members.
 func size() -> int:
-	return members.size()
+    return members.size()
 
 
 ## JSON-safe form.
 func to_dict() -> Dictionary:
-	var people: Array = []
-	for c: Customer in members:
-		people.append(c.to_dict())
-	return {
-		"id": id,
-		"map": String(map_id),
-		"segment": String(segment),
-		"state": String(state),
-		"members": people,
-		"seat_structure": seat_structure,
-		"seat_indexes": seat_indexes.duplicate(),
-		"state_min": ExactFloat.encode(state_min),
-		"age_min": ExactFloat.encode(age_min),
-		"queue_min": ExactFloat.encode(queue_min),
-		"wait_min": ExactFloat.encode(wait_min),
-		"impatient": impatient,
-		"satisfaction": ExactFloat.encode(satisfaction),
-		"leave_reason": String(leave_reason),
-	}
+    var people: Array = []
+    for c: Customer in members:
+        people.append(c.to_dict())
+    return {
+        "id": id,
+        "map": String(map_id),
+        "segment": String(segment),
+        "state": String(state),
+        "members": people,
+        "seat_structure": seat_structure,
+        "seat_indexes": seat_indexes.duplicate(),
+        "state_min": ExactFloat.encode(state_min),
+        "age_min": ExactFloat.encode(age_min),
+        "queue_min": ExactFloat.encode(queue_min),
+        "wait_min": ExactFloat.encode(wait_min),
+        "impatient": impatient,
+        "satisfaction": ExactFloat.encode(satisfaction),
+        "leave_reason": String(leave_reason),
+    }
 
 
 ## Rebuilds a group from [method to_dict] output.
 static func from_dict(d: Dictionary) -> CustomerGroup:
-	var g: CustomerGroup = CustomerGroup.new()
-	g.id = DataRead.as_int(d.get("id"))
-	g.map_id = DataRead.as_string_name(d.get("map"))
-	g.segment = DataRead.as_string_name(d.get("segment"))
-	g.state = DataRead.as_string_name(d.get("state"), QUEUED)
-	for value: Variant in DataRead.as_array(d.get("members")):
-		g.members.append(Customer.from_dict(DataRead.as_dict(value)))
-	g.seat_structure = DataRead.as_int(d.get("seat_structure"))
-	for value: Variant in DataRead.as_array(d.get("seat_indexes")):
-		g.seat_indexes.append(DataRead.as_int(value))
-	g.state_min = ExactFloat.decode(d.get("state_min"))
-	g.age_min = ExactFloat.decode(d.get("age_min"))
-	g.queue_min = ExactFloat.decode(d.get("queue_min"))
-	g.wait_min = ExactFloat.decode(d.get("wait_min"))
-	g.impatient = DataRead.as_bool(d.get("impatient"))
-	g.satisfaction = ExactFloat.decode(d.get("satisfaction"))
-	g.leave_reason = DataRead.as_string_name(d.get("leave_reason"))
-	return g
+    var g: CustomerGroup = CustomerGroup.new()
+    g.id = DataRead.as_int(d.get("id"))
+    g.map_id = DataRead.as_string_name(d.get("map"))
+    g.segment = DataRead.as_string_name(d.get("segment"))
+    g.state = DataRead.as_string_name(d.get("state"), QUEUED)
+    for value: Variant in DataRead.as_array(d.get("members")):
+        g.members.append(Customer.from_dict(DataRead.as_dict(value)))
+    g.seat_structure = DataRead.as_int(d.get("seat_structure"))
+    for value: Variant in DataRead.as_array(d.get("seat_indexes")):
+        g.seat_indexes.append(DataRead.as_int(value))
+    g.state_min = ExactFloat.decode(d.get("state_min"))
+    g.age_min = ExactFloat.decode(d.get("age_min"))
+    g.queue_min = ExactFloat.decode(d.get("queue_min"))
+    g.wait_min = ExactFloat.decode(d.get("wait_min"))
+    g.impatient = DataRead.as_bool(d.get("impatient"))
+    g.satisfaction = ExactFloat.decode(d.get("satisfaction"))
+    g.leave_reason = DataRead.as_string_name(d.get("leave_reason"))
+    return g

@@ -318,6 +318,30 @@ On the kaiten loop, a dish's price snaps to the nearest tier. "Base" is the sugg
 
 Arrival base rate: 6 groups per hour for the starter shack. Scales with seats and reputation (TECH §4.5).
 
+### Customer flow numbers (M1-10)
+The `customers` section of `data/balance.json` (read into `CustomerTuning`, design M1-10 §2):
+
+| Key | Value | Meaning |
+|---|---|---|
+| `arrival_strength` | light 0.4, normal 0.8, strong 1.0 | Curve of an active arrival window, by strength |
+| `arrival_off_peak` | 0.2 | Curve while open with no window active |
+| `max_customers` | 200 | Customers alive at once across all restaurants |
+| `queue_tiles` | 8 | Tiles of the queue line, one member per tile |
+| `walk_tiles_per_min` | 1.33 | Tiles a customer walks per game minute |
+| `order_minutes` | 1.0 | Game minutes from sitting down to the tickets |
+| `serve_wait_max_minutes` | 45 | Game minutes seated without all plates before walking out |
+| `eat_minutes` | 12 | Game minutes a group eats |
+| `max_stay_minutes` | 120 | Game minutes after which a group still around leaves |
+| `impatient_at` | 0.3 | Share of patience (queue) or serve wait (seated) left at which a group turns impatient |
+| `review_chance` | 0.5 | Chance a group that ate posts a review |
+| `reviews_kept` | 100 | Reviews kept per restaurant, newest last |
+| `wait_grace_minutes` | 10 | Game minutes of waiting before the wait score starts to fall |
+| `variety_full_dishes` | 12 | Menu size at which the variety score is full |
+| `seat_mismatch` | 0.6 | Seat score when a group is not on a preferred seat kind |
+| `sold_out_penalty` | 15 | Satisfaction points per member whose first pick was sold out |
+| `like_weight` | 2.0 | Order weight per matching like |
+| `satisfaction_weights` | wait 0.3, quality 0.25, freshness 0.15, price 0.15, variety 0.05, seat 0.1 | Weights of the satisfaction score; they sum to 1 |
+
 ## 9. Restaurant styles
 | Style | Decor kit | Price tolerance | Draws | Interior music mood |
 |---|---|---|---|---|
