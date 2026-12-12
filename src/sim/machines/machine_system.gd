@@ -64,7 +64,7 @@ func fast_forward(world: SimWorld, dt_min: float) -> void:
 	for m: MachineState in machines():
 		if MachineBatches.running(world, m):
 			MachineBatches.advance_fast_forward(world, m, MachineBatches.recipe_of(world, m), dt_min)
-		elif not needs_operator(world, m):
+		elif not needs_operator(world, m) and not KitchenStations.is_assembler(world, m):
 			_fast_forward(world, m, dt_min)
 		_drop_compost(world, m)
 		_set_status(world, m, MachineRules.status(world, self, m))
@@ -142,9 +142,22 @@ func needs_operator(world: SimWorld, m: MachineState) -> bool:
 	return def != null and def.needs_operator
 
 
-## The first recipe of [param m]'s group, by id, whose inputs are all in its
-## input buffer, or null. (M1-11 replaces the choice with the line's demand.)
+## The recipe [param m] runs now: a station (an assembler, design M1-11 §4) makes
+## the dish of [method KitchenStations.pick_dish] (its own job excluded, so the
+## job doesn't hide the demand it was posted for), as an in-memory
+## [class RecipeDef]; other machines the first recipe of their group whose inputs
+## are all in its input buffer. Null when there is none.
 func pick_recipe(world: SimWorld, m: MachineState) -> RecipeDef:
+	if KitchenStations.is_assembler(world, m):
+		var r: RestaurantState = KitchenStations.restaurant_of(world, m)
+		var own: Job = KitchenStations.own_job(world, m)
+		var dish: StringName = KitchenStations.pick_dish(world, r, m, own.id if own != null else 0)
+		if dish.is_empty():
+			return null
+		for recipe: RecipeDef in KitchenStations.recipes_for(world, r, m):
+			if recipe.id == dish:
+				return recipe
+		return null
 	for r: RecipeDef in world.content.recipes_in_group(_recipe_group(world, m)):
 		if MachineRules.has_inputs(m, r):
 			return r
@@ -204,6 +217,7 @@ func run_batch(world: SimWorld, m: MachineState, r: RecipeDef) -> void:
 ## exists and [method pick_recipe] finds a runnable recipe. Otherwise
 ## [code]"No machine"[/code], [code]"Busy"[/code] (an unattended batch is under
 ## way, design M1-11), [code]"No input"[/code] or [code]"Output full"[/code].
+## A station with no dish in demand reports [code]"No input"[/code] (no recipe).
 func can_run_now(world: SimWorld, machine_id: int) -> String:
 	var m: MachineState = machine(machine_id)
 	if m == null:
@@ -226,6 +240,10 @@ func operate(world: SimWorld, machine_id: int) -> String:
 	if not reason.is_empty():
 		return reason
 	var m: MachineState = machine(machine_id)
+	if KitchenStations.is_assembler(world, m):
+		# The cook job makes the plate itself (design M1-11 §5, P05b step 3);
+		# nothing runs here until then, and nothing is consumed.
+		return "Plates come in P05b step 3"
 	var r: RecipeDef = pick_recipe(world, m)
 	var def: MachineDef = def_of(world, m)
 	if def != null and def.operator_minutes < def.minutes:
@@ -238,8 +256,8 @@ func operate(world: SimWorld, machine_id: int) -> String:
 
 
 func _step(world: SimWorld, m: MachineState, dt_min: float) -> void:
-	if needs_operator(world, m):
-		return   # the operate job runs the batch (P03b)
+	if needs_operator(world, m) or KitchenStations.is_assembler(world, m):
+		return   # the operate/cook job runs the batch (P03b); stations only through their cook job (M1-11)
 	var def: MachineDef = def_of(world, m)
 	if def == null:
 		return

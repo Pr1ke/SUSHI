@@ -70,6 +70,10 @@ func test_fast_forward_finishes_the_unattended_batch() -> void:
 func test_cook_job_is_posted_for_the_rice_cooker() -> void:
 	var m: MachineState = _rice_cooker()
 	_stock_cooker(m)
+	# The scan only posts when shari runs low and opening is near (M1-11 step 2);
+	# a fresh world starts at dawn, before the shack's 11:00 opening.
+	world.clock.skip_to_time_of_day(10, 30)
+	DockSystem.of(world).hatch_on(NewGame.SHACK).stock.add(ItemStack.of(&"shari", 5))
 	var staff: StaffSystem = StaffSystem.of(world)
 	staff.auto_jobs = true
 	JobProducers.scan(world, staff.board, world.content.balance().staff)

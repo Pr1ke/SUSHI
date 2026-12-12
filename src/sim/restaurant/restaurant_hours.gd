@@ -25,6 +25,18 @@ static func is_open(hours: Array[TimeWindow], minute_of_day: int) -> bool:
 	return false
 
 
+## True when [param hours] is open at [param minute_of_day], or a window starts
+## within the next [param lead] minutes (the prep lead of the kitchen, M1-11).
+static func opens_within(hours: Array[TimeWindow], minute_of_day: int, lead: int) -> bool:
+	if is_open(hours, minute_of_day):
+		return true
+	for w: TimeWindow in hours:
+		var until_start: int = posmod(w.start_minute - minute_of_day, DAY_MINUTES)
+		if until_start >= 1 and until_start <= lead:
+			return true
+	return false
+
+
 ## "" when [param hours] is a valid schedule (at most [constant MAX_WINDOWS]
 ## windows inside the day, each at least a minute long, sorted by start and not
 ## overlapping), else a short reason for the player.

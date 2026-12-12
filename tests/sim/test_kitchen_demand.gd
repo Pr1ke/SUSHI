@@ -44,7 +44,7 @@ func test_demand_is_open_tickets_minus_unassigned_pass_plates() -> void:
 	var p: Plate = Plate.new()
 	p.dish = &"salmon_nigiri"
 	r.pass_plates.append(p)   # ticket == 0: nobody claimed it yet
-	assert_eq(KitchenDemand.of(r), {&"salmon_nigiri": 1}, "3 tickets - 1 taken - 1 free plate = 1")
+	assert_eq(KitchenDemand.of(world, r), {&"salmon_nigiri": 1}, "3 tickets - 1 taken - 1 free plate = 1")
 
 
 func test_demand_never_goes_below_zero_and_drops_zero_dishes() -> void:
@@ -56,7 +56,7 @@ func test_demand_never_goes_below_zero_and_drops_zero_dishes() -> void:
 		var p: Plate = Plate.new()
 		p.dish = &"salmon_nigiri"
 		r.pass_plates.append(p)
-	assert_eq(KitchenDemand.of(r), {}, "two free plates cover the one ticket, no dish left")
+	assert_eq(KitchenDemand.of(world, r), {}, "two free plates cover the one ticket, no dish left")
 
 
 func test_kappa_maki_is_sold_out_without_cucumber_and_comes_back_with_the_event() -> void:

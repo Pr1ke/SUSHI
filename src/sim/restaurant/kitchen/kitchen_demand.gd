@@ -16,8 +16,11 @@ const EVENT_BACK: StringName = &"dish_back"
 
 ## What the line owes per dish: +1 per open ticket with
 ## [member Ticket.taken] false, -1 per plate of [member RestaurantState.pass_plates]
-## with [member Plate.ticket] 0, never below 0 (dishes at 0 are dropped).
-static func of(r: RestaurantState) -> Dictionary:
+## with [member Plate.ticket] 0, -1 per COOK job on the board of the restaurant's
+## map for that dish (the plates in progress, design §4) unless it is the job
+## [param exclude_job] (a station's own job doesn't hide its demand), never below
+## 0 (dishes at 0 are dropped).
+static func of(world: SimWorld, r: RestaurantState, exclude_job: int = 0) -> Dictionary:
 	var want: Dictionary = {}
 	for t: Ticket in r.tickets:
 		if t.taken:
@@ -26,6 +29,15 @@ static func of(r: RestaurantState) -> Dictionary:
 	for p: Plate in r.pass_plates:
 		if p.ticket == 0:
 			want[p.dish] = DataRead.as_int(want.get(p.dish, 0)) - 1
+	var staff: StaffSystem = StaffSystem.of(world)
+	if staff != null:
+		for job: Job in staff.board.jobs():
+			if job.kind != Job.COOK or job.map_id != r.map_id or job.id == exclude_job:
+				continue
+			var dish: StringName = DataRead.as_string_name(job.payload.get("dish", &""))
+			if dish.is_empty():
+				continue
+			want[dish] = DataRead.as_int(want.get(dish, 0)) - 1
 	var out: Dictionary = {}
 	for key: Variant in want:
 		var n: int = DataRead.as_int(want[key])

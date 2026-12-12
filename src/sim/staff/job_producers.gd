@@ -133,10 +133,13 @@ static func _has_dry_planted_tile(plot: CropPlot) -> bool:
 	return false
 
 
-## The operate jobs of [param map_id]'s machines (M1-08, design §3; M1-11):
-## every machine that needs an operator and can run a batch now, by id. The kind
-## is [constant Job.COOK] when the machine's def has [member MachineDef.operator_role]
-## `cook`, else [constant Job.OPERATE]. The job cell is the machine's origin.
+## The operate and cook jobs of [param map_id]'s machines (M1-08, design §3;
+## M1-11): every machine that needs an operator and can run a batch now, by id.
+## The kind is [constant Job.COOK] when the machine's def has
+## [member MachineDef.operator_role] `cook`, else [constant Job.OPERATE]. A
+## station's job carries the dish it makes ([constant Job.payload] `dish`); the
+## rice cooker's job only goes up when it [method KitchenStations.wants_batch].
+## The job cell is the machine's origin.
 static func _scan_machines(world: SimWorld, board: JobBoard, tuning: StaffTuning, machines: MachineSystem,
 		map_id: StringName) -> int:
 	var posted: int = 0
@@ -145,10 +148,20 @@ static func _scan_machines(world: SimWorld, board: JobBoard, tuning: StaffTuning
 			break
 		if not machines.needs_operator(world, m):
 			continue
+		if not KitchenStations.wants_batch(world, m):
+			continue
 		if machines.can_run_now(world, m.id) != "":
 			continue
 		var kind: StringName = _machine_job_kind(world, m)
-		if _post(world, board, tuning, kind, map_id, m.id, m.origin):
+		var payload: Dictionary = {}
+		if kind == Job.COOK and KitchenStations.is_assembler(world, m):
+			var r: RestaurantState = KitchenStations.restaurant_of(world, m)
+			var own: Job = KitchenStations.own_job(world, m)
+			var dish: StringName = KitchenStations.pick_dish(world, r, m, own.id if own != null else 0)
+			if dish.is_empty():
+				continue
+			payload = {"dish": String(dish)}
+		if _post(world, board, tuning, kind, map_id, m.id, m.origin, payload):
 			posted += 1
 	return posted
 
