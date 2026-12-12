@@ -182,7 +182,61 @@ func test_kitchen_hauls_never_target_the_import_hatch() -> void:
 		assert_eq(full_hauls, 0, "a full fridge gets no haul")
 
 
-# --- 7: auto_jobs off posts nothing ------------------------------------------------------
+# --- 7: a haul that can't reach its drop puts the crate down ------------------------------
+
+## Total rice in the world: loose piles plus whatever every member carries.
+func _rice_held() -> int:
+	var total: int = Inventory.total_units(world, &"rice")
+	for m: StaffMember in staff.members():
+		for stack: ItemStack in m.carry:
+			if stack.item == &"rice":
+				total += stack.qty
+	return total
+
+
+## The walkable tiles around the shelf at `cell` that are not already blocked.
+func _open_tiles_around(cell: Vector2i) -> Array[Vector2i]:
+	var grid: PathGrid = staff.planner.grid(world, MAP)
+	var tiles: Array[Vector2i] = []
+	for dy: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			if dx == 0 and dy == 0:
+				continue
+			var tile: Vector2i = cell + Vector2i(dx, dy)
+			if grid != null and grid.is_walkable(tile):
+				tiles.append(tile)
+	return tiles
+
+
+func test_a_haul_whose_drop_becomes_unreachable_drops_the_crate() -> void:
+	assert_eq(CropTestSupport.run(world, PlaceStructureCommand.new(MAP, &"storage_shelf", Vector2i(4, 4))), "")
+	_drop_loose(Vector2i(12, 12), &"rice", 10)
+	var porter: StaffMember = _add(&"porter", Vector2i(8, 8))
+	# Wait until the porter is on leg 1 of the haul, carrying the crate, and has
+	# started walking to the shelf.
+	var walking: bool = false
+	for i: int in 600:
+		world.step()
+		if porter.leg == 1 and not porter.carry.is_empty() and porter.state == StaffMember.WALKING:
+			walking = true
+			break
+	assert_true(walking, "the porter walks leg 1 with the crate within 600 ticks")
+	# Wall in the shelf: every walkable tile next to it becomes blocked, so the
+	# leg-1 goals are gone and the job turns unreachable.
+	var walled: int = 0
+	for tile: Vector2i in _open_tiles_around(Vector2i(4, 4)):
+		if CropTestSupport.run(world, PlaceStructureCommand.new(MAP, &"storage_shelf", tile)).is_empty():
+			walled += 1
+	assert_gt(walled, 0, "the shelf's surroundings are blocked")
+	# 200 more ticks: nothing may be lost on the way to the drop.
+	for i: int in 200:
+		world.step()
+		assert_eq(_rice_held(), 10, "all 10 rice still exist on tick %d" % i)
+	assert_true(porter.carry.is_empty(), "the porter carries nothing at the end")
+	assert_eq(Inventory.total_units(world, &"rice"), 10, "the rice sits in the world as loose piles")
+
+
+# --- 8: auto_jobs off posts nothing ------------------------------------------------------
 
 func test_auto_jobs_off_posts_nothing() -> void:
 	world = LivestockTestSupport.world_with_tank()

@@ -139,7 +139,7 @@ static func _haul(world: SimWorld, job: Job, m: StaffMember) -> String:
 		var taken: Array[ItemStack] = Inventory.take(world, source, item, b.crate_units)
 		if taken.is_empty():
 			return "Nothing left to carry"
-		m.carry = taken
+		m.carry.append_array(taken)   # append: a carried crate from an earlier leg is never overwritten
 		return CONTINUE
 	var leftovers: Array[ItemStack] = []
 	var target: ItemBuffer = null

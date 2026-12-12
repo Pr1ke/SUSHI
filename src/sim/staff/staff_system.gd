@@ -351,6 +351,7 @@ func _unreachable(world: SimWorld, m: StaffMember) -> void:
 				GameClock.ticks_from_minutes(world.content.balance().staff.unreachable_retry_minutes))
 		world.events.push(&"job_unreachable", work.id, {"staff": m.id, "kind": String(work.kind)})
 	m.alert = true
+	_drop_carry(world, m)          # the crate goes down before the job is released: nothing is lost
 	m.job_id = 0
 	m.state = StaffMember.IDLE
 	m.path.clear()
