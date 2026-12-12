@@ -58,8 +58,8 @@ func test_it_includes_the_starting_structures() -> void:
 	var shacks: Array[PlacedStructure] = farm.structures_of(&"shack")
 	assert_eq(shacks.size(), 1, "the shack facade")
 	assert_eq(shacks[0].interior_map_id, &"shack", "linked to its interior map (M1-09)")
-	assert_eq(world.entities.count(), farm.structure_count() + world.map(NewGame.SHACK).structure_count(),
-			"one entity per structure, on both maps")
+	assert_eq(world.entities.count(), farm.structure_count() + world.map(NewGame.SHACK).structure_count() + 1,
+			"one entity per structure, plus the Owner (M1-06)")
 	assert_eq(WalletSystem.balance(world), 20000, "CONTENT 1: 20,000 coins")
 
 

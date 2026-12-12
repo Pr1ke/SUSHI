@@ -34,3 +34,28 @@ func test_a_world_with_jobs_saves_and_loads() -> void:
 		world.step()
 		loaded.step()
 	assert_eq(loaded.state_hash(), world.state_hash())
+
+
+## A member walking a long haul keeps its position, its path and the rest of the
+## world through a save: both worlds agree again afterwards. The Owner of the new
+## game does the walking (one member per map keeps the job simple here).
+func test_save_mid_walk_keeps_the_agent_on_track() -> void:
+	var staff: StaffSystem = StaffSystem.of(world)
+	var member: StaffMember = staff.owner()
+	assert_not_null(member)
+	member.place_at(Vector2i(60, 131))
+	var tuning: StaffTuning = world.content.balance().staff
+	staff.board.post(Job.make(Job.HAUL, NewGame.FARM, 0, Vector2i(90, 131), tuning), world.tick)
+	for i: int in 20:
+		world.step()
+	assert_eq(member.state, StaffMember.WALKING, "still on its way")
+	assert_eq(member.path.size(), 31, "a 30-tile path")
+	var loaded: SimWorld = _reload(world)
+	for i: int in 60:
+		world.step()
+		loaded.step()
+	assert_eq(loaded.state_hash(), world.state_hash(), "the walk continues identically")
+	var other: StaffMember = StaffSystem.of(loaded).member(member.id)
+	assert_not_null(other)
+	assert_eq(Canonical.to_text(other.to_dict()), Canonical.to_text(member.to_dict()),
+			"the agent itself is saved exactly")

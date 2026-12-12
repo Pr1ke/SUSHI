@@ -1,7 +1,7 @@
 class_name JobBoard
 extends RefCounted
 ## The pending jobs of the whole world (M1-06, design M1-06 §3), owned by
-## [class StaffSystem]. Dedupes by [method Job.key], gives each job to at most
+## [JobBoard]. Dedupes by [method Job.key], gives each job to at most
 ## one staff member, picks the best job for one, and saves.
 
 ## All jobs, by ascending id.
@@ -13,12 +13,12 @@ var _next_id: int = 1
 var _cooldown: Dictionary[String, int] = {}
 
 
-## Posts [param job] at tick [param now_tick] and returns its id. An open job
+## Posts [param p_job] at tick [param now_tick] and returns its id. An open job
 ## with the same key ([method Job.key]) is not posted again: a clicked job
 ## promotes it to `owner_only`, anything else returns its id unchanged. A
 ## non-clicked repost during its cooldown ([method mark_unreachable]) returns 0.
-func post(job: Job, now_tick: int) -> int:
-	var key: String = job.key()
+func post(p_job: Job, now_tick: int) -> int:
+	var key: String = p_job.key()
 	var expired: Array[String] = []
 	for cooldown_key: String in _cooldown:
 		if _cooldown[cooldown_key] <= now_tick:
@@ -29,17 +29,17 @@ func post(job: Job, now_tick: int) -> int:
 		var existing: Job = _jobs[id]
 		if existing.key() != key:
 			continue
-		if job.owner_only and existing.reserved_by == 0:
+		if p_job.owner_only and existing.reserved_by == 0:
 			existing.owner_only = true
-			existing.priority = job.priority
+			existing.priority = p_job.priority
 		return existing.id
-	if not job.owner_only and _cooldown.has(key):
+	if not p_job.owner_only and _cooldown.has(key):
 		return 0
-	job.id = _next_id
+	p_job.id = _next_id
 	_next_id += 1
-	job.created_tick = now_tick
-	_jobs[job.id] = job
-	return job.id
+	p_job.created_tick = now_tick
+	_jobs[p_job.id] = p_job
+	return p_job.id
 
 
 ## The job [param id], or null when gone.
@@ -133,8 +133,8 @@ func best_for(_staff_id: int, role: StringName, is_owner: bool, map_id: StringNa
 ## JSON-safe dict of the board.
 func to_dict() -> Dictionary:
 	var list: Array = []
-	for job: Job in jobs():
-		list.append(job.to_dict())
+	for entry: Job in jobs():
+		list.append(entry.to_dict())
 	var cooldown: Dictionary = {}
 	for key: String in _cooldown.keys():
 		cooldown[key] = _cooldown[key]
@@ -150,13 +150,13 @@ static func from_dict(data: Dictionary) -> JobBoard:
 		board._cooldown[key] = DataRead.as_int(cooldown[key], 0)
 	var list: Array = DataRead.as_array(data.get("jobs", []))
 	for entry: Variant in list:
-		var job: Job = Job.from_dict(DataRead.as_dict(entry))
-		if job != null and job.id != 0:
-			board._jobs[job.id] = job
-			board._next_id = maxi(board._next_id, job.id + 1)
+		var loaded: Job = Job.from_dict(DataRead.as_dict(entry))
+		if loaded != null and loaded.id != 0:
+			board._jobs[loaded.id] = loaded
+			board._next_id = maxi(board._next_id, loaded.id + 1)
 	return board
 
 
-## The Manhattan distance from [param job]'s cell to [param from].
-static func _distance(job: Job, from: Vector2i) -> int:
-	return absi(job.cell.x - from.x) + absi(job.cell.y - from.y)
+## The Manhattan distance from [param p_job]'s cell to [param from].
+static func _distance(p_job: Job, from: Vector2i) -> int:
+	return absi(p_job.cell.x - from.x) + absi(p_job.cell.y - from.y)
