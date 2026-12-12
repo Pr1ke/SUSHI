@@ -1,5 +1,5 @@
 {
-  "_note": "M1-17: the export dock loading crates into the shack's import hatch; for the screenshot pair.",
+  "_note": "M1-17: the export dock loading crates into the shack's import hatch; for the screenshot pair. Shoot with --warmup-ticks=0: the hatch is full about 5 game minutes in, and the traffic stops then.",
   "description": "The export dock at (85, 151) full of rice and salmon, sliding crates into the shack's import hatch.",
   "seed": 1717,
   "time": "10:00",
@@ -7,7 +7,7 @@
     {"type": "debug_spawn_items", "args": {"map": "farm", "x": 85, "y": 151, "item": "rice", "qty": 200, "grade": 1, "freshness": 100}, "_note": "Into the dock's inbox, at the dock origin."},
     {"type": "debug_spawn_items", "args": {"map": "farm", "x": 85, "y": 151, "item": "salmon", "qty": 60, "grade": 1, "freshness": 100}, "_note": "More inbox stock: crates of both items on the deck and in the chute."}
   ],
-  "advance_minutes": 3,
+  "advance_minutes": 2,
   "camera_presets": {
     "default": {"map": "farm", "focus": [86.5, 152.0], "yaw_step": 0, "size": 10},
     "hatch": {"map": "shack", "focus": [3.0, 2.0], "yaw_step": 0, "size": 8},

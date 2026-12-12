@@ -32,7 +32,7 @@ const STOCK_SLOTS: Array[Vector3] = [
 ]
 ## The slide: the crate starts in the hatch's outlet lip and lands on the first
 ## output tile.
-const SLIDE_FROM: Vector3 = Vector3(0.5, 0.26, 0.05)
+const SLIDE_FROM: Vector3 = Vector3(1.0, 0.3, 1.1)
 const SLIDE_TO: Vector3 = Vector3(0.5, 0.0, 1.5)
 ## Events that re-read the stock.
 const STOCK_EVENTS: Array[StringName] = [
