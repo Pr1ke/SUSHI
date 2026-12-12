@@ -37,6 +37,7 @@ Confirm that each of these exists, passes, and asserts what it says. Fix any tha
 Run the tests and the whole suite.
 
 ## Step 3: final checks. Commit message `M1-06: acceptance sweep`
+- **Purity guard.** P02e left a debug `FileAccess.open("res://out/...")` write in `StaffSystem`, and `tests/integration/test_sim_purity.gd` did not catch it. Add a BANNED entry `["file access (sim state is plain data)", "\\b(FileAccess|DirAccess)\\b"]`, with two ALLOWED entries for the loaders that need it: `["file access (sim state is plain data)", "res://src/core/content/"]` and `["file access (sim state is plain data)", "res://src/core/scenario/"]`. Grep `src/sim` and `src/core` for `FileAccess` and `DirAccess` first; if any other file uses them legitimately, allow its prefix and say why in the report. Add a case to `test_scanner_ignores_comments_and_strings`, or a new small test, that shows `FileAccess.open(` is caught in code.
 - `run_lint` passes.
 - The full suite passes completely, and `run_lint` passes.
 - Every class, every public function and every command `_init` in `src/sim/staff/` has a `##` doc comment. `QueueOwnerJobCommand._init` has none yet. Class references use `[ClassName]` style.

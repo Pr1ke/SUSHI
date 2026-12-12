@@ -26,7 +26,7 @@ Write the tests first. Commit after each step.
   - `StaffMember.is_on_shift(minute_of_day: int) -> bool`.
 - **Fast-forward** (`StaffSystem.fast_forward(world, dt_min)`, called with 30-minute steps):
   1. `planner.apply_events(world)`, then `JobProducers.scan(...)` once if `auto_jobs`.
-  2. For each member by id that is on shift at the step's start minute and on its home map: drop its current job (release it, clear the path, `leg = 0`; carried items go to the target if it has room, otherwise loose at its tile), then take jobs in a loop:
+  2. For each member by id that is on shift at the step's start minute and on its home map: drop its current job (release it, clear the path, `leg = 0`; carried items go down loose at its tile through the existing `_drop_carry`, so the next scan hauls them), then take jobs in a loop:
      - `budget = dt_min * world.content.balance().livestock.ff_efficiency` minutes
      - `job = board.best_for(...)`, skipping jobs on other maps
      - `cost = manhattan(m.cell(), job.cell) / tuning.walk_tiles_per_min + JobWork.work_minutes(...) / skill factor`. For a haul, add the leg-2 walk too.
