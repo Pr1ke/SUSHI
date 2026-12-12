@@ -44,17 +44,14 @@ func _hatch() -> HatchState:
 	return DockSystem.of(world).hatch_on(NewGame.SHACK)
 
 
-## Fills the shack's import hatch stock to capacity with grade-3 rice (the
-## supplier's grade), so that a full stock blocks [SupplyTarget]'s hatch buffer
-## and the delivery falls back to the farm storage — the path these tests are
-## about. The filler is fresh, so the export dock (which moves grade-0 C rice
-## from its inbox first) can't take the filler's crates.
+## Fills the shack's import hatch stock to capacity (M1-17 added the hatch to the
+## starting structures), so a hatch delivery finds no room there and falls back
+## to the farm storage: the path these tests are about.
 func _fill_hatch() -> void:
 	var h: HatchState = _hatch()
 	assert_not_null(h, "the shack starts with an import hatch")
 	var crate_units: int = world.content.balance().crate_units
-	var filler: ItemStack = ItemStack.of(&"rice", h.stock.capacity * crate_units, 3)
-	h.stock.add(filler)
+	h.stock.add(ItemStack.of(&"rice", h.stock.capacity * crate_units))
 	assert_eq(h.stock.units(&"rice"), h.stock.capacity * crate_units, "the hatch stock is full")
 
 
