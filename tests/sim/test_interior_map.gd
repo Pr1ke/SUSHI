@@ -50,8 +50,15 @@ func test_the_import_hatch_site_is_reserved_in_the_back_wall() -> void:
 	assert_eq(site.position.y, 0, "in the back (north) wall")
 	for x: int in range(site.position.x, site.end.x):
 		assert_eq(shack.terrain_at(x, 0), WorldGrid.Terrain.WALL)
-		assert_eq(shack.occupant(WorldGrid.Layer.BUILDING, x, 0), EntityStore.NONE, "the site is free")
-		assert_eq(shack.occupant(WorldGrid.Layer.BUILDING, x, 1), EntityStore.NONE, "its output tile is free")
+	# M1-17: the site is no longer reserved — the hatch stands on it.
+	var hatches: Array[PlacedStructure] = shack.structures_of(&"import_hatch")
+	assert_eq(hatches.size(), 1, "the starting shack has one import hatch")
+	var hatch: PlacedStructure = hatches[0]
+	assert_eq(hatch.origin, Vector2i(2, 0), "at the reserved site")
+	var b: BuildingDef = world.content.building(&"import_hatch")
+	assert_eq(b.size, Vector2i(2, 1), "2 x 1, as in CONTENT 5")
+	for i: int in b.size.x:
+		assert_eq(shack.occupant(WorldGrid.Layer.BUILDING, hatch.origin.x + i, 0), hatch.id, "the hatch occupies its tiles")
 
 
 func test_a_placement_on_the_shack_never_touches_farm_tiles() -> void:
