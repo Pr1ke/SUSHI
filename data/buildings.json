@@ -82,8 +82,9 @@
   },
   {
     "id": "shack", "name": "Old shack", "kind": "restaurant", "category": "restaurant", "size": [6, 5],
+    "entry": [4, 5],
     "unlock": "start",
-    "_note": "CONTENT 13: the shack's facade at the town edge of the farm map. Its interior is its own map (D4, M1-09); the structure links it with interior_map. 6 x 5 as in the G1 style frame. Not for sale."
+    "_note": "CONTENT 13: the shack's facade at the town edge of the farm map. Its interior is its own map (D4, M1-09); the structure links it with interior_map. 6 x 5 as in the G1 style frame. Not for sale. Staff enter at local (4, 5), the tile under the door (M1-06)."
   },
   {
     "id": "export_dock", "name": "Export dock", "kind": "export_dock", "category": "farm", "size": [3, 2],

@@ -36,6 +36,9 @@ static func create_world(p_seed: int, p_content: ContentDB = null) -> SimWorld:
 			continue
 		for problem: String in build_map(world, def):
 			push_error("NewGame: map '%s': %s" % [def.id, problem])
+	var staff: StaffSystem = StaffSystem.of(world)
+	if staff != null:
+		staff.add_owner(world)
 	world.events.begin_tick(world.tick)
 	return world
 

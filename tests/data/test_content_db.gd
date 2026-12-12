@@ -77,7 +77,7 @@ func test_balance_sections() -> void:
 	sections.append({"id": "weather", "rain": 1})
 	var db: ContentDB = _with({"balance.json": JSON.stringify(sections)})
 	assert_eq(db.error_lines(), PackedStringArray([
-		"balance.json [weather]: unknown section (expected one of economy, restaurant, freshness, quality, crops, livestock, storage, wages)",
+		"balance.json [weather]: unknown section (expected one of economy, restaurant, freshness, quality, crops, livestock, storage, wages, staff)",
 		"balance.json: missing section \"economy\"",
 	]))
 

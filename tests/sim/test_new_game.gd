@@ -58,8 +58,8 @@ func test_it_includes_the_starting_structures() -> void:
 	var shacks: Array[PlacedStructure] = farm.structures_of(&"shack")
 	assert_eq(shacks.size(), 1, "the shack facade")
 	assert_eq(shacks[0].interior_map_id, &"shack", "linked to its interior map (M1-09)")
-	assert_eq(world.entities.count(), farm.structure_count() + world.map(NewGame.SHACK).structure_count(),
-			"one entity per structure, on both maps")
+	assert_eq(world.entities.count(), farm.structure_count() + world.map(NewGame.SHACK).structure_count() + 1,
+			"one entity per structure, plus the Owner (M1-06)")
 	assert_eq(WalletSystem.balance(world), 20000, "CONTENT 1: 20,000 coins")
 
 
@@ -116,6 +116,15 @@ func test_a_player_can_build_in_the_farmyard() -> void:
 	assert_eq(WalletSystem.balance(w), 16000)
 	var outside: PlaceStructureCommand = PlaceStructureCommand.new(NewGame.FARM, &"round_tank", Vector2i(120, 104))
 	assert_eq(outside.validate(w), "You don't own this land")
+
+
+func test_maps_have_staff_entrances() -> void:
+	assert_eq(world.content.map_def(NewGame.FARM).staff_entrance, Vector2i(60, 131), "the farm gate")
+	assert_eq(world.content.map_def(NewGame.SHACK).staff_entrance, Vector2i(12, 10), "inside the front door")
+	for map_id: StringName in world.map_ids():
+		var entrance: Vector2i = world.content.map_def(map_id).staff_entrance
+		var grid: PathGrid = PathGrid.build(world, map_id)
+		assert_true(grid != null and grid.is_walkable(entrance), "the staff entrance of %s is walkable" % String(map_id))
 
 
 func _count_in(rect: Rect2i, terrain: int) -> int:

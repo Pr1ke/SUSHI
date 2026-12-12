@@ -73,6 +73,11 @@ var plot_type: StringName = &""
 ## True for pieces fixed to the room (the front door, later the import hatch):
 ## they can't be removed ([RemoveStructureCommand]).
 var fixed: bool = false
+## Staff entry tile of a restaurant facade ([code]restaurant[/code] only, M1-06):
+## a local offset in the unrotated footprint frame, which may lie outside the
+## footprint. Vector2i(-1, -1) (the default) means none; then the first work tile
+## of the facade is used ([class MapDoors.entry_tile]).
+var entry: Vector2i = Vector2i(-1, -1)
 
 
 ## True for painted area kinds ([code]plot[/code]).
@@ -97,6 +102,11 @@ static func read(r: ContentEntryReader) -> BuildingDef:
 				r.error(field, "only applies to storage buildings")
 	def._read_logistics(r)
 	def._read_water(r)
+	var entry_offset: PackedInt32Array = r.int_list("entry", 2, false)
+	if entry_offset.size() == 2:
+		def.entry = Vector2i(entry_offset[0], entry_offset[1])
+	if r.has("entry") and def.kind != &"restaurant":
+		r.error("entry", "only applies to restaurant buildings")
 	if def.kind == &"plot":
 		def.plot_type = r.req_enum("plot_type", CropDef.PLOTS)
 	elif r.has("plot_type"):
