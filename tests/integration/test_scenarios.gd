@@ -66,11 +66,14 @@ func test_lunch_rush_queues_at_minute_four() -> void:
 	print("P04C lunch_rush: queued groups at minute 4: ", queued, " of ", r.groups.size())
 
 
-## The same setup on a new-game shack: how many still queue after the
+## The same eight groups on a new-game shack: how many still queue after the
 ## same setup (the scenario's clock starts open, a fresh world starts closed).
-## The natural arrivals run on (they only add groups; the eight spawned ones
-## stay), and the spawn commands use the queue rule (has_room): the three
-## families of 2 do not fit the queue line and are turned away.
+## Each spawn command runs in its own tick (GridTestSupport.run), so the queue
+## line frees up between commands and all eight groups arrive (turned_away = 0,
+## unlike the scenario, whose commands run in one tick). The natural arrivals
+## run on and only add groups. At minute 4 the three office groups are seated or
+## walking while the locals and a family queue at the door (the exact count
+## shifts with the natural arrivals; the test prints it and checks the shape).
 func test_lunch_rush_queue_on_a_fresh_world() -> void:
 	var world: SimWorld = CustomerTestSupport.world(1010)
 	CustomerTestSupport.run_to(world, 12, 0)
@@ -79,19 +82,17 @@ func test_lunch_rush_queue_on_a_fresh_world() -> void:
 	assert_eq(GridTestSupport.run(world, DebugSpawnCustomersCommand.new(NewGame.SHACK, &"office", 2, 3)), "")
 	assert_eq(GridTestSupport.run(world, DebugSpawnCustomersCommand.new(NewGame.SHACK, &"local", 1, 3)), "")
 	assert_eq(GridTestSupport.run(world, DebugSpawnCustomersCommand.new(NewGame.SHACK, &"family", 2, 2)), "")
-	var diag: String = "is_open=%s groups=%d turned_away=%d" % [r.is_open, r.groups.size(),
-			r.stats.turned_away]
-	for g: CustomerGroup in r.groups:
-		diag += " | group %d %s state=%s members=%d" % [g.id, String(g.segment), String(g.state), g.size()]
+	assert_eq(r.groups.size(), 8, "the eight spawned groups arrive")
+	assert_eq(r.stats.turned_away, 0, "the line frees up between the commands")
 	CustomerTestSupport.advance(world, 4.0)
 	var queued: int = 0
 	for g: CustomerGroup in r.groups:
 		if g.state == CustomerGroup.QUEUED:
 			queued += 1
-	print("P04C fresh shack: before=", diag)
 	print("P04C fresh shack: after 4 min queued=", queued, " of ", r.groups.size(),
 			" stats=", r.stats.to_dict())
-	assert_true(queued >= 1, diag)
+	assert_true(queued >= 3, "at least three groups queue at the door")
+	assert_true(r.groups.size() >= 6, "at least six groups are still in")
 
 
 ## The same eight groups through the flow's own step (the scenario path) on a
