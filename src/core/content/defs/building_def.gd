@@ -26,8 +26,17 @@ extends PlaceableDef
 ##   waste bin. Their behaviour comes with M1-11.
 ## - [code]door[/code]: a doorway in an interior map's wall (customers enter
 ##   through the front door, M1-10; the Owner crosses maps through it, M1-06).
+## - [code]export_dock[/code]: the farm building that ships crates to a linked restaurant
+##   map (M1-17, CONTENT §5). Carries [member storage], [member capacity],
+##   [member throughput_per_min] and [member return_capacity].
+## - [code]import_hatch[/code]: the fixed back wall of a restaurant interior that the
+##   export docks feed (M1-17, CONTENT §5). Carries [member storage], [member capacity]
+##   and [member return_capacity].
 const KINDS: Array[StringName] = [&"seating", &"storage", &"container", &"water_source", &"pipe",
-		&"plot", &"restaurant", &"pass", &"wash", &"waste", &"door"]
+		&"plot", &"restaurant", &"pass", &"wash", &"waste", &"door", &"export_dock", &"import_hatch"]
+
+## The kinds that hold items and so must state their climate and crate capacity (M1-05, M1-17).
+const STORAGE_KINDS: Array[StringName] = [&"storage", &"export_dock", &"import_hatch"]
 ## Storage climates (GDD §8.5); [code]&""[/code] for non-storage buildings.
 const STORAGE: Array[StringName] = [&"ambient", &"cold", &"freezer"]
 ## Water types a source delivers (GDD §8.1).
@@ -42,6 +51,12 @@ var storage: StringName = &""
 ## How many crates it holds ([code]storage[/code] only). A crate is
 ## [member BalanceDef.crate_units] units of one item (CONTENT §6).
 var capacity: int = 0
+## Crates per game minute the dock ships to its linked import hatch
+## ([code]export_dock[/code] only, M1-17, CONTENT §5). Must be > 0.
+var throughput_per_min: float = 0.0
+## Crates the return chute and the return bay hold ([code]export_dock[/code] and
+## [code]import_hatch[/code] only, M1-17). Must be >= 1.
+var return_capacity: int = 0
 ## Water volume in m³ ([code]container[/code] only).
 var volume_m3: float = 0.0
 ## Litres per minute it draws from its network ([code]container[/code] only).
@@ -73,13 +88,14 @@ static func read(r: ContentEntryReader) -> BuildingDef:
 	def.seats = r.opt_int("seats", 0, 0, 64)
 	if def.kind == &"seating" and def.seats <= 0:
 		r.error("seats", "must be > 0 for a seating building")
-	if def.kind == &"storage":
+	if def.kind in STORAGE_KINDS:
 		def.storage = r.req_enum("storage", STORAGE)
 		def.capacity = r.req_int("capacity", 1, 100000)
 	else:
 		for field: String in ["storage", "capacity"]:
 			if r.has(field):
 				r.error(field, "only applies to storage buildings")
+	def._read_logistics(r)
 	def._read_water(r)
 	if def.kind == &"plot":
 		def.plot_type = r.req_enum("plot_type", CropDef.PLOTS)
@@ -95,6 +111,19 @@ static func read(r: ContentEntryReader) -> BuildingDef:
 	if def.kind == &"plot" and def.placement.layer != &"ground":
 		r.error("layer", "a plot must be on the ground layer")
 	return def
+
+
+## Reads [member throughput_per_min] and [member return_capacity] (M1-17) and rejects them on
+## the kinds they don't apply to.
+func _read_logistics(r: ContentEntryReader) -> void:
+	if kind == &"export_dock":
+		throughput_per_min = r.req_float("throughput_per_min", 0.001, 100000.0)
+	elif r.has("throughput_per_min"):
+		r.error("throughput_per_min", "only applies to the export dock")
+	if kind == &"export_dock" or kind == &"import_hatch":
+		return_capacity = r.req_int("return_capacity", 1, 100000)
+	elif r.has("return_capacity"):
+		r.error("return_capacity", "only applies to the export dock and the import hatch")
 
 
 func _read_water(r: ContentEntryReader) -> void:

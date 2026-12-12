@@ -84,5 +84,17 @@
     "id": "shack", "name": "Old shack", "kind": "restaurant", "category": "restaurant", "size": [6, 5],
     "unlock": "start",
     "_note": "CONTENT 13: the shack's facade at the town edge of the farm map. Its interior is its own map (D4, M1-09); the structure links it with interior_map. 6 x 5 as in the G1 style frame. Not for sale."
+  },
+  {
+    "id": "export_dock", "name": "Export dock", "kind": "export_dock", "category": "farm", "size": [3, 2],
+    "storage": "cold", "capacity": 30, "throughput_per_min": 4, "return_capacity": 20,
+    "cost": 3000, "running_cost_per_hour": 5, "unlock": "start",
+    "_note": "CONTENT 5 (Farm logistics pieces): the dock loads crates from the farm into the linked restaurant and sends compost back. Shipped at 4 crates per game minute through a 30-crate cold inbox; the return bay holds 20 crates. 3 x 2 (CONTENT 5)."
+  },
+  {
+    "id": "import_hatch", "name": "Import hatch", "kind": "import_hatch", "category": "restaurant", "size": [2, 1],
+    "terrain": ["wall"], "fixed": true,
+    "storage": "cold", "capacity": 20, "return_capacity": 20, "unlock": "start",
+    "_note": "CONTENT 5 (Farm logistics pieces): the hatch in a restaurant's back wall where the export docks unload. Its 20-crate cold stock and return chute; the return capacity of 20 is a placeholder (CONTENT gives none). Fixed in a wall tile and not for sale, like the front door (M1-09, M1-17)."
   }
 ]

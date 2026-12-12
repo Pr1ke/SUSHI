@@ -6,12 +6,16 @@ extends RefCounted
 ## - every starting structure or area of [code]map.json[/code] names a
 ##   placeable of the right shape (paintable for areas, not for structures) and
 ##   lies inside its map;
-## - a starting [code]interior_map[/code] link is only on a restaurant building;
+## - a starting [code]interior_map[/code] link is only on a kind of [constant LINKING_KINDS];
 ## - starting floor and wall styles lie inside their map, and each surface kind
 ##   has exactly one default style.
 ## Terrain, ownership and overlap of the starting layout are checked when
 ## [NewGame] builds it (see [code]tests/sim/test_new_game.gd[/code]).
 
+
+## The building kinds a starting structure may give an [member MapPlacement.interior_map]
+## link to: a restaurant exterior (M1-09) and an export dock (M1-17).
+const LINKING_KINDS: Array[StringName] = [&"restaurant", &"export_dock"]
 
 ## The errors found in [param db], in a stable order.
 static func check(db: ContentDB) -> Array[ContentError]:
@@ -70,9 +74,9 @@ static func _check_placement(db: ContentDB, map: MapDef, p: MapPlacement, field:
 				"%s at %s doesn't fit inside the %dx%d map" % [p.def_id, rect, map.size.x, map.size.y]))
 	if not p.interior_map.is_empty():
 		var building: BuildingDef = def as BuildingDef
-		if building == null or building.kind != &"restaurant":
+		if building == null or not (building.kind in LINKING_KINDS):
 			errors.append(ContentError.new("map.json", String(map.id), field + ".interior_map",
-					"only a restaurant building can link an interior map"))
+					"only a restaurant building or an export dock can link an interior map"))
 			return
 		var target: MapDef = db.map_def(p.interior_map)
 		if target == null or target.kind != WorldGrid.KIND_INTERIOR:

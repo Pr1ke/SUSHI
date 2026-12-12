@@ -5,11 +5,9 @@ extends RefCounted
 ##
 ## - [code]hatch[/code] (ingredients): the import hatch of a restaurant, a
 ##   placed building whose id is [member BalanceDef.import_hatch_def]; its buffer
-##   is found with [method Inventory.holders_at] on the structure's origin.
-##   **M1-17 plugs in here:** once the hatch exists in content and gets an item
-##   buffer, this works without changes (any holder that accepts the item at the
-##   hatch's origin is used). Until then, and whenever the hatch is full, the
-##   goods fall back to the farm's storage.
+##   is found with [method Inventory.holders_at] on the structure's origin. The
+##   buffer is the [DockSystem] stock of that building's [code]import_hatch[/code]
+##   structure; when the hatch is full the goods fall back to the farm's storage.
 ## - [code]farm[/code] (feed): the supply crate by the farm gate ([member BalanceDef.supply_crate_def]),
 ##   then the other storage buildings of the farm map, by id, with room
 ##   for the item.

@@ -32,6 +32,11 @@ func _advance(w: SimWorld, ticks: int) -> void:
 
 func test_pending_orders_and_the_ledger_round_trip() -> void:
 	var w: SimWorld = _world()
+	# M1-17: hatch items (rice, sugar) land in the shack's import hatch first. Fill
+	# its stock so they fall back to the farm shelf, as this scenario expects.
+	var hatch: HatchState = DockSystem.of(w).hatch_on(NewGame.SHACK)
+	var crate_units: int = w.content.balance().crate_units
+	hatch.stock.add(ItemStack.of(&"rice", hatch.stock.capacity * crate_units))
 	GridTestSupport.run(w, PlaceStructureCommand.new(FARM, &"storage_shelf", Vector2i(62, 120)))
 	GridTestSupport.run(w, BuyFromSupplierCommand.new(&"rice", 30))
 	GridTestSupport.run(w, BuyFromSupplierCommand.new(&"feed_pellet", 30))
@@ -49,7 +54,7 @@ func test_pending_orders_and_the_ledger_round_trip() -> void:
 	_advance(w, 30 * GameClock.TICKS_PER_HOUR)
 	_advance(loaded, 30 * GameClock.TICKS_PER_HOUR)
 	assert_eq(loaded.state_hash(), w.state_hash(), "still in step after a day and a half")
-	assert_eq(SupplierSystem.of(loaded).pending_units(), 5, "the sugar had no crate free on the full shelf, and still waits")
+	assert_eq(SupplierSystem.of(loaded).pending_units(), 5, "the sugar had no crate free on the full shelf (and the hatch was full), and still waits")
 	assert_lt(WalletSystem.of(w).ledger.total(&"wages"), 0, "wages were paid on the way")
 
 

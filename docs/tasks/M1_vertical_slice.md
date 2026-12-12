@@ -581,7 +581,7 @@ Notes for next agent: —
 ---
 
 ### M1-17 · Export dock and import hatch (sim)
-Status: todo · Branch: — · Workstream: FARM + RESTO · Depends on: M0-05, M1-05, M1-09
+Status: in-progress (sim done, screenshots pending) · Branch: task/M1-17-dock-hatch · Workstream: FARM + RESTO · Depends on: M0-05, M1-05, M1-09
 Read: GDD §8.5 · CONTENT §5 (farm logistics pieces) · TECH §4.3 (export dock → import hatch) · D19
 
 Build:
@@ -593,10 +593,36 @@ Build:
 - Events for the view: crate sent, crate arrived.
 
 Acceptance:
-- [ ] Tests: throughput matches data within 1% over a game hour; a full hatch backs the dock up and nothing is lost; returns reach the farm; save and load mid-transfer keeps every crate; determinism holds.
+- [x] Tests: throughput matches data within 1% over a game hour; a full hatch backs the dock up and nothing is lost; returns reach the farm; save and load mid-transfer keeps every crate; determinism holds.
 - [ ] Screenshot pair: crates sliding into the dock chute on the farm, and arriving at the hatch in the shack.
 
-Notes for next agent: —
+Notes for next agent:
+- **The sim is done; the view is not.** The screenshot pair needs the dock and hatch view, plus the real models (`git lfs pull`). The orchestrator's packet P01b covers it.
+- **Content.**
+  - `BuildingDef.KINDS` has `export_dock` and `import_hatch`. `STORAGE_KINDS` lists the kinds that must state a climate and a crate capacity.
+  - New fields: `throughput_per_min` (crates per game minute) and `return_capacity` (crates).
+  - Dock: 3 × 2, cold, 30 crates, 4 crates/min, return bay 20, 3,000 c, 5 c/h.
+  - Hatch: 2 × 1, on wall terrain, fixed, cold, 20 crates, return chute 20 (a placeholder, noted in CONTENT §5).
+  - The new game has the dock at farm (85, 151), linked to `shack` through `interior_map`, and the hatch at shack (2, 0).
+  - `MapContentChecks.LINKING_KINDS` allows a restaurant or an export dock to carry `interior_map`.
+- **`DockSystem`** (`src/sim/logistics/dock_system.gd`, id `&"docks"`, slot `TickOrder.LOGISTICS`) owns `DockState` and `HatchState` and syncs them from the grid on the first tick and from structure events. Its buffers:
+
+  | Buffer | Role | Who uses it |
+  |---|---|---|
+  | dock `inbox` | INPUT | porters and belts put crates in |
+  | dock `return_bay` | OUTPUT | a haul source on the farm |
+  | hatch `stock` | STORE | the kitchen's supply; the supplier delivers here |
+  | hatch `returns` | INPUT | hidden from tile lookups, so the supplier never fills it; reach it with `hatch_returns(world, map)` |
+- **Transfer.**
+  - Each tick the accumulator gains `throughput × dt`, and every whole unit moves one crate (at most `crate_units` of one item) while the hatch has room.
+  - When nothing can move, the accumulator is capped at 1, so a blocked dock doesn't bank a burst.
+  - Returns use the same rule at the same rate.
+  - Fast-forward uses the same math, so it never moves more than live.
+  - Events: `crate_sent`, `crate_arrived`, `return_sent` and `return_arrived`. Data includes `item` and `qty` (the units actually moved).
+- **Removal.** A removed dock or hatch drops everything it held as loose crates at its origin (nothing is lost, GDD §14).
+- **Running costs** at the start are now 13 c/h (pump 5, fridge 3, dock 5). Tests that pin coins after N hours use that figure.
+- **For M1-06 (hauling).** Haul targets are STORE buffers, so the hatch stock would qualify. Exclude it, so kitchen hauls don't loop back into it. The dock's `inbox` is INPUT and gets filled by stock rules later (M1-15).
+- **Tests:** `tests/sim/test_docks.gd` and `tests/integration/test_docks_save.gd`. The supplier tests fill the hatch first (`_fill_hatch`) to exercise the farm fallback.
 
 ---
 

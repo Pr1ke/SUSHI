@@ -39,8 +39,24 @@ func _events(type: StringName) -> Array[SimEvent]:
 	return world.events.of_type(type)
 
 
+## The shack's import hatch (M1-17 added it to the starting structures).
+func _hatch() -> HatchState:
+	return DockSystem.of(world).hatch_on(NewGame.SHACK)
+
+
+## Fills the shack's import hatch stock to capacity (M1-17 added the hatch to the
+## starting structures), so a hatch delivery finds no room there and falls back
+## to the farm storage: the path these tests are about.
+func _fill_hatch() -> void:
+	var h: HatchState = _hatch()
+	assert_not_null(h, "the shack starts with an import hatch")
+	var crate_units: int = world.content.balance().crate_units
+	h.stock.add(ItemStack.of(&"rice", h.stock.capacity * crate_units))
+	assert_eq(h.stock.units(&"rice"), h.stock.capacity * crate_units, "the hatch stock is full")
+
+
 func test_the_van_arrives_after_exactly_the_lead_time() -> void:
-	var shelf: ItemBuffer = _shelf()
+	# M1-17: rice is a hatch delivery, so it lands in the shack's import hatch.
 	var coins: int = WalletSystem.balance(world)
 	var order_tick: int = world.clock.ticks
 	assert_eq(_run(BuyFromSupplierCommand.new(&"rice", 20)), "")
@@ -58,23 +74,26 @@ func test_the_van_arrives_after_exactly_the_lead_time() -> void:
 			seen = world.clock.ticks
 			break
 	assert_eq(seen, arrive, "unloaded on the arrival tick, not before")
-	assert_eq(shelf.units(&"rice"), 20)
+	assert_eq(_hatch().stock.units(&"rice"), 20, "the rice went to the shack's import hatch (M1-17)")
 	assert_eq(supplier.pending_units(), 0)
 	assert_eq(supplier.delivered(&"rice"), 20)
 	assert_eq(world.entities.count_of_kind(SupplierSystem.KIND), 0, "the order is gone")
 
 
 func test_feed_goes_to_farm_storage_and_ingredients_fall_back_to_it_without_a_hatch() -> void:
+	_fill_hatch()   # the hatch stock is full (M1-17), so the rice falls back to the shelf
 	var shelf: ItemBuffer = _shelf()
 	assert_eq(world.content.supplier_offer(&"feed_pellet").destination, &"farm")
 	assert_eq(world.content.supplier_offer(&"rice").destination, &"hatch")
 	assert_eq(_run(BuyFromSupplierCommand.new(&"feed_pellet", 30)), "")
 	assert_eq(_run(BuyFromSupplierCommand.new(&"rice", 10)), "")
 	_ticks(260)
-	assert_eq([shelf.units(&"feed_pellet"), shelf.units(&"rice")], [30, 10])
+	assert_eq([shelf.units(&"feed_pellet"), shelf.units(&"rice")], [30, 10],
+			"a full hatch (M1-17) sends the rice to the farm shelf; the feed pellets always go to the farm")
 
 
 func test_a_full_farm_keeps_the_order_pending_and_raises_blocked_events() -> void:
+	_fill_hatch()   # the hatch is full (M1-17), so the rice can only go to the farm
 	assert_eq(_run(BuyFromSupplierCommand.new(&"rice", 10)), "")
 	_ticks(260)
 	assert_eq(supplier.pending_units(&"rice"), 10, "no storage: the van waits at the gate")
@@ -94,6 +113,7 @@ func test_a_full_farm_keeps_the_order_pending_and_raises_blocked_events() -> voi
 
 
 func test_a_partial_unload_keeps_the_rest_on_the_van() -> void:
+	_fill_hatch()   # the hatch is full (M1-17), so the rice can only go to the farm
 	var shelf: ItemBuffer = _shelf()
 	assert_eq(shelf.capacity, 6)
 	assert_eq(_run(BuyFromSupplierCommand.new(&"rice", 80)), "")
