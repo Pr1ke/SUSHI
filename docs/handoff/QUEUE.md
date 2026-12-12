@@ -34,11 +34,12 @@ M1-13 HUD, M1-04 crop visuals, M1-14 lighting ───────────�
 | P02a–g | M1-06 | Jobs, staff and the Owner (7 packets plus the P02d-2 carry fix). Design: `docs/handoff/design/M1-06_jobs_staff.md` | done and **merged into main** (29d74dc, local, not pushed): 675/675, lint clean, bean screenshot checked. Card at review |
 | P03a–c | M1-08 | Machines. Design: `docs/handoff/design/M1-08_machines.md`. Branch `task/M1-08-machines` from main. P03a: MachineSystem core; P03b: step 0 review fixes, operators, feed hauls, adjacent pull, acceptance tests, `scenarios/machines.json`; P03c: fillet station and rice mill models (Blender 5.3.1 now installed; runner tool `build_model`), status icon SVGs, MachineView | P03a done (685/685, lint clean; its report is missing because it hit the round limit). P03b running. P03c written |
 | P04a–c | M1-10 | Customers. Design: `docs/handoff/design/M1-10_customers.md`. Branch `task/M1-10-customers` from main after M1-08 merges. P04a: tuning, seat data, state, seating, arrivals; P04b: the flow, stub pass, satisfaction, reviews, FF, acceptance; P04c: the view (to write after P04b) | P04a and P04b written |
+| P05a–d | M1-11 | Kitchen, pass and servers. Design: `docs/handoff/design/M1-11_kitchen.md`. Branch `task/M1-11-kitchen` from main after M1-10 merges. P05a: data, state, shari hold, waste bin, demand, sold out; P05b: stations (dish recipes, COOK jobs, unattended rice cooker, plates to the pass); P05c: servers (serve, clear, wash), acceptance; P05d: view | design written; packets to write after P04 |
 | P06 | M1-13 | HUD, build menu, inspector, at 100% and 150% UI scale. The fonts are already in `assets/fonts/`. | design |
 | P07 | M1-04 | Crop and terrain visuals | design |
 | P08 | M1-14 | Day/night lighting and ambience. Every sound must be licensed (Q2: music placeholder). | design |
 
-Suggested order for a single local model: P03 (M1-08) → P04 (M1-10) → M1-11. P06–P08 fill gaps while the orchestrator reviews.
+Suggested order for a single local model: P03 (M1-08) → P04 (M1-10) → P05 (M1-11). P06–P08 fill gaps while the orchestrator reviews.
 
 ## The M1-06 split (the orchestrator designs it before cutting packets)
 | Packet | Scope |

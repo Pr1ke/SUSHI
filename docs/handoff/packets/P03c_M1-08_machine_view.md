@@ -26,11 +26,11 @@ Commit after each step.
 - Commit the script, both `.glb` files and their `.import` files (the commit tool adds `.import` files next to the models).
 
 ## Step 2: status icons. Commit message `M1-08: status icon shapes (circle, triangle, octagon)`
-- **Three hand-made SVGs** in `assets/icons/ui/`, 64 × 64, flat, with a 4 px dark outline (`outline` from the palette), colours from ART §3:
-  - `status_working.svg`: a circle in the palette's green
-  - `status_warning.svg`: a rounded triangle in amber with a "!" mark
-  - `status_stopped.svg`: an octagon in red with a white bar
-  - ART §9: shape AND colour, for colour-blind safety.
+- **Three hand-made SVGs** in `assets/icons/ui/`, 64 × 64, flat, with a 4 px outline in `outline` #2B2238. Use the UI colours from `asset_src/blender/palette_def.py`:
+  - `status_working.svg`: a circle in `ui_good` #5BAE6A, with a small white check mark in `rice_white` #FFF8EC
+  - `status_warning.svg`: a rounded triangle in `ui_warn` #F2A541 with a "!" in `ui_ink` #3B2F2F
+  - `status_stopped.svg`: an octagon in `ui_bad` #D9534F with a white bar in `rice_white`
+  - ART §9 asks for shape AND colour, for colour-blind safety.
 - **`assets/LICENSES.md`:** one row for the three icons, made by us.
 - Godot imports SVGs as textures. Commit their `.import` files too.
 
