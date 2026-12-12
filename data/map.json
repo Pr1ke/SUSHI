@@ -6,7 +6,7 @@
     "size": [256, 256],
     "plot_size": 32,
     "start": true,
-    "start_focus": [64, 124],
+    "start_focus": [64, 124], "staff_entrance": [60, 131],
     "_note": "GDD 7 and CONTENT 13. Rows run north to south, characters west to east; see the legend. The player starts with plots x 1-2, y 3-4 (tiles 32-95 x 96-159). M0-05.",
     "legend": {"~": "sea", "-": "shallow", ":": "sand", ".": "land", "^": "rock", "#": "road"},
     "zones": [
@@ -298,7 +298,7 @@
     "kind": "interior",
     "size": [16, 12],
     "start": true,
-    "start_focus": [8, 6],
+    "start_focus": [8, 6], "staff_entrance": [12, 10],
     "_note": "GDD 7.2, 9.1 and CONTENT 13: the shack's interior map, linked from the farm facade (interior_map). A 1-tile wall ring around a 14 x 10 floor; the back (north, y 0) wall holds the import hatch, the front (south, y 11) wall the door. Kitchen at the back, dining in front. At rotation 0 every piece faces south, into the room (M1-09).",
     "legend": {"#": "wall", ".": "floor"},
     "zones": [

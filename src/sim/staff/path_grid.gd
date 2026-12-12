@@ -34,12 +34,12 @@ var _cache: Dictionary[Vector4i, Array] = {}
 
 ## Builds the walkability grid of [param map_id] from the world's current state.
 ## Null when the world has no such map.
-static func build(world: SimWorld, map_id: StringName) -> PathGrid:
-	var grid_map: WorldGrid = world.map(map_id)
+static func build(world: SimWorld, p_map_id: StringName) -> PathGrid:
+	var grid_map: WorldGrid = world.map(p_map_id)
 	if grid_map == null:
 		return null
 	var g: PathGrid = PathGrid.new()
-	g.map_id = map_id
+	g.map_id = p_map_id
 	g.size = grid_map.size
 	g._astar = AStarGrid2D.new()
 	g._astar.region = Rect2i(Vector2i.ZERO, grid_map.size)
@@ -129,8 +129,8 @@ func find_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	if from == to:
 		return [from]
 	var key: Vector4i = Vector4i(from.x, from.y, to.x, to.y)
+	var out: Array[Vector2i] = []
 	if _cache.has(key):
-		var out: Array[Vector2i] = []
 		for cell: Vector2i in _cache[key]:
 			out.append(cell)
 		return out
@@ -142,7 +142,6 @@ func find_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	if _cache.size() >= MAX_CACHED_PATHS:
 		_cache.clear()
 	_cache[key] = path.duplicate()
-	var out: Array[Vector2i] = []
 	for cell: Vector2i in path:
 		out.append(cell)
 	return out

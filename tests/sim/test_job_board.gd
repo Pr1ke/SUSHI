@@ -43,8 +43,10 @@ func test_best_for_orders_by_priority_then_distance_then_id() -> void:
 	var haul: int = board.post(_job(Job.HAUL, &"farm", Vector2i(1, 0)), 0)
 	var far_feed: int = board.post(_job(Job.FEED, &"farm", Vector2i(9, 9)), 0)
 	var near_feed: int = board.post(_job(Job.FEED, &"farm", Vector2i(5, 5)), 0)
-	assert_eq(tuning.job_priority.get(&"haul"), 30)
-	assert_eq(tuning.job_priority.get(&"feed"), 60)
+	var haul_priority: int = tuning.job_priority.get(&"haul", 0)
+	var feed_priority: int = tuning.job_priority.get(&"feed", 0)
+	assert_eq(haul_priority, 30)
+	assert_eq(feed_priority, 60)
 	var owner_best: Job = board.best_for(0, &"fish_handler", true, &"farm", Vector2i(0, 0))
 	assert_eq(owner_best.id, near_feed, "highest priority, then nearest")
 	var porter_best: Job = board.best_for(0, &"porter", false, &"farm", Vector2i(0, 0))
@@ -82,8 +84,12 @@ func test_unreachable_cools_down_but_clicks_do_not() -> void:
 	assert_eq(board.post(_job(Job.FEED, &"farm", Vector2i(4, 4)), 200), 0, "cooling down")
 	var again: int = board.post(_job(Job.FEED, &"farm", Vector2i(4, 4)), 350)
 	assert_eq(again, 2, "past the cooldown it posts again")
+	var d: Dictionary = board.to_dict()
+	assert_eq(DataRead.as_dict(d.get("cooldown", {})), {}, "the expired cooldown is gone from the save")
 	var clicked: int = board.post(_job(Job.FEED, &"farm", Vector2i(4, 4), true), 200)
 	assert_eq(clicked, 2, "clicked jobs ignore the cooldown")
+	assert_eq(DataRead.as_dict(board.to_dict().get("cooldown", {})), {},
+			"a clicked post never cools down")
 
 
 func test_a_click_promotes_an_open_auto_job() -> void:

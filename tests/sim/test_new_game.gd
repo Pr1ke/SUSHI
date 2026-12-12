@@ -118,6 +118,15 @@ func test_a_player_can_build_in_the_farmyard() -> void:
 	assert_eq(outside.validate(w), "You don't own this land")
 
 
+func test_maps_have_staff_entrances() -> void:
+	assert_eq(world.content.map_def(NewGame.FARM).staff_entrance, Vector2i(60, 131), "the farm gate")
+	assert_eq(world.content.map_def(NewGame.SHACK).staff_entrance, Vector2i(12, 10), "inside the front door")
+	for map_id: StringName in world.map_ids():
+		var entrance: Vector2i = world.content.map_def(map_id).staff_entrance
+		var grid: PathGrid = PathGrid.build(world, map_id)
+		assert_true(grid != null and grid.is_walkable(entrance), "the staff entrance of %s is walkable" % String(map_id))
+
+
 func _count_in(rect: Rect2i, terrain: int) -> int:
 	var n: int = 0
 	for ty: int in range(rect.position.y, rect.end.y):

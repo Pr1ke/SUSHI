@@ -19,6 +19,12 @@ var _cooldown: Dictionary[String, int] = {}
 ## non-clicked repost during its cooldown ([method mark_unreachable]) returns 0.
 func post(job: Job, now_tick: int) -> int:
 	var key: String = job.key()
+	var expired: Array[String] = []
+	for cooldown_key: String in _cooldown:
+		if _cooldown[cooldown_key] <= now_tick:
+			expired.append(cooldown_key)
+	for cooldown_key: String in expired:
+		_cooldown.erase(cooldown_key)
 	for id: int in _jobs:
 		var existing: Job = _jobs[id]
 		if existing.key() != key:
@@ -27,7 +33,7 @@ func post(job: Job, now_tick: int) -> int:
 			existing.owner_only = true
 			existing.priority = job.priority
 		return existing.id
-	if not job.owner_only and _cooldown.get(key, 0) > now_tick:
+	if not job.owner_only and _cooldown.has(key):
 		return 0
 	job.id = _next_id
 	_next_id += 1
@@ -58,18 +64,18 @@ func size() -> int:
 ## Gives job [param id] to staff member [param staff_id]. False when the job is
 ## gone or already reserved.
 func reserve(id: int, staff_id: int) -> bool:
-	var job: Job = _jobs.get(id, null)
-	if job == null or job.reserved_by != 0:
+	var j: Job = _jobs.get(id, null)
+	if j == null or j.reserved_by != 0:
 		return false
-	job.reserved_by = staff_id
+	j.reserved_by = staff_id
 	return true
 
 
 ## Frees job [param id] again (reserved_by = 0).
 func release(id: int) -> void:
-	var job: Job = _jobs.get(id, null)
-	if job != null:
-		job.reserved_by = 0
+	var j: Job = _jobs.get(id, null)
+	if j != null:
+		j.reserved_by = 0
 
 
 ## Removes job [param id] (done).
@@ -80,47 +86,47 @@ func complete(id: int) -> void:
 ## Removes job [param id] as unreachable and cools the key down until
 ## `now_tick + retry_ticks` (clicked jobs are exempt).
 func mark_unreachable(id: int, now_tick: int, retry_ticks: int) -> void:
-	var job: Job = _jobs.get(id, null)
-	if job == null:
+	var j: Job = _jobs.get(id, null)
+	if j == null:
 		return
-	if not job.owner_only:
-		_cooldown[job.key()] = now_tick + retry_ticks
+	if not j.owner_only:
+		_cooldown[j.key()] = now_tick + retry_ticks
 	_jobs.erase(id)
 
 
 ## True when the Owner has an unreserved clicked job to do.
 func has_open_clicked() -> bool:
 	for id: int in _jobs:
-		var job: Job = _jobs[id]
-		if job.owner_only and job.reserved_by == 0:
+		var entry: Job = _jobs[id]
+		if entry.owner_only and entry.reserved_by == 0:
 			return true
 	return false
 
 
-## The best job for staff member [param staff_id] at [param from] on [param map_id]:
+## The best job for staff member [param _staff_id] at [param from] on [param map_id]:
 ## - the Owner, with an open clicked job: the unreserved owner_only job with the
 ##   LOWEST id, on any map (click order);
 ## - otherwise: among unreserved jobs on [param map_id] that are not owner_only and
 ##   fit [param role] (or have no role), the highest priority, then the smallest
 ##   Manhattan distance to [param from], then the lowest id.
 ## Null when there is none.
-func best_for(staff_id: int, role: StringName, is_owner: bool, map_id: StringName, from: Vector2i) -> Job:
+func best_for(_staff_id: int, role: StringName, is_owner: bool, map_id: StringName, from: Vector2i) -> Job:
 	var all: Array[Job] = jobs()
 	if is_owner and has_open_clicked():
-		for job: Job in all:
-			if job.owner_only and job.reserved_by == 0:
-				return job
+		for entry: Job in all:
+			if entry.owner_only and entry.reserved_by == 0:
+				return entry
 	var best: Job = null
-	for job: Job in all:
-		if job.map_id != map_id or job.owner_only or job.reserved_by != 0:
+	for candidate: Job in all:
+		if candidate.map_id != map_id or candidate.owner_only or candidate.reserved_by != 0:
 			continue
-		if not (is_owner or job.role == role or job.role == &""):
+		if not (is_owner or candidate.role == role or candidate.role == &""):
 			continue
-		if best == null or job.priority > best.priority \
-				or (job.priority == best.priority and _distance(job, from) < _distance(best, from)) \
-				or (job.priority == best.priority and _distance(job, from) == _distance(best, from)
-						and job.id < best.id):
-			best = job
+		if best == null or candidate.priority > best.priority \
+				or (candidate.priority == best.priority and _distance(candidate, from) < _distance(best, from)) \
+				or (candidate.priority == best.priority and _distance(candidate, from) == _distance(best, from)
+						and candidate.id < best.id):
+			best = candidate
 	return best
 
 

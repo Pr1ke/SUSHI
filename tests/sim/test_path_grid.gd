@@ -68,9 +68,9 @@ func test_find_path_after_a_change_uses_the_new_layout() -> void:
 
 
 func test_snap_start_and_reachable_goal() -> void:
-	var snapped: Vector2i = grid.snap_start(Vector2i(5, 2))
-	assert_true(grid.is_walkable(snapped))
-	assert_true(absi(snapped.x - 5) <= 1 and absi(snapped.y - 2) <= 1)
+	var snapped_cell: Vector2i = grid.snap_start(Vector2i(5, 2))
+	assert_true(grid.is_walkable(snapped_cell))
+	assert_true(absi(snapped_cell.x - 5) <= 1 and absi(snapped_cell.y - 2) <= 1)
 	var goals: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 1), Vector2i(6, 2)]
 	var path: Array[Vector2i] = grid.reachable_goal(Vector2i(4, 2), goals)
 	assert_false(path.is_empty())

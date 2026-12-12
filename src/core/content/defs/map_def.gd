@@ -33,6 +33,8 @@ var plot_size: int = 0
 var start: bool = false
 ## Tile the camera looks at first.
 var start_focus: Vector2i = Vector2i.ZERO
+## Tile where staff appear and leave (M1-06); start_focus when absent.
+var staff_entrance: Vector2i = Vector2i(-1, -1)
 ## Terrain, row-major, one [enum WorldGrid.Terrain] value per tile.
 var terrain: PackedByteArray = PackedByteArray()
 ## Named areas (GDD §7 zones), zone id → rect. Informational for now.
@@ -67,6 +69,11 @@ static func read(r: ContentEntryReader) -> MapDef:
 	var focus: PackedInt32Array = r.int_list("start_focus", 2, false)
 	if focus.size() == 2:
 		def.start_focus = Vector2i(focus[0], focus[1])
+	var entrance: PackedInt32Array = r.int_list("staff_entrance", 2, false)
+	if entrance.size() == 2:
+		def.staff_entrance = Vector2i(entrance[0], entrance[1])
+	else:
+		def.staff_entrance = def.start_focus
 	def._read_zones(r)
 	def._read_plots(r)
 	for sub: ContentEntryReader in r.objects("start_structures", false):
