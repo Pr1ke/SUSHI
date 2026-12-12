@@ -151,3 +151,31 @@ func test_rice_cooker_wants_shari_only_when_low_and_opening_near() -> void:
 	assert_true(KitchenStations.wants_shari(world, cooker), "5 shari, opening within the prep lead")
 	world.clock.skip_to_time_of_day(3, 0)
 	assert_false(KitchenStations.wants_shari(world, cooker), "03:00 is far from opening")
+
+
+## Only raw dishes need fresh ingredients: kappa maki (veg) takes cucumber at 30.
+func test_a_cooked_or_veg_dish_takes_older_ingredients() -> void:
+	var r: RestaurantState = _restaurant()
+	var maki: MachineState = _station(&"maki_station")
+	_ticket(r, &"kappa_maki")
+	_fill(maki, &"cucumber", 1, 30.0)
+	_fill(maki, &"nori_sheet", 1)
+	_fill(maki, &"shari", 1)
+	assert_eq(KitchenStations.pick_dish(world, r, maki), &"kappa_maki")
+
+
+## An assembler's status follows its dishes (M1-11): no demand is IDLE (not a
+## warning), demand without inputs is NO_INPUT, a dish it can make is IDLE until
+## its cook job is posted, then NO_STAFF while nobody has reserved the job.
+func test_station_status_follows_demand_and_inputs() -> void:
+	var r: RestaurantState = _restaurant()
+	var nigiri: MachineState = _station(&"nigiri_station")
+	assert_eq(KitchenStations.status(world, nigiri), MachineState.IDLE, "no demand: idle, no warning")
+	_ticket(r, &"salmon_nigiri")
+	assert_eq(KitchenStations.status(world, nigiri), MachineState.NO_INPUT, "an order but no salmon")
+	_fill(nigiri, &"salmon_portion", 1)
+	_fill(nigiri, &"shari", 1)
+	assert_eq(KitchenStations.status(world, nigiri), MachineState.IDLE, "makeable, no job yet")
+	JobProducers.scan(world, StaffSystem.of(world).board, world.content.balance().staff)
+	assert_not_null(KitchenStations.own_job(world, nigiri), "the cook job is posted")
+	assert_eq(KitchenStations.status(world, nigiri), MachineState.NO_STAFF, "the job waits for a cook")

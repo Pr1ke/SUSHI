@@ -287,9 +287,10 @@ func test_fillet_station_and_rice_mill_are_machines() -> void:
 		assert_ne(MachineSystem.of(w).machine_at(w, NewGame.FARM, spot), null, "%s registers" % def_id)
 	for m: MachineState in MachineSystem.of(w).machines():
 		# Empty machines: no recipe has its inputs. NO_STAFF comes only when the
-		# machine can run and its operate job is open (design §2 rule 4).
-		assert_eq(m.status, MachineState.NO_INPUT,
-				"the empty %s reports no input, got %s" % [m.def_id, m.status])
+		# machine can run and its operate job is open (design §2 rule 4). Kitchen
+		# stations make dishes to order (M1-11): with nothing ordered they idle.
+		var expected: StringName = MachineState.IDLE if KitchenStations.is_assembler(w, m) else MachineState.NO_INPUT
+		assert_eq(m.status, expected, "the empty %s reports %s, got %s" % [m.def_id, expected, m.status])
 
 
 ## The first tile of the farm whose [param size] footprint is free, on owned land

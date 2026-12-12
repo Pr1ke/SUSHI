@@ -72,6 +72,8 @@ static func status(world: SimWorld, system: MachineSystem, m: MachineState) -> S
 		# OUTPUT_FULL until its hauls empty the output.
 		if m.progress_min > 0.0 and system.can_run_now(world, m.id) == "":
 			return MachineState.WORKING
+	if KitchenStations.is_assembler(world, m):
+		return KitchenStations.status(world, m)   # dishes to order (M1-11)
 	var any_inputs: bool = false
 	var any_runnable: bool = false
 	for r: RecipeDef in world.content.recipes_in_group(def.recipe_group):

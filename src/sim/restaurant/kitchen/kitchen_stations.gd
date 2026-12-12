@@ -77,13 +77,41 @@ static func has_dish_inputs(world: SimWorld, m: MachineState, dish: StringName) 
 		return false
 	var b: BalanceDef = world.content.balance()
 	for ing: ItemAmount in def.ingredients:
-		# Hold-only items (decay "none", such as shari) never spoil, so they count
-		# at any freshness; everything else needs freshness >= freshness_raw_min.
-		var id: ItemDef = world.content.item(ing.item)
-		var raw_min: float = b.freshness_raw_min if id == null or id.decay != &"none" else 0.0
-		if m.input.count(ing.item, 0, raw_min, b) < ing.qty:
+		if m.input.count(ing.item, 0, min_freshness(world, def, ing.item), b) < ing.qty:
 			return false
 	return true
+
+
+## The lowest freshness a stack of [param item] needs to go into [param dish]
+## (design M1-11 §5): [member BalanceDef.freshness_raw_min] for the decaying
+## ingredients of a raw dish, 0 otherwise (hold-only items such as shari, and
+## every ingredient of a cooked or veg dish).
+static func min_freshness(world: SimWorld, dish: DishDef, item: StringName) -> float:
+	if not dish.has_tag(&"raw"):
+		return 0.0
+	var def: ItemDef = world.content.item(item)
+	if def != null and def.decay == &"none":
+		return 0.0
+	return world.content.balance().freshness_raw_min
+
+
+## The status of assembler [param m] when no cook is working at it (design M1-11
+## §4 on M1-08's rules): a dish it can make now is IDLE, or NO_STAFF while its
+## cook job waits unreserved; demand for its dishes without the inputs is
+## NO_INPUT; no demand at all is IDLE (plates are made to order).
+static func status(world: SimWorld, m: MachineState) -> StringName:
+	var r: RestaurantState = restaurant_of(world, m)
+	if r == null:
+		return MachineState.IDLE
+	var own: Job = own_job(world, m)
+	var own_id: int = own.id if own != null else 0
+	if not pick_dish(world, r, m, own_id).is_empty():
+		return MachineState.NO_STAFF if own != null and own.reserved_by == 0 else MachineState.IDLE
+	var want: Dictionary = KitchenDemand.of(world, r, own_id)
+	for recipe: RecipeDef in recipes_for(world, r, m):
+		if DataRead.as_int(want.get(recipe.id, 0)) > 0 and not has_dish_inputs(world, m, recipe.id):
+			return MachineState.NO_INPUT
+	return MachineState.IDLE
 
 
 ## The dish of [param m]'s station to make now: the dish of
