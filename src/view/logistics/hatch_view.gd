@@ -46,8 +46,11 @@ const STOCK_EVENTS: Array[StringName] = [
 var _world: SimWorld = null
 ## The stock crate models.
 var _stock: Array[Node3D] = []
-## The crates sliding out of the hatch, each {"node", "from", "to", "t"}.
-var _sliding: Array[Dictionary] = []
+## The crates sliding out of the hatch (parallel arrays, in spawn order).
+var _slide_nodes: Array[Node3D] = []
+var _slide_from: Array[Vector3] = []
+var _slide_to: Array[Vector3] = []
+var _slide_t: Array[float] = []
 
 
 func _ready() -> void:
@@ -113,25 +116,27 @@ func crate_count() -> int:
 
 ## Number of crates sliding out (tests).
 func sliding_count() -> int:
-	return _sliding.size()
+	return _slide_nodes.size()
 
 
 ## Advances the sliding crates by [param delta] seconds (`_process`; tests call
 ## it directly).
 func update_sliding(delta: float) -> void:
-	var keep: Array[Dictionary] = []
-	for s: Dictionary in _sliding:
-		var node: Node3D = s.get("node", null) as Node3D
-		if node == null:
-			continue
-		s["t"] = float(s.get("t", 0.0)) + delta
-		var k: float = clampf(float(s["t"]) / SLIDE_SECONDS, 0.0, 1.0)
-		node.position = (s.get("from", Vector3.ZERO) as Vector3).lerp(s.get("to", Vector3.ZERO) as Vector3, k)
+	var i: int = 0
+	while i < _slide_nodes.size():
+		var node: Node3D = _slide_nodes[i]
+		var t: float = _slide_t[i] + delta
+		var k: float = clampf(t / SLIDE_SECONDS, 0.0, 1.0)
+		node.position = _slide_from[i].lerp(_slide_to[i], k)
 		if k >= 1.0:
 			node.free()
+			_slide_nodes.remove_at(i)
+			_slide_from.remove_at(i)
+			_slide_to.remove_at(i)
+			_slide_t.remove_at(i)
 			continue
-		keep.append(s)
-	_sliding = keep
+		_slide_t[i] = t
+		i += 1
 
 
 ## Reacts to one batch of sim events (SimDriver.ticks_advanced): rebuilds on
@@ -140,7 +145,7 @@ func update_sliding(delta: float) -> void:
 func handle_events(events: Array[SimEvent]) -> void:
 	var structures_changed: bool = false
 	var stock_changed: bool = false
-	var slid: Array[Dictionary] = []
+	var arrivals: Array[SimEvent] = []
 	for e: SimEvent in events:
 		if e.type == &"structure_placed" or e.type == &"structure_removed":
 			if StringName(DataRead.as_string(e.data.get("map"))) == map_id:
@@ -148,9 +153,7 @@ func handle_events(events: Array[SimEvent]) -> void:
 		elif e.type == DockSystem.EVENT_CRATE_ARRIVED:
 			var h: HatchState = _hatch()
 			if h != null and e.entity == h.id:
-				var s: Dictionary = _slide_out(e)
-				if not s.is_empty():
-					slid.append(s)
+				arrivals.append(e)
 				stock_changed = true
 		elif STOCK_EVENTS.has(e.type):
 			if (e.type == Inventory.EVENT_PUT or e.type == Inventory.EVENT_TAKEN) \
@@ -159,22 +162,26 @@ func handle_events(events: Array[SimEvent]) -> void:
 			stock_changed = true
 	if structures_changed or stock_changed:
 		rebuild()
-	for s: Dictionary in slid:
-		_sliding.append(s)
+	for e: SimEvent in arrivals:
+		_slide_out(e)
 
 
-## The slide of one crate of [param e], or {} when none was made. A rebuild of
+## The slide of one crate of [param e], or false when none was made. A rebuild of
 ## the same batch frees the children, so the node is created here and added to
 ## the view afterwards.
-func _slide_out(e: SimEvent) -> Dictionary:
-	if _sliding.size() >= MAX_SLIDING:
-		return {}
+func _slide_out(e: SimEvent) -> bool:
+	if _slide_nodes.size() >= MAX_SLIDING:
+		return false
 	var item: StringName = StringName(DataRead.as_string(e.data.get("item")))
 	var node: Node3D = _crate_model(item)
 	if node == null:
-		return {}
+		return false
 	node.position = SLIDE_FROM
-	return {"node": node, "from": SLIDE_FROM, "to": SLIDE_TO, "t": 0.0}
+	_slide_nodes.append(node)
+	_slide_from.append(SLIDE_FROM)
+	_slide_to.append(SLIDE_TO)
+	_slide_t.append(0.0)
+	return true
 
 
 ## A crate model for [param item], or null when the model is missing.
@@ -196,11 +203,12 @@ func _clear(list: Array) -> void:
 
 ## Frees and empties the sliding crates.
 func _clear_sliding() -> void:
-	for s: Dictionary in _sliding:
-		var node: Node3D = s.get("node", null) as Node3D
-		if node != null:
-			node.free()
-	_sliding.clear()
+	for node: Node3D in _slide_nodes:
+		node.free()
+	_slide_nodes.clear()
+	_slide_from.clear()
+	_slide_to.clear()
+	_slide_t.clear()
 
 
 func _on_ticks_advanced(_ticks: int, events: Array[SimEvent]) -> void:
