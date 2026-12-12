@@ -25,7 +25,7 @@ This is the **manual rung**: cooks, porters and servers walk. There are no kitch
 - **View:** `HeldItemModels.PLATE_MODELS` (salmon_nigiri) and `BeanAnimator.CARRY_PLATE`.
 
 ## 2. Data
-- **`data/dishes.json`:** `tamago_nigiri` gets `"unlock": "K1"` (card). The M1 start menu is salmon_nigiri and kappa_maki.
+- **`data/dishes.json`:** remove `tamago_nigiri` (card: it moves to K1). `research.json` is empty and ids are lower_snake_case, so `"unlock": "K1"` can't validate. Its ingredients are out of date as well: CONTENT §7 now makes it from a tamago slice (mixer → oven). M3 brings it back with the research tree and that chain; its CONTENT §7 row stays, marked K1. The M1 menu is salmon_nigiri and kappa_maki. Update the tests that list the dishes.
 - **`data/machines.json`:**
   - The three kitchen stations get `"operator_role": "cook"`.
   - The rice cooker gets `"operator_minutes": 2`: the cook loads it for 2 minutes, then it runs the remaining 38 minutes alone.
@@ -115,9 +115,24 @@ This is the **manual rung**: cooks, porters and servers walk. There are no kitch
 - **Alerts** (events with `{map, alert}` on change, plus the list in `r.alerts`): `no_clean_plates` (a station has demand but no clean plate), `pass_full`, `no_cook` (an assembler has demand and an unreserved cook job for 10 minutes), `no_server` (the same for serve jobs).
 
 ## 9. Fast-forward
-- The kitchen runs in the 1-minute sub-steps of M1-10's restaurant FF.
-- The staff jobs in FF run through `StaffFastForward` (M1-06), which already finishes jobs through `JobWork.finish`. Make sure that the two-leg cook and serve jobs finish there: leg 0 and then leg 1 within one FF job slot.
-- FF income vs live income (TECH §7, 75–100%) is M1-15's acceptance. M1-11 only makes sure FF serves customers at all, with a test that 2 hours of FF at lunch sell plates.
+- The kitchen runs in the 1-minute sub-steps of M1-10's restaurant FF. **`world.tick` doesn't move inside those sub-steps**, so restaurant timers count minutes themselves: `Plate.age_min`, the group's `wait_min` for ticket time and the stub pass, never `world.tick − made_tick`.
+- **The problem with the M1-06 staff FF:**
+  - `StaffSystem.fast_forward` (JOBS 1000) runs before `RestaurantSystem.fast_forward` (1100).
+  - `StaffFastForward.run` scans the board once and does every member's jobs at the start of the 30-minute step.
+  - So a ticket ordered in a step's sub-steps would be cooked one step later and served two steps later. That's 30–60 minutes, against a 45-minute serve limit.
+- **So restaurant staff work inside the sub-steps:**
+  - `StaffFastForward.run` still handles shifts and transfers for everyone, but skips the work loop of members whose map is a restaurant map.
+  - Each restaurant sub-step, after `KitchenPass.step` and `CustomerFlow.step`:
+    - `JobProducers` scans that map only (a `scan_map` helper)
+    - each on-shift member on the map takes jobs with a budget of `1 × ff_efficiency` minutes
+    - a job that costs more than the budget is still done, and its excess becomes the member's `ff_debt_min` (saved; 0 by default). A member with debt pays it from later budgets before it takes the next job.
+  - The two-leg cook, serve and clear jobs finish both legs in one go (`StaffFastForward.do_job` already does).
+- FF income vs live income (TECH §7, 75–100%) is M1-15's acceptance. M1-11 makes sure FF serves customers at a plausible rate, with a test that 2 hours of FF at lunch serve at least half the plates live play serves.
+
+## Changes made while writing P05b
+- **Plate age:** `Plate.age_min` (saved), advanced by the restaurant step. Pass timeouts use it.
+- **A full pass:** a plate that finds the pass full on arrival is wasted (`wasted.plates += 1`, `dirty_at_wash += 1`). The assembler rule counts plates on the way, so this is rare. It replaces the 2-minute grace of §4.
+- **One cook job per station:** the dish is chosen when the job is posted (`payload.dish`) and checked again at leg 0. If it can't be made any more, the best dish now is made; otherwise the job fails.
 
 ## 10. Tests (acceptance)
 - **50 orders** from a stocked hatch (salmon_portion 40, shari via the rice cooker from rice 20 + vinegar 10, cucumber and nori 20), the Owner plus 1 cook and 1 server, starting weekday 11:00:
@@ -137,7 +152,7 @@ This is the **manual rung**: cooks, porters and servers walk. There are no kitch
 
 ## Packet plan
 - **P05a:** data and state:
-  - `tamago_nigiri` to K1; `MachineDef.operator_role`/`operator_minutes`; `KitchenTuning`; Plate and the RestaurantState kitchen fields with save; `Ticket.taken`; `StaffMember.plate`
+  - remove `tamago_nigiri` (design §2); `MachineDef.operator_role`/`operator_minutes`; `KitchenTuning`; Plate and the RestaurantState kitchen fields with save; `Ticket.taken`; `StaffMember.plate`
   - shari hold in `Freshness`; compost eject from machines; the waste bin buffer and the hatch returns; filtered-storage preference in the generic haul
   - `KitchenDemand` and sold out, with their tests
 - **P05b:** stations:
