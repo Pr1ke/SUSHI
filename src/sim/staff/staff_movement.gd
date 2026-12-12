@@ -118,7 +118,7 @@ static func finish(system: StaffSystem, world: SimWorld, m: StaffMember) -> void
 
 ## Puts whatever [param m] carries down as loose crates (nothing is lost) and
 ## forgets the haul leg.
-static func drop_carry(system: StaffSystem, world: SimWorld, m: StaffMember) -> void:
+static func drop_carry(_system: StaffSystem, world: SimWorld, m: StaffMember) -> void:
 	if m.carry.is_empty():
 		return
 	Inventory.drop_loose(world, m.map_id, m.cell(), m.carry, m.id)

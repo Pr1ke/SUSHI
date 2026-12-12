@@ -12,7 +12,7 @@ extends RefCounted
 ## Counts the transfer down; at 0 the member appears on [member StaffMember.transfer_to]
 ## ([method MapDoors.arrival_tile]) and carries on: to the job when it is on that
 ## map, to the next hop otherwise, or home (IDLE) when it has no job.
-static func step(system: StaffSystem, world: SimWorld, m: StaffMember, tuning: StaffTuning, dt_min: float) -> void:
+static func step(system: StaffSystem, world: SimWorld, m: StaffMember, _tuning: StaffTuning, dt_min: float) -> void:
 	m.transfer_left_min -= dt_min
 	if m.transfer_left_min > 0.0:
 		return
@@ -56,7 +56,7 @@ static func arrive_end(system: StaffSystem, world: SimWorld, m: StaffMember) -> 
 
 ## StaffTransfer.arrive_home: the countdown starts here and the member is hidden
 ## from this tick on ([method StaffTransfer.step] moves it at 0).
-static func arrive_home(system: StaffSystem, world: SimWorld, m: StaffMember, to_map: StringName,
+static func arrive_home(_system: StaffSystem, world: SimWorld, m: StaffMember, to_map: StringName,
 		tuning: StaffTuning) -> void:
 	var from: StringName = m.map_id
 	m.state = StaffMember.TRANSFER
@@ -66,7 +66,7 @@ static func arrive_home(system: StaffSystem, world: SimWorld, m: StaffMember, to
 
 ## True when the Owner is idle on a map away from home, has no open clicked job
 ## anywhere and nothing to do on this map: it heads home through the door.
-static func should_return_home(system: StaffSystem, world: SimWorld, m: StaffMember) -> bool:
+static func should_return_home(system: StaffSystem, _world: SimWorld, m: StaffMember) -> bool:
 	return m.is_owner() and m.state == StaffMember.IDLE and m.map_id != m.home_map \
 			and not system.board.has_open_clicked() \
 			and system.board.best_for(m.id, m.role, true, m.map_id, m.cell()) == null

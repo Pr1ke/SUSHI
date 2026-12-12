@@ -47,7 +47,6 @@ func test_the_owner_crosses_to_the_shack_for_a_clicked_job_and_comes_back() -> v
 	var o: StaffMember = _owner(world)
 	assert_eq(o.map_id, NewGame.FARM)
 	assert_eq(o.home_map, NewGame.FARM)
-	var staff: StaffSystem = StaffSystem.of(world)
 	var saw_door: bool = false
 	var transfer_ticks: int = 0
 	var seen_left: int = 0

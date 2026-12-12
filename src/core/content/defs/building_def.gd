@@ -102,9 +102,9 @@ static func read(r: ContentEntryReader) -> BuildingDef:
 				r.error(field, "only applies to storage buildings")
 	def._read_logistics(r)
 	def._read_water(r)
-	var entry: PackedInt32Array = r.int_list("entry", 2, false)
-	if entry.size() == 2:
-		def.entry = Vector2i(entry[0], entry[1])
+	var entry_offset: PackedInt32Array = r.int_list("entry", 2, false)
+	if entry_offset.size() == 2:
+		def.entry = Vector2i(entry_offset[0], entry_offset[1])
 	if r.has("entry") and def.kind != &"restaurant":
 		r.error("entry", "only applies to restaurant buildings")
 	if def.kind == &"plot":
