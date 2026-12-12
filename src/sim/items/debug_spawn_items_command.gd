@@ -1,8 +1,9 @@
 class_name DebugSpawnItemsCommand
 extends SimCommand
 ## Debug and scenarios: creates items at a tile. They go into the buffers of the
-## structure there (a storage, respecting its capacity and filters), and
-## whatever doesn't fit lands as loose crates on the tile.
+## structure there (a storage, respecting its capacity and filters, or the
+## export dock's inbox), and whatever doesn't fit lands as loose crates on the
+## tile.
 ## [codeblock]
 ## {"type": "debug_spawn_items", "args": {"map": "farm", "x": 60, "y": 118,
 ##   "item": "salmon_portion", "qty": 24, "grade": 1, "freshness": 100}}
@@ -59,6 +60,9 @@ func validate(world: SimWorld) -> String:
 ## See [method SimCommand.apply].
 func apply(world: SimWorld) -> void:
 	StorageSystem.of(world).storage_at(world, map_id, cell)
+	var docks: DockSystem = DockSystem.of(world)
+	if docks != null:
+		docks.dock_at(world, map_id, cell)
 	var stack: ItemStack = ItemStack.of(item, qty, grade, freshness)
 	Inventory.put_at(world, map_id, cell, stack)
 	if not stack.is_empty():

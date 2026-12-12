@@ -1,7 +1,7 @@
 extends GutTest
 ## M0-08: the placeholder structure view draws one box per structure of the
 ## farm and follows world changes. M1-02: tanks have their real view
-## (TanksView), so they get no box.
+## (TanksView), so they get no box. M1-17: the export dock has DockView.
 
 
 func test_one_box_per_structure_without_a_real_view() -> void:
@@ -12,7 +12,8 @@ func test_one_box_per_structure_without_a_real_view() -> void:
 	var farm: WorldGrid = run.world.map(&"farm")
 	var tanks: int = farm.structures_of(&"round_tank").size()
 	assert_gt(tanks, 0, "the scenario has tanks")
-	assert_eq(view.box_count(), farm.structure_count() - tanks, "every structure but the tanks")
+	var docks: int = farm.structures_of(DockSystem.DOCK_DEF).size()
+	assert_eq(view.box_count(), farm.structure_count() - tanks - docks, "every structure but the tanks and the dock")
 	var tank: PlacedStructure = farm.structures_of(&"round_tank")[0]
 	assert_null(view.get_node_or_null("round_tank_%d" % tank.id), "tanks are drawn by TanksView")
 	var pump: PlacedStructure = farm.structures_of(&"well_pump")[0]
