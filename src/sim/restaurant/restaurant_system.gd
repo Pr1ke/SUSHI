@@ -199,17 +199,11 @@ func fast_forward(world: SimWorld, dt_min: float) -> void:
 ## for the dishes that changed. Called every scan tick and once per fast-forward
 ## step, never per sub-step.
 func _update_sold_out(world: SimWorld, map_id: StringName, r: RestaurantState) -> void:
-	# Only once the restaurant has stock to judge: a map with no item at all
-	# (a plain interior the test worlds build) would otherwise mark the whole
-	# menu sold out and stop every order. The kitchen line fills it.
-	var stocked: bool = false
-	for b: ItemBuffer in Inventory.buffers_on(world, map_id):
-		if not b.is_empty():
-			stocked = true
-			break
-	if not stocked:
-		return
-	var out: Array[StringName] = KitchenDemand.sold_out(world, r)
+	# The debug stub pass (M1-10) stands for an always-stocked kitchen: nothing
+	# is sold out while it serves.
+	var out: Array[StringName] = []
+	if r.stub_pass.is_empty():   # the debug stub pass stands for an always-stocked kitchen
+		out = KitchenDemand.sold_out(world, r)
 	for dish: StringName in r.sold_out:
 		if not out.has(dish):
 			world.events.push(KitchenDemand.EVENT_BACK, EntityStore.NONE, {"map": String(map_id), "dish": String(dish)})

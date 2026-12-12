@@ -78,6 +78,7 @@ func test_a_full_visit() -> void:
 
 ## Without a stub pass the group walks out after serve_wait_max_minutes.
 func test_walkout_without_stub() -> void:
+	CustomerTestSupport.stock_shack(world)   # no dish sold out (M1-11)
 	var before_coins: int = CustomerTestSupport.coins(world)
 	var g: CustomerGroup = CustomerTestSupport.spawn(world, &"local", 1)
 	var wait_max: float = world.content.balance().customers.serve_wait_max_minutes
@@ -95,6 +96,7 @@ func test_walkout_without_stub() -> void:
 ## pass: the seated groups keep their seats until they walk out (serve_wait_max),
 ## past the patience of the queued group.
 func test_queue_patience() -> void:
+	CustomerTestSupport.stock_shack(world)   # no dish sold out (M1-11)
 	for i: int in 4:
 		CustomerTestSupport.spawn(world, &"local", 1)   # the counter, seat by seat
 	CustomerTestSupport.spawn(world, &"local", 2)      # the table, both seats

@@ -14,6 +14,16 @@ static func world(world_seed: int = 5) -> SimWorld:
 	return w
 
 
+## Stocks the shack's import hatch with every ingredient of the M1 menu (40
+## units each), so no dish is sold out (M1-11) in tests that run guests without
+## the stub pass. The next scan clears [member RestaurantState.sold_out].
+static func stock_shack(w: SimWorld) -> void:
+	var hatch: HatchState = DockSystem.of(w).hatch_on(SHACK)
+	for item: StringName in [&"salmon_portion", &"shari", &"cucumber", &"nori_sheet"]:
+		hatch.stock.add(ItemStack.of(item, 40))
+	restaurant(w).sold_out = [] as Array[StringName]
+
+
 ## The shack restaurant of [param w].
 static func restaurant(w: SimWorld) -> RestaurantState:
 	return RestaurantSystem.of(w).restaurant(SHACK)
