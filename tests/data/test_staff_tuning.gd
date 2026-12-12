@@ -38,6 +38,7 @@ func test_staff_section_reads_every_field() -> void:
 	assert_eq(s.restaurant_shift_margin_minutes, 60)
 	assert_eq(s.job_priority[&"clicked"], 100)
 	assert_eq(s.job_priority[&"haul"], 30)
+	assert_eq(s.job_priority[&"operate"], 45, "the operate job's priority (design M1-08 §3)")
 	assert_eq(s.work_minutes[&"harvest_tank"], 10.0)
 	assert_eq(s.work_minutes[&"feed"], 2.0)
 	assert_eq(s.hire_candidates.size(), 6)

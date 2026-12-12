@@ -45,7 +45,7 @@ var work_minutes: Dictionary[StringName, float] = {}
 var hire_candidates: Array[StaffCandidateDef] = []
 
 ## Job types with a priority in [member job_priority], in file order.
-const PRIORITY_KEYS: Array[StringName] = [&"clicked", &"feed", &"harvest_tank", &"harvest_plot", &"water", &"flood", &"haul"]
+const PRIORITY_KEYS: Array[StringName] = [&"clicked", &"feed", &"harvest_tank", &"harvest_plot", &"operate", &"water", &"flood", &"haul"]
 ## Job types with a work time in [member work_minutes], in file order.
 const WORK_KEYS: Array[StringName] = [&"feed", &"harvest_tank", &"plant", &"harvest_plot", &"water", &"flood", &"haul"]
 
