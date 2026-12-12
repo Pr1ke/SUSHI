@@ -93,10 +93,17 @@ func test_structure_removed_takes_the_model_away() -> void:
 	var world: SimWorld = _world_with_fillet()
 	_view.show_world(world)
 	var station: PlacedStructure = world.map(NewGame.FARM).structures_of(&"fillet_station")[0]
-	_view.handle_events([SimEvent.new(&"structure_removed", station.id,
-			{"map": String(NewGame.FARM), "def": "fillet_station"})])
+	var id: int = station.id
+	world.step()
+	GridTestSupport.run(world, RemoveStructureCommand.new(NewGame.FARM, id))
+	assert_eq(world.map(NewGame.FARM).structure(id), null, "the grid dropped it")
+	var events: Array[SimEvent] = []
+	for e: SimEvent in world.events.of_type(&"structure_removed"):
+		events.append(e)
+	assert_eq(events.size(), 1, "one removal event")
+	_view.handle_events(events)
 	assert_eq(_view.model_count(), 0, "the model is gone")
-	assert_null(_view.model_of(station.id), "and the lookup is empty")
+	assert_null(_view.model_of(id), "and the lookup is empty")
 
 
 ## A fake `machine_status` event for structure [param id].
