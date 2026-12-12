@@ -122,6 +122,10 @@ func test_supplier_delivers_hatch_items_into_the_hatch_stock_never_returns() -> 
 	assert_eq(h.returns.units(), 0, "the returns buffer stays empty (hidden from the supplier)")
 	assert_eq(_dock().return_bay.units(&"rice"), 0, "nothing came back")
 	assert_eq(SupplierSystem.of(world).delivered(&"rice"), 40, "the supplier counts the delivery")
+	# The dock sends what the stock holds; the rice never comes back as a return.
+	_ticks(300)
+	assert_eq(_dock().return_bay.units(), 0, "the hatch stock never turns into returns")
+	assert_eq(DockSystem.of(world).returned_total(), 0, "no return events either")
 
 
 func test_removing_the_dock_drops_its_crates_as_loose() -> void:
@@ -136,6 +140,30 @@ func test_removing_the_dock_drops_its_crates_as_loose() -> void:
 	_ticks(1)
 	assert_null(DockSystem.of(world).dock(dock_id), "the dock state is gone")
 	assert_eq(Inventory.total_units(world, &"rice"), 200, "both docks' crates lie loose on the farm")
+
+
+## A new world with one export dock and its hatch in a plain interior map
+## ("kitchen", linked to the dock), no other structures: the hatch can be
+## removed there, unlike the shack's fixed one (test_docks).
+func _dock_hatch_world() -> SimWorld:
+	var w: SimWorld = NewGame.create_world(11)
+	var farm: WorldGrid = w.map(NewGame.FARM)
+	for s: PlacedStructure in farm.structures():
+		if s.def_id != &"supply_crate":
+			farm.remove_structure(s.id)
+	var kitchen: WorldGrid = WorldGrid.new(&"kitchen", Vector2i(8, 8), WorldGrid.KIND_INTERIOR, 4)
+	for y: int in 8:
+		for x: int in 8:
+			kitchen.set_terrain(x, y, WorldGrid.Terrain.FLOOR)
+	w.add_map(kitchen)
+	var dock_id: int = -1
+	for s: PlacedStructure in farm.structures():
+		if s.def_id == &"export_dock":
+			dock_id = s.id
+			s.interior_map_id = &"kitchen"
+	assert_ne(dock_id, -1, "the farm keeps its export dock")
+	w.step()   # sync: the dock links to the kitchen, the hatch registers there
+	return w
 
 
 ## Places a second export dock on free farmland and returns its id (-1 on failure).
