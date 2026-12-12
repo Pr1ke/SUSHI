@@ -38,7 +38,7 @@ Run the tests and the whole suite.
 
 ## Step 3: final checks. Commit message `M1-06: acceptance sweep`
 - `run_lint` passes.
-- The full suite shows only the 15 known view failures.
+- The full suite passes completely, and `run_lint` passes.
 - Every class, every public function and every command `_init` in `src/sim/staff/` has a `##` doc comment. `QueueOwnerJobCommand._init` has none yet. Class references use `[ClassName]` style.
 - Every new file is under 400 lines. List the line counts of `src/sim/staff/*.gd` in your report.
 - In the report, write a "Notes for next agent" draft for the M1-06 card (the orchestrator edits the card):

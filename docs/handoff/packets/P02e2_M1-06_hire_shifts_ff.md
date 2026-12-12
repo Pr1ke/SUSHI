@@ -92,5 +92,5 @@ Run the tests, then the whole suite. Commit.
 - Use no randomness, and keep everything in sorted order.
 
 ## When you're done
-- Pass criteria: the full suite shows only the 15 known view failures.
+- Pass criteria: the full suite passes completely, and `run_lint` passes.
 - Write `docs/handoff/reports/P02e2.md`.

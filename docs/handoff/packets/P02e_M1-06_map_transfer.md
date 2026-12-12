@@ -8,6 +8,10 @@ Design: `docs/handoff/design/M1-06_jobs_staff.md` §5. Everything you need is re
 
 Ordinary staff never change maps (GDD §11).
 
+**State of the branch:** P02d and P02d-2 are done.
+- Hauling works in two legs (`StaffMember.leg`, `JobWork.CONTINUE`), and `JobProducers` posts work on its own while `StaffSystem.auto_jobs` is true.
+- Carried crates are put down whenever a member loses its job (`_drop_carry`). Keep that true for every new path you add, such as a transfer that fails.
+
 Write the tests first. Commit after each step.
 
 ## Decisions (binding)
@@ -76,7 +80,9 @@ static func entry_tile(world: SimWorld, s: PlacedStructure) -> Vector2i
 - **Returning home:** at an assignment round, an Owner who is `IDLE`, with `m.map_id != m.home_map`, no `board.has_open_clicked()` and `best_for(...)` returning null on this map, sets `transfer_to = next_hop(map, home)` and walks to the exit tile (no job).
 - **`characters_on`-style queries:** add `func members_on(map_id) -> Array[StaffMember]` (by id). It skips members in `TRANSFER`, because they are between maps.
 
-**New test `tests/integration/test_owner_crossing.gd`** **(card acceptance)**. Use `NewGame.create_world(8)` and step once.
+**Where the code goes.** `staff_system.gd` is about 360 lines already. Put the TRANSFER countdown, the arrival on the new map and the return-home decision in a new file, `src/sim/staff/staff_transfer.gd` (`class_name StaffTransfer extends RefCounted`, static functions that take `(system: StaffSystem, world: SimWorld, m: StaffMember, tuning: StaffTuning)`). `StaffSystem` calls them from `_act`, `_arrive` and `_assign`. Keep `staff_system.gd` under 400 lines.
+
+**New test `tests/integration/test_owner_crossing.gd`** **(card acceptance)**. Use `NewGame.create_world(8)` and step once. **Set `StaffSystem.of(world).auto_jobs = false` in all three tests** with the comment `# M1-06: this test is about the crossing, not the Owner's chores`. Since P02d the Owner does farm chores by itself, so without the flag it would wander off to feed the tank and never come straight back.
 1. `test_the_owner_crosses_to_the_shack_for_a_clicked_job_and_comes_back`:
    - The clicked job must be valid on the shack. Use a `plant`-free kind that works on the interior: put 10 rice loose on the shack at (6, 8) and post an **owner_only haul job** straight on the board, with `Job.make(Job.HAUL, NewGame.SHACK, 0, Vector2i(6, 8), tuning, true, payload)`, where the payload targets the shack fridge (`to_owner` = the fridge's id, `to` = its origin, `role` = "loose", `item` = "rice"). Clicked hauls aren't a UI feature; this only drives the crossing.
    - Step up to 3 game hours, recording the Owner's `map_id` and state each tick. Then assert, in order:
@@ -100,5 +106,7 @@ Run the tests, then the whole suite. Commit.
 - Don't touch the view.
 
 ## When you're done
-- Pass criteria: the full suite shows only the 15 known view failures.
+- Pass criteria:
+  - the full suite passes completely (no known failures any more)
+  - `run_lint` passes
 - Write `docs/handoff/reports/P02e.md`.
