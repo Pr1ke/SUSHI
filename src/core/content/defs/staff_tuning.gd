@@ -23,6 +23,9 @@ var map_transfer_minutes: float = 0.0
 var skill_speed_step: float = 0.0
 ## Refill a feed hopper when it falls below this share of its capacity.
 var feed_refill_below: float = 0.0
+## Post an auto-harvest job once at least this share of a tank's cohort is at
+## the species' market weight (M1-06, CONTENT 1).
+var auto_harvest_share: float = 0.0
 ## Jobs one fast-forward step of [method SimSystem.fast_forward] advances.
 var ff_jobs_per_step: int = 0
 
@@ -59,6 +62,7 @@ static func read(r: ContentEntryReader) -> StaffTuning:
 	t.map_transfer_minutes = r.req_float("map_transfer_minutes", 0.0, 120.0)
 	t.skill_speed_step = r.req_float("skill_speed_step", 0.0, 1.0)
 	t.feed_refill_below = r.req_float("feed_refill_below", 0.0, 1.0)
+	t.auto_harvest_share = r.req_float("auto_harvest_share", 0.0, 1.0, true)
 	t.ff_jobs_per_step = r.req_int("ff_jobs_per_step", 0, 100)
 	t._read_nested(r)
 	return t

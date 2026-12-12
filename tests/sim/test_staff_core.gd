@@ -137,6 +137,45 @@ func test_walking_speed_matches_the_data() -> void:
 	assert_eq(m.cell(), Vector2i(12, 10), "it arrived on the job cell")
 
 
+func test_a_building_placed_on_the_goal_tile_makes_the_member_replan() -> void:
+	# M1-06 review fix: a path cell that stopped being walkable (here: the goal
+	# cell itself, covered by a new shelf) makes the member re-plan instead of
+	# walking into the building. The haul then fails at the end (no payload);
+	# that is expected here.
+	var grid: WorldGrid = world.map(GridTestSupport.MAP)
+	grid.set_plot_owned(grid.plot_of(12, 10), true)   # the shelf needs owned land
+	assert_true(grid.is_plot_owned(grid.plot_of(12, 10)) and grid.is_tile_owned(12, 10),
+			"the plot holding the goal tile is owned")
+	var m: StaffMember = _member(&"porter", Vector2i(4, 10))
+	var goal: Vector2i = Vector2i(12, 10)
+	_post(Job.HAUL, goal)                    # target_id 0, walkable cell: goals == [goal]
+	for i: int in 25:                       # halfway along the 8 tiles
+		world.step()
+	assert_eq(m.state, StaffMember.WALKING, "it is still on the way")
+	var placed: String = GridTestSupport.run(world, PlaceStructureCommand.new(GridTestSupport.MAP,
+			&"storage_shelf", goal))
+	assert_eq(placed, "", "the shelf goes up on the goal tile")
+	var structure: PlacedStructure = null
+	if placed.is_empty():
+		structure = world.map(GridTestSupport.MAP).structure(
+				world.map(GridTestSupport.MAP).occupant(WorldGrid.Layer.BUILDING, goal.x, goal.y))
+	assert_ne(structure, null)
+	var shelf: Rect2i = Rect2i()
+	if structure != null:
+		shelf = structure.rect()
+	var never_on_shelf: bool = true
+	var worked_next_to_it: bool = false
+	for i: int in 150:
+		if shelf.has_point(m.cell()):
+			never_on_shelf = false
+		if m.state == StaffMember.WORKING \
+				and absi(m.cell().x - goal.x) + absi(m.cell().y - goal.y) == 1:
+			worked_next_to_it = true
+		world.step()
+	assert_true(never_on_shelf, "the member never steps onto the shelf")
+	assert_true(worked_next_to_it, "it re-plans and works on a tile next to the shelf")
+
+
 func test_skill_makes_work_faster() -> void:
 	# One feed job per member, in its own world: the job's cell is where its member
 	# stands, so the path is one cell and only the work time is counted.

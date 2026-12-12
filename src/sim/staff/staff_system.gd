@@ -185,6 +185,7 @@ func _act(world: SimWorld, m: StaffMember, tuning: StaffTuning, dt_min: float) -
 				_finish(world, m)
 		_:
 			if m.job_id != 0 and board.job(m.job_id) == null:
+				_drop_carry(world, m)       # the job vanished: the carry goes down, nothing is lost
 				m.job_id = 0
 				m.path.clear()
 
@@ -230,13 +231,14 @@ func _assign(world: SimWorld, m: StaffMember) -> void:
 	world.events.push(&"job_started", goal.id, {"staff": m.id, "kind": String(goal.kind)})
 
 
-## Asks the planner for a path from the member to its job's goals again.
+## Asks the planner for a path from the member to its job's goals again (the
+## goals of the leg the member is on, [member StaffMember.leg]).
 func _request(world: SimWorld, m: StaffMember) -> void:
 	var work: Job = board.job(m.job_id)
 	if work == null:
 		m.state = StaffMember.IDLE
 		return
-	var goals: Array[Vector2i] = JobWork.goals(world, work, planner.grid(world, m.map_id), m.cell())
+	var goals: Array[Vector2i] = JobWork.goals(world, work, planner.grid(world, m.map_id), m.cell(), m.leg)
 	if goals.is_empty():
 		_unreachable(world, m)
 		return
@@ -245,9 +247,9 @@ func _request(world: SimWorld, m: StaffMember) -> void:
 
 
 ## Walks up to [param budget] tiles along the path. A path cell that stopped being
-## walkable mid-way makes the member ask for a new path; the last cell is the
-## job's own tile, which may be solid (a plot, a machine), so arriving there
-## starts the work.
+## walkable mid-way makes the member ask for a new path; [method JobWork.goals]
+## then recomputes the goals, so a goal tile covered by a new building leads to
+## a new one.
 func _walk(world: SimWorld, m: StaffMember, budget: float) -> void:
 	var grid: PathGrid = planner.grid(world, m.map_id)
 	if grid == null:
@@ -255,8 +257,7 @@ func _walk(world: SimWorld, m: StaffMember, budget: float) -> void:
 		return
 	while budget > 0.0 and m.path_index < m.path.size():
 		var next: Vector2i = m.path[m.path_index]
-		var last: bool = m.path_index == m.path.size() - 1
-		if not grid.is_walkable(next) and not last:
+		if not grid.is_walkable(next):
 			_request(world, m)
 			return
 		var centre: Vector2 = Vector2(next) + Vector2(0.5, 0.5)
@@ -295,14 +296,22 @@ func _arrive(world: SimWorld, m: StaffMember) -> void:
 
 
 ## The work time is up: the effect runs, the job leaves the board, the member is
-## idle again.
+## idle again. A haul pickup returns [constant JobWork.CONTINUE]: the member
+## keeps the job (still reserved), turns to leg 1 and walks to the drop goals.
 func _finish(world: SimWorld, m: StaffMember) -> void:
 	var work: Job = board.job(m.job_id)
 	if work == null:
+		_drop_carry(world, m)
 		m.state = StaffMember.IDLE
 		m.job_id = 0
 		return
 	var reason: String = JobWork.finish(world, work, m)
+	if reason == JobWork.CONTINUE:
+		m.leg = 1
+		m.path.clear()
+		m.path_index = 0
+		_request(world, m)
+		return
 	if reason.is_empty():
 		world.events.push(&"job_done", work.id)
 	else:
@@ -310,9 +319,20 @@ func _finish(world: SimWorld, m: StaffMember) -> void:
 				{"staff": m.id, "kind": String(work.kind), "reason": reason})
 	board.complete(work.id)
 	m.job_id = 0
+	m.leg = 0
 	m.state = StaffMember.IDLE
 	m.path.clear()
 	m.path_index = 0
+
+
+## Puts whatever [param m] carries down as loose crates (nothing is lost) and
+## forgets the haul leg.
+func _drop_carry(world: SimWorld, m: StaffMember) -> void:
+	if m.carry.is_empty():
+		return
+	Inventory.drop_loose(world, m.map_id, m.cell(), m.carry, m.id)
+	m.carry = [] as Array[ItemStack]
+	m.leg = 0
 
 
 ## Nobody can reach the job: it is cooled down on the board and the member is

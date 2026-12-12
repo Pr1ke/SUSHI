@@ -110,6 +110,7 @@
     "walk_tiles_per_min": 1.33, "path_requests_per_tick": 20, "assign_interval_ticks": 5,
     "scan_interval_ticks": 25, "max_posts_per_scan": 50, "unreachable_retry_minutes": 30,
     "map_transfer_minutes": 2, "skill_speed_step": 0.1, "feed_refill_below": 0.5, "ff_jobs_per_step": 6,
+    "auto_harvest_share": 0.5,
     "farm_shift": {"from": "06:00", "to": "18:00"}, "restaurant_shift_margin_minutes": 60,
     "job_priority": {"clicked": 100, "feed": 60, "harvest_tank": 50, "harvest_plot": 50, "water": 40, "flood": 40, "haul": 30},
     "work_minutes": {"feed": 2, "harvest_tank": 10, "plant": 0.5, "harvest_plot": 0.5, "water": 3, "flood": 3, "haul": 0.5},

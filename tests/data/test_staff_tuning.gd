@@ -32,6 +32,7 @@ func test_staff_section_reads_every_field() -> void:
 	assert_eq(s.skill_speed_step, 0.1)
 	assert_eq(s.feed_refill_below, 0.5)
 	assert_eq(s.ff_jobs_per_step, 6)
+	assert_eq(s.auto_harvest_share, 0.5)
 	assert_eq(s.farm_shift.start_minute, 360)
 	assert_eq(s.farm_shift.end_minute, 1080)
 	assert_eq(s.restaurant_shift_margin_minutes, 60)
