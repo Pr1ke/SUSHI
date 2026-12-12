@@ -16,7 +16,7 @@ extends RefCounted
 
 ## Section ids, in file order. Every one must be present exactly once.
 const SECTIONS: Array[StringName] = [&"economy", &"restaurant", &"freshness", &"quality", &"crops", &"livestock",
-		&"storage", &"wages"]
+		&"storage", &"wages", &"staff"]
 ## Quality grades from worst to best (CONTENT §6).
 const GRADES: Array[StringName] = [&"C", &"B", &"A", &"S"]
 ## Staff roles that draw a wage (M1-06 may add roles here and in the data).
@@ -130,6 +130,10 @@ var wage_per_day: Dictionary[StringName, int] = {}
 ## Wage growth per skill level above 1 (GDD §11: wages scale with skill).
 var wage_skill_step: float = 0.0
 
+# staff
+## Staff, jobs and pathing tuning (M1-06, CONTENT §1).
+var staff: StaffTuning = StaffTuning.new()
+
 
 ## The multiplier of [param grade] (1.0 for an unknown grade).
 func grade_multiplier(grade: StringName) -> float:
@@ -205,6 +209,8 @@ func read_section(r: ContentEntryReader) -> void:
 					wage_per_day[role] = roles.req_int(String(role), 0)
 				roles.finish()
 			wage_skill_step = r.req_float("wage_skill_step", 0.0, 2.0)
+		&"staff":
+			staff = StaffTuning.read(r)
 		_:
 			var names: PackedStringArray = []
 			for section: StringName in SECTIONS:

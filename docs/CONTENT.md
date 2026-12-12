@@ -13,6 +13,11 @@ Units: time is in **game time**, money in **coins (c)**, and food in **portions*
 | Season (M5) | 7 days. A year is 28 days, about 9.3 real hours |
 | Default opening hours | 11:00–14:30 and 17:00–22:00 |
 | Owner map transfer | 2 game minutes through a restaurant door |
+| Staff walking speed | 1.33 tiles per game minute (1.6 tiles per real second at 1×) |
+| Path requests | At most 20 served per tick; the rest wait in a queue |
+| Farm shift | 06:00–18:00. Restaurant staff: one hour before opening to one hour after closing |
+| Work times | Feed 2 min, harvest a tank 10 min, water or flood 3 min, plant or harvest 0.5 min per tile, haul 0.5 min per pickup and per drop. Each skill level above 1 works 10% faster |
+| Job priorities | Clicked (Owner) 100, feed 60, harvest 50, water and flood 40, haul 30 |
 | Speeds | Pause, 1×, 2×, 4× |
 | Starting coins | 20,000 c |
 | Offline catch-up | On; capped at 8 real hours; efficiency factor 0.85 (TECH §7) |
