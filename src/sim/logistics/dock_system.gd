@@ -103,6 +103,22 @@ func dock(id: int) -> DockState:
 	return _docks.get(id, null)
 
 
+## The dock covering [param cell] of [param map_id], or null. Registers the
+## docks and hatches of a world no tick has run in yet, and a dock placed
+## earlier this tick (commands run before this system), like
+## [method StorageSystem.storage_at].
+func dock_at(world: SimWorld, map_id: StringName, cell: Vector2i) -> DockState:
+	_sync(world)
+	var grid: WorldGrid = world.map(map_id)
+	if grid == null or not grid.in_bounds(cell.x, cell.y):
+		return null
+	var s: PlacedStructure = grid.structure(grid.occupant(WorldGrid.Layer.BUILDING, cell.x, cell.y))
+	if s == null or s.def_id != DOCK_DEF:
+		return null
+	_ensure_dock(world, map_id, s)
+	return _docks[s.id]
+
+
 ## The hatch with the lowest structure id on [param map_id], or null.
 func hatch_on(map_id: StringName) -> HatchState:
 	var best: int = -1
