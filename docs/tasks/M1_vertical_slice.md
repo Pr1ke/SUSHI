@@ -380,7 +380,7 @@ Notes for next agent:
 ---
 
 ### M1-08 · Processing v1 (machine framework)
-Status: todo · Branch: — · Workstream: FARM · Depends on: M1-05, M1-06
+Status: in-progress · Branch: task/M1-08-machines · Workstream: FARM · Depends on: M1-05, M1-06
 Read: GDD §8.4 · CONTENT §4 (fillet station, rice mill)
 
 Build:
