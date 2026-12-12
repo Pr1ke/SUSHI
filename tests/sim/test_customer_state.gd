@@ -167,7 +167,8 @@ func test_a_restaurant_state_with_customers_round_trips() -> void:
 	assert_eq(back.reviews[0].low, &"seat")
 	assert_eq(back.stats.revenue, 1500.0)
 	assert_eq(back.sold_out, [&"salmon_nigiri"])
-	assert_eq(back.stub_pass["minutes"], 5.0)
+	var stub_minutes: float = back.stub_pass["minutes"]
+	assert_eq(stub_minutes, 5.0)
 	assert_eq(back.arrival_minute, 725)
 
 
@@ -188,9 +189,9 @@ func test_an_old_dict_without_customer_keys_loads_empty() -> void:
 
 
 func test_price_of_returns_the_base_price() -> void:
-    var r: RestaurantState = RestaurantState.new()
-    r.menu = [&"kappa_maki", &"salmon_nigiri"]
-    var dish: DishDef = world.content.dish(r.menu[0])
-    assert_not_null(dish)
-    assert_eq(r.price_of(world, dish.id), dish.base_price)
-    assert_eq(r.price_of(world, &"no_such_dish"), 0)
+	var r: RestaurantState = RestaurantState.new()
+	r.menu = [&"kappa_maki", &"salmon_nigiri"]
+	var dish: DishDef = world.content.dish(r.menu[0])
+	assert_not_null(dish)
+	assert_eq(r.price_of(world, dish.id), dish.base_price)
+	assert_eq(r.price_of(world, &"no_such_dish"), 0)
