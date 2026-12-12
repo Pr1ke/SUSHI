@@ -60,6 +60,10 @@ var path_index: int = 0
 var work_left_min: float = 0.0
 ## What the agent carries (hauling, P02d).
 var carry: Array[ItemStack] = []
+## A kitchen plate the agent carries (M1-11: a cook to the pass, a server to a
+## customer); null when it carries no plate. A member carries either a crate
+## ([member carry]) or a plate, never both.
+var plate: Plate = null
 ## The leg of a haul job the agent is on: 0 = pick up, 1 = drop off.
 var leg: int = 0
 ## True when the last job was unreachable; cleared when the next job starts.
@@ -104,7 +108,8 @@ func begin_tick() -> void:
 
 
 ## JSON-safe dict of the member (positions and [member work_left_min] through
-## [class ExactFloat], [member carry] through [method ItemStack.to_save_dict]).
+## [class ExactFloat], [member carry] through [method ItemStack.to_save_dict],
+## [member plate] through [method Plate.to_dict] or null).
 func to_dict() -> Dictionary:
 	var path_list: Array = []
 	for step: Vector2i in path:
@@ -112,6 +117,9 @@ func to_dict() -> Dictionary:
 	var carry_list: Array = []
 	for stack: ItemStack in carry:
 		carry_list.append(stack.to_save_dict())
+	var plate_data: Variant = null
+	if plate != null:
+		plate_data = plate.to_dict()
 	return {
 		"id": id,
 		"role": String(role),
@@ -130,6 +138,7 @@ func to_dict() -> Dictionary:
 		"path_index": path_index,
 		"work_left_min": ExactFloat.encode(work_left_min),
 		"carry": carry_list,
+		"plate": plate_data,
 		"leg": leg,
 		"alert": alert,
 		"look_seed": look_seed,
@@ -167,6 +176,8 @@ static func from_dict(d: Dictionary) -> StaffMember:
 	var carry_list: Array = DataRead.as_array(d.get("carry", []))
 	for entry: Variant in carry_list:
 		m.carry.append(ItemStack.from_dict(DataRead.as_dict(entry)))
+	if d.get("plate") != null:
+		m.plate = Plate.from_dict(DataRead.as_dict(d.get("plate")))
 	m.leg = DataRead.as_int(d.get("leg", 0))
 	m.alert = DataRead.as_bool(d.get("alert", false))
 	m.look_seed = DataRead.as_int(d.get("look_seed", 0))

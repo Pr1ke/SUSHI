@@ -15,11 +15,14 @@ var member: int = 0
 var tick: int = 0
 ## Per-restaurant ticket id, from [member RestaurantState.next_ticket].
 var id: int = 0
+## True when a server has taken a plate for it (M1-11 design §3): the ticket
+## then no longer counts as open demand ([KitchenDemand.of]).
+var taken: bool = false
 
 
 ## JSON-safe form.
 func to_dict() -> Dictionary:
-	return {"id": id, "dish": String(dish), "group": group, "member": member, "tick": tick}
+	return {"id": id, "dish": String(dish), "group": group, "member": member, "tick": tick, "taken": taken}
 
 
 ## Rebuilds a ticket from [method to_dict] output.
@@ -30,4 +33,5 @@ static func from_dict(d: Dictionary) -> Ticket:
 	t.group = DataRead.as_int(d.get("group"))
 	t.member = DataRead.as_int(d.get("member"))
 	t.tick = DataRead.as_int(d.get("tick"))
+	t.taken = DataRead.as_bool(d.get("taken"))
 	return t

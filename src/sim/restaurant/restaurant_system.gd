@@ -326,6 +326,7 @@ static func create(world: SimWorld, grid: WorldGrid) -> RestaurantState:
 		if dish.unlock == &"start":
 			r.menu.append(dish.id)
 	r.surfaces = InteriorSurfaces.new(grid.size)
+	r.clean_plates = world.content.balance().kitchen.start_clean_plates
 	if def != null:
 		for i: int in def.start_surface_ids.size():
 			var surface: SurfaceDef = world.content.surface(def.start_surface_ids[i])
@@ -342,6 +343,9 @@ func _sync(world: SimWorld) -> void:
 	_seen_maps = world.maps.size()
 	for map_id: StringName in world.map_ids():
 		ensure(world, map_id)
+	for r: RestaurantState in _restaurants.values():
+		if r.clean_plates < 0:   # an old save without the kitchen fields
+			r.clean_plates = world.content.balance().kitchen.start_clean_plates
 
 
 func _update_open(world: SimWorld) -> void:

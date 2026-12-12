@@ -49,6 +49,31 @@ var arrival_scale: float = 1.0
 ## Test seam: when above 0, [method CustomerSatisfaction.review] keeps the newest
 ## this many reviews instead of [member CustomerTuning.reviews_kept].
 var reviews_kept_override: int = 0
+## Most [member ticket_minutes] kept.
+const TICKET_MINUTES_KEPT: int = 200
+
+# --- kitchen (M1-11, design §3) ---------------------------------------------------
+## Finished plates waiting on the pass, at most
+## [member KitchenTuning.pass_slots] (P05b appends, P05c's servers take).
+var pass_plates: Array[Plate] = []
+## Clean plates at the wash station (starts at
+## [member KitchenTuning.start_clean_plates]; washed plates add to it).
+var clean_plates: int = 0
+## Dirty plates at a seating structure, by its structure id (CLEAR jobs carry
+## them to the wash station).
+var dirty_at_seats: Dictionary[int, int] = {}
+## Dirty plates at the wash station (WASH jobs clean them).
+var dirty_at_wash: int = 0
+## Game minutes from order to serve of the last served tickets (the newest
+## last, at most 200), for the ticket-time metric.
+var ticket_minutes: Array[float] = []
+## Units wasted since the save started, by kind: [code]plates[/code],
+## [code]shari[/code] (held rice that spoiled) and [code]other[/code].
+var wasted: Dictionary[StringName, int] = {"plates": 0, "shari": 0, "other": 0}
+## The active kitchen alerts (design §8: [code]no_clean_plates[/code],
+## [code]pass_full[/code], [code]no_cook[/code], [code]no_server[/code]);
+## P05c fills them.
+var alerts: Array[StringName] = []
 
 
 ## JSON-safe form.
@@ -68,6 +93,17 @@ func to_dict() -> Dictionary:
 	var sold: Array = []
 	for d: StringName in sold_out:
 		sold.append(String(d))
+	var plate_list: Array = []
+	for p: Plate in pass_plates:
+		plate_list.append(p.to_dict())
+	var alert_list: Array = []
+	for a: StringName in alerts:
+		alert_list.append(String(a))
+	var seat_map: Dictionary = {}
+	for seat_id: int in dirty_at_seats:
+		seat_map["%d" % seat_id] = dirty_at_seats[seat_id]
+	var waste_map: Dictionary = {"plates": wasted.get(&"plates", 0),
+			"shari": wasted.get(&"shari", 0), "other": wasted.get(&"other", 0)}
 	return {
 		"map": String(map_id),
 		"name": name,
@@ -85,6 +121,13 @@ func to_dict() -> Dictionary:
 		"arrival_minute": arrival_minute,
 		"arrival_scale": ExactFloat.encode(arrival_scale),
 		"reviews_kept_override": reviews_kept_override,
+		"pass_plates": plate_list,
+		"clean_plates": clean_plates,
+		"dirty_at_seats": seat_map,
+		"dirty_at_wash": dirty_at_wash,
+		"ticket_minutes": ExactFloat.encode_array(PackedFloat64Array(ticket_minutes)),
+		"wasted": waste_map,
+		"alerts": alert_list,
 	}
 
 
@@ -98,8 +141,9 @@ static func from_dict(data: Dictionary) -> RestaurantState:
 		r.menu.append(DataRead.as_string_name(value))
 	r.is_open = DataRead.as_bool(data.get("open"))
 	r.surfaces = InteriorSurfaces.from_dict(DataRead.as_dict(data.get("surfaces")))
-	for value: Variant in DataRead.as_array(data.get("groups")):
-		r.groups.append(CustomerGroup.from_dict(DataRead.as_dict(value)))
+	if data.get("groups") != null:
+		for value: Variant in DataRead.as_array(data.get("groups")):
+			r.groups.append(CustomerGroup.from_dict(DataRead.as_dict(value)))
 	for value: Variant in DataRead.as_array(data.get("tickets")):
 		r.tickets.append(Ticket.from_dict(DataRead.as_dict(value)))
 	r.next_ticket = DataRead.as_int(data.get("next_ticket"), 1)
@@ -112,6 +156,28 @@ static func from_dict(data: Dictionary) -> RestaurantState:
 	r.arrival_minute = DataRead.as_int(data.get("arrival_minute"), -1)
 	r.arrival_scale = ExactFloat.decode(data.get("arrival_scale")) if data.has("arrival_scale") else 1.0
 	r.reviews_kept_override = DataRead.as_int(data.get("reviews_kept_override"), 0)
+	var raw: Variant = data.get("ticket_minutes")
+	if typeof(raw) == TYPE_STRING:
+		for value: float in str(raw).hex_decode().to_float64_array():
+			r.ticket_minutes.append(value)
+	else:
+		for value: Variant in DataRead.as_array(raw):
+			r.ticket_minutes.append(ExactFloat.decode(value))
+	for value: Variant in DataRead.as_array(data.get("pass_plates")):
+		r.pass_plates.append(Plate.from_dict(DataRead.as_dict(value)))
+	# -1 = an old save without the key: RestaurantSystem._sync fills in the
+	# world's start_clean_plates (from_dict has no world to read the tuning from).
+	r.clean_plates = DataRead.as_int(data.get("clean_plates"), -1)
+	r.dirty_at_wash = DataRead.as_int(data.get("dirty_at_wash"))
+	var seats: Dictionary = DataRead.as_dict(data.get("dirty_at_seats"))
+	for key: Variant in seats:
+		r.dirty_at_seats[int(str(key))] = DataRead.as_int(seats[key])
+	var waste: Dictionary = DataRead.as_dict(data.get("wasted"))
+	r.wasted["plates"] = DataRead.as_int(waste.get("plates"))
+	r.wasted["shari"] = DataRead.as_int(waste.get("shari"))
+	r.wasted["other"] = DataRead.as_int(waste.get("other"))
+	for value: Variant in DataRead.as_array(data.get("alerts")):
+		r.alerts.append(DataRead.as_string_name(value))
 	return r
 
 

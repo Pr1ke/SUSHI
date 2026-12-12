@@ -65,8 +65,10 @@ func test_a_full_visit() -> void:
 	assert_eq(stats.seated, 1, "seated")
 	assert_eq(stats.served_plates, 1, "served_plates")
 	assert_eq(stats.ate, 1, "ate")
-	var price: int = world.content.dish(&"salmon_nigiri").base_price
-	assert_eq(CustomerTestSupport.coins(world) - before_coins, price, "coins up by the dish price")
+	var dish: StringName = g.members[0].dish
+	assert_false(dish.is_empty(), "the guest ordered a dish")
+	var price: int = world.content.dish(dish).base_price
+	assert_eq(CustomerTestSupport.coins(world) - before_coins, price, "coins up by the ordered dish's price")
 	assert_eq(stats.revenue, price, "revenue")
 	var ledger: Ledger = WalletSystem.of(world).ledger
 	assert_eq(ledger.total(&"sales"), price, "a sales ledger entry")
