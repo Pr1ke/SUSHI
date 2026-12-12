@@ -87,8 +87,10 @@ static func arrive(system: StaffSystem, world: SimWorld, m: StaffMember) -> void
 
 
 ## The work time is up: the effect runs, the job leaves the board, the member is
-## idle again. A haul pickup returns [constant JobWork.CONTINUE]: the member
-## keeps the job (still reserved), turns to leg 1 and walks to the drop goals.
+## idle again — or off shift at once when its hours are over
+## ([class StaffShifts], M1-06 §8). A haul pickup returns
+## [constant JobWork.CONTINUE]: the member keeps the job (still reserved), turns
+## to leg 1 and walks to the drop goals.
 static func finish(system: StaffSystem, world: SimWorld, m: StaffMember) -> void:
 	var work: Job = system.board.job(m.job_id)
 	if work == null:
@@ -114,6 +116,8 @@ static func finish(system: StaffSystem, world: SimWorld, m: StaffMember) -> void
 	m.state = StaffMember.IDLE
 	m.path.clear()
 	m.path_index = 0
+	if not StaffShifts.is_on_shift(m, world.clock.minute_of_day_whole()):
+		StaffShifts.step_off_after_job(system, world, m)
 
 
 ## Puts whatever [param m] carries down as loose crates (nothing is lost) and

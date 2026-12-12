@@ -52,6 +52,8 @@ static func arrive_end(system: StaffSystem, world: SimWorld, m: StaffMember) -> 
 		arrive_home(system, world, m, m.transfer_to, world.content.balance().staff)
 		return
 	m.state = StaffMember.IDLE
+	if not StaffShifts.is_on_shift(m, world.clock.minute_of_day_whole()):
+		StaffShifts.step_off_after_job(system, world, m)   # the walk home from a shift ended
 
 
 ## StaffTransfer.arrive_home: the countdown starts here and the member is hidden

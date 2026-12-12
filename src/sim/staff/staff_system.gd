@@ -72,6 +72,7 @@ func add_member(world: SimWorld, role: StringName, skill: int, display_name: Str
 	m.map_id = map_id
 	m.home_map = map_id
 	m.place_at(cell)
+	StaffShifts.assign_shift(world, m)
 	_members[m.id] = m
 	return m
 
@@ -122,7 +123,8 @@ func members() -> Array[StaffMember]:
 func members_on(map_id: StringName) -> Array[StaffMember]:
 	var out: Array[StaffMember] = []
 	for m: StaffMember in members():
-		if m.map_id == map_id and m.state != StaffMember.TRANSFER:
+		if m.map_id == map_id and m.state != StaffMember.TRANSFER \
+				and m.state != StaffMember.OFF_SHIFT:
 			out.append(m)
 	return out
 
@@ -163,6 +165,17 @@ func mark_hired(index: int) -> void:
 		_hired.append(index)
 
 
+## Everyone who is present on [param map_id]: the members of
+## [method members_on] plus those in [constant StaffMember.OFF_SHIFT] (hidden at
+## the staff entrance, M1-06 §8). By ascending id.
+func everyone_on(map_id: StringName) -> Array[StaffMember]:
+	var out: Array[StaffMember] = []
+	for m: StaffMember in members():
+		if m.map_id == map_id and m.state != StaffMember.TRANSFER:
+			out.append(m)
+	return out
+
+
 ## Wages per game day: the sum of [method BalanceDef.wage_for] over every member
 ## (the Owner draws 0). Read by [EconomySystem.total_daily_wages].
 func daily_wages(world: SimWorld) -> int:
@@ -180,15 +193,18 @@ func tick(world: SimWorld, dt_min: float) -> void:
 	if auto_jobs and world.tick % tuning.scan_interval_ticks == 0:
 		JobProducers.scan(world, board, tuning)
 	planner.serve(world, tuning.path_requests_per_tick)
+	var minute_of_day: int = world.clock.minute_of_day_whole()
 	for m: StaffMember in members():
 		m.begin_tick()
+		if StaffShifts.step(self, world, m):
+			continue
 		if m.state == StaffMember.TRANSFER:
 			StaffTransfer.step(self, world, m, tuning, dt_min)
 		else:
 			_act(world, m, tuning, dt_min)
 	if tuning.assign_interval_ticks > 0 and world.tick % tuning.assign_interval_ticks == 0:
 		for m: StaffMember in members():
-			if m.state == StaffMember.IDLE:
+			if m.state == StaffMember.IDLE and StaffShifts.is_on_shift(m, minute_of_day):
 				if StaffTransfer.should_return_home(self, world, m):
 					StaffTransfer.go_home(self, world, m)
 				else:
@@ -275,6 +291,13 @@ func _assign(world: SimWorld, m: StaffMember) -> void:
 	planner.request(m.id, m.map_id, m.cell(), goals)
 	m.state = StaffMember.WAITING_PATH
 	world.events.push(&"job_started", goal.id, {"staff": m.id, "kind": String(goal.kind)})
+
+
+## Asks the planner for a path from the member to [param cell] (no job: a trip to
+## the staff entrance at the end of a shift, [class StaffShifts]).
+func request_cell(world: SimWorld, m: StaffMember, cell: Vector2i) -> void:
+	planner.request(m.id, m.map_id, m.cell(), [cell])
+	m.state = StaffMember.WAITING_PATH
 
 
 ## Asks the planner for a path from the member to its job's goals again (the

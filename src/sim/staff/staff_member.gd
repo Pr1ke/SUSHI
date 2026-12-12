@@ -19,6 +19,10 @@ const WORKING: StringName = &"working"
 ## Between maps: the member walks through a door and is hidden for
 ## [member transfer_left_min] game minutes ([class StaffTransfer], M1-06).
 const TRANSFER: StringName = &"transfer"
+## Past its shift hours: the member walked to the staff entrance and is hidden
+## from [method StaffSystem.members_on] until the shift starts again
+## ([class StaffShifts], M1-06 §8).
+const OFF_SHIFT: StringName = &"off_shift"
 
 ## Entity id (the id in [class EntityStore] and [class StaffSystem.members]).
 var id: int = 0
@@ -60,6 +64,10 @@ var carry: Array[ItemStack] = []
 var leg: int = 0
 ## True when the last job was unreachable; cleared when the next job starts.
 var alert: bool = false
+## First minute of the shift, minutes of the day (inclusive); [member StaffShifts].
+var shift_start: int = 0
+## Last minute of the shift, minutes of the day (exclusive).
+var shift_end: int = 0
 ## Per-agent variation for cosmetic idle animation (view only).
 var look_seed: int = 0
 
@@ -67,6 +75,14 @@ var look_seed: int = 0
 ## True for the free starter agent.
 func is_owner() -> bool:
 	return role == OWNER
+
+
+## True when [param minute_of_day] (0..1439) is inside
+## [[member shift_start], [member shift_end]). The Owner is always on.
+func is_on_shift(minute_of_day: int) -> bool:
+	if is_owner():
+		return true
+	return minute_of_day >= shift_start and minute_of_day < shift_end
 
 
 ## The tile the agent stands on.
@@ -117,6 +133,8 @@ func to_dict() -> Dictionary:
 		"leg": leg,
 		"alert": alert,
 		"look_seed": look_seed,
+		"shift_start": shift_start,
+		"shift_end": shift_end,
 	}
 
 
@@ -152,6 +170,8 @@ static func from_dict(d: Dictionary) -> StaffMember:
 	m.leg = DataRead.as_int(d.get("leg", 0))
 	m.alert = DataRead.as_bool(d.get("alert", false))
 	m.look_seed = DataRead.as_int(d.get("look_seed", 0))
+	m.shift_start = DataRead.as_int(d.get("shift_start", 0))
+	m.shift_end = DataRead.as_int(d.get("shift_end", 0))
 	return m
 
 
