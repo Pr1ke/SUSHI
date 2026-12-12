@@ -253,7 +253,7 @@ Notes for next agent:
 ---
 
 ### M1-06 · Jobs, staff and the Owner (sim)
-Status: todo · Branch: — · Workstream: SYS · Depends on: M0-05, M1-05
+Status: in-progress · Branch: task/M1-06-jobs-staff (stacked on task/M1-17-dock-hatch) · Workstream: SYS · Depends on: M0-05, M1-05
 Read: GDD §6, §11 · TECH §4.4 · D4, D9
 
 Build:
