@@ -23,6 +23,13 @@ const PAYLOAD_TO_OWNER: String = "to_owner"
 const PAYLOAD_TO_ROLE: String = "to_role"
 
 
+## True when [param kind] is a job that works a machine: [constant Job.OPERATE]
+## (an operator machine) or [constant Job.COOK] (a kitchen station, M1-11). Both
+## go through [method MachineSystem.operate] and the operator-minute work time.
+static func is_operate_kind(kind: StringName) -> bool:
+	return kind == Job.OPERATE or kind == Job.COOK
+
+
 ## The instant command that does [param job]'s effect, or null for kinds without
 ## one (haul, and the M1-08/M1-11 kinds).
 static func command_for(job: Job) -> SimCommand:
@@ -48,7 +55,7 @@ static func command_for(job: Job) -> SimCommand:
 static func check(world: SimWorld, job: Job) -> String:
 	if job.kind == Job.HAUL:
 		return ""
-	if job.kind == Job.OPERATE:
+	if JobWork.is_operate_kind(job.kind):
 		var machines: MachineSystem = MachineSystem.of(world)
 		return machines.can_run_now(world, job.target_id) if machines != null else "No machine"
 	var command: SimCommand = command_for(job)
@@ -92,17 +99,22 @@ static func goals(world: SimWorld, job: Job, grid: PathGrid, from: Vector2i, leg
 ## The base work time of [param job] in game minutes:
 ## [member StaffTuning.work_minutes] for its kind, 1.0 when the kind has none.
 ## plant and harvest_plot scale with the tiles they work on (the tuning value
-## is per tile); haul uses the tuning value per leg; operate takes the machine
-## def's [member MachineDef.minutes] (design M1-08 §3).
+## is per tile); haul uses the tuning value per leg; operate and cook take the
+## machine def's [member MachineDef.operator_minutes] when it has them (the
+## operator's time at the machine, design M1-11), else its [member MachineDef.minutes].
 static func work_minutes(world: SimWorld, job: Job, tuning: StaffTuning) -> float:
 	match job.kind:
-		Job.OPERATE:
-			# The machine's own batch time (design M1-08 §3), not the tuning.
+		Job.OPERATE, Job.COOK:
+			# The operator's time at the machine (design M1-11): operator_minutes
+			# when the def has them (the rice cooker: 2 of 40), else the batch time.
 			var machines: MachineSystem = MachineSystem.of(world)
 			var m: MachineState = machines.machine(job.target_id) if machines != null else null
 			if m == null:
 				return tuning.work_minutes.get(job.kind, 1.0)
-			return machines.def_of(world, m).minutes
+			var def: MachineDef = machines.def_of(world, m)
+			if def != null and def.operator_minutes < def.minutes:
+				return def.operator_minutes
+			return def.minutes if def != null else tuning.work_minutes.get(job.kind, 1.0)
 		Job.PLANT:
 			var plot: CropPlot = CropSystem.of(world).plot_at(world, job.map_id, job.cell)
 			if plot == null:
@@ -127,7 +139,7 @@ static func work_minutes(world: SimWorld, job: Job, tuning: StaffTuning) -> floa
 static func finish(world: SimWorld, job: Job, m: StaffMember) -> String:
 	if job.kind == Job.HAUL:
 		return _haul(world, job, m)
-	if job.kind == Job.OPERATE:
+	if JobWork.is_operate_kind(job.kind):
 		var machines: MachineSystem = MachineSystem.of(world)
 		return machines.operate(world, job.target_id) if machines != null else "No machine"
 	var command: SimCommand = command_for(job)

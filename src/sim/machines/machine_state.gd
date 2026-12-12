@@ -44,6 +44,10 @@ var progress_min: float = 0.0
 var status: StringName = IDLE
 ## Batches done since creation (saved, for tests and metrics).
 var batches: int = 0
+## Lowest grade of the stacks the batch under way consumed (design M1-11).
+var batch_grade: int = BalanceDef.GRADES.size() - 1
+## Lowest freshness of the batch under way's decaying inputs (100 when it has none).
+var batch_freshness: float = 100.0
 
 
 ## A machine with empty input and output buffers of [param in_crates] and
@@ -64,7 +68,8 @@ static func create(p_id: int, p_map: StringName, p_origin: Vector2i, p_def_id: S
 func to_dict() -> Dictionary:
 	return {"id": id, "map": String(map_id), "origin": [origin.x, origin.y], "def": String(def_id),
 			"input": input.to_dict(), "output": output.to_dict(), "recipe": String(recipe_id),
-			"progress": ExactFloat.encode(progress_min), "status": String(status), "batches": batches}
+			"progress": ExactFloat.encode(progress_min), "status": String(status), "batches": batches,
+			"batch_grade": batch_grade, "batch_freshness": ExactFloat.encode(batch_freshness)}
 
 
 ## Rebuilds a state from [method to_dict].
@@ -82,4 +87,6 @@ static func from_dict(data: Dictionary) -> MachineState:
 	m.progress_min = ExactFloat.decode(data.get("progress"))
 	m.status = DataRead.as_string_name(data.get("status"), IDLE)
 	m.batches = DataRead.as_int(data.get("batches"))
+	m.batch_grade = clampi(DataRead.as_int(data.get("batch_grade"), BalanceDef.GRADES.size() - 1), 0, BalanceDef.GRADES.size() - 1)
+	m.batch_freshness = ExactFloat.decode(data.get("batch_freshness"), 100.0)
 	return m

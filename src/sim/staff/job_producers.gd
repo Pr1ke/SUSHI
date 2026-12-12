@@ -133,9 +133,10 @@ static func _has_dry_planted_tile(plot: CropPlot) -> bool:
 	return false
 
 
-## The operate jobs of [param map_id]'s machines (M1-08, design §3): every
-## machine that needs an operator and can run a batch now, by id. The job cell
-## is the machine's origin.
+## The operate jobs of [param map_id]'s machines (M1-08, design §3; M1-11):
+## every machine that needs an operator and can run a batch now, by id. The kind
+## is [constant Job.COOK] when the machine's def has [member MachineDef.operator_role]
+## `cook`, else [constant Job.OPERATE]. The job cell is the machine's origin.
 static func _scan_machines(world: SimWorld, board: JobBoard, tuning: StaffTuning, machines: MachineSystem,
 		map_id: StringName) -> int:
 	var posted: int = 0
@@ -146,9 +147,17 @@ static func _scan_machines(world: SimWorld, board: JobBoard, tuning: StaffTuning
 			continue
 		if machines.can_run_now(world, m.id) != "":
 			continue
-		if _post(world, board, tuning, Job.OPERATE, map_id, m.id, m.origin):
+		var kind: StringName = _machine_job_kind(world, m)
+		if _post(world, board, tuning, kind, map_id, m.id, m.origin):
 			posted += 1
 	return posted
+
+
+## The job kind of [param m]: [constant Job.COOK] for a machine whose def's
+## operator role is `cook` (a kitchen station, M1-11), else [constant Job.OPERATE].
+static func _machine_job_kind(world: SimWorld, m: MachineState) -> StringName:
+	var def: MachineDef = MachineSystem.of(world).def_of(world, m)
+	return Job.COOK if def != null and def.operator_role == &"cook" else Job.OPERATE
 
 
 ## The feed hauls of [param map_id]'s machines (M1-08, design §4): for each

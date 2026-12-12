@@ -38,25 +38,33 @@ func order() -> int:
 	return TickOrder.MACHINES
 
 
-## Advances one tick: sync, structure events, then one step per machine.
+## Advances one tick: sync, structure events, then one step per machine. A
+## machine with an unattended batch under way (design M1-11) advances its batch
+## here, operator or not.
 func tick(world: SimWorld, dt_min: float) -> void:
 	_sync(world)
 	_apply_structure_events(world)
 	for m: MachineState in machines():
 		MachineRules.pull_adjacent(world, self, m)
-		_step(world, m, dt_min)
+		if MachineBatches.running(world, m):
+			MachineBatches.advance(world, m, MachineBatches.recipe_of(world, m), dt_min)
+		else:
+			_step(world, m, dt_min)
 		_drop_compost(world, m)
 		_set_status(world, m, MachineRules.status(world, self, m))
 
 
 ## Advances one coarse fast-forward step: machines without an operator run whole
 ## batches in a row (never more than live ticks would, see [_fast_forward]),
-## operator machines wait for their operate job.
+## operator machines wait for their operate job. A machine with an unattended
+## batch under way finishes that batch (design M1-11).
 func fast_forward(world: SimWorld, dt_min: float) -> void:
 	_sync(world)
 	_apply_structure_events(world)
 	for m: MachineState in machines():
-		if not needs_operator(world, m):
+		if MachineBatches.running(world, m):
+			MachineBatches.advance_fast_forward(world, m, MachineBatches.recipe_of(world, m), dt_min)
+		elif not needs_operator(world, m):
 			_fast_forward(world, m, dt_min)
 		_drop_compost(world, m)
 		_set_status(world, m, MachineRules.status(world, self, m))
@@ -168,63 +176,61 @@ func can_run(world: SimWorld, m: MachineState, r: RecipeDef) -> String:
 	return ""
 
 
-## Runs [param r] on [param m]: takes the inputs, makes the outputs (chance
-## outputs through [method SimWorld.rng]), puts them into [member MachineState.output]
-## ([method can_run] guarantees room) and pushes [constant EVENT_BATCH_DONE].
+## Runs [param r] on [param m] (design M1-08 §3): takes the inputs, makes the
+## outputs (chance outputs through [method SimWorld.rng]) with their lowest grade
+## and freshness, puts them into [member MachineState.output] ([method can_run]
+## guarantees room) and pushes [constant EVENT_BATCH_DONE]. The output part is
+## shared with the unattended batch path ([method MachineBatches.finish_outputs]).
 func run_batch(world: SimWorld, m: MachineState, r: RecipeDef) -> void:
 	# The outputs inherit the quality of the stacks this batch CONSUMES, so the
-	# grade and freshness come from what Inventory.take returns, not from what
-	# is left in the buffer (design M1-08 §2).
+	# grade and freshness come from what the buffer's take returns, not from what
+	# is left in it (design M1-08 §2).
 	var grade: int = BalanceDef.GRADES.size() - 1
 	var fresh: float = 100.0
 	for amount: ItemAmount in r.inputs:
 		# The INPUT role only lets the machine itself take (ItemBuffer.can_take),
 		# so the buffer's take does the job and returns the consumed stacks.
-		var taken: Array[ItemStack] = m.input.take(amount.item, amount.qty)
-		for s: ItemStack in taken:
+		for s: ItemStack in m.input.take(amount.item, amount.qty):
 			grade = mini(grade, s.grade)
 			fresh = minf(fresh, s.freshness)
-	var rng: RandomNumberGenerator = world.rng(&"machines")
-	var made: Array[Dictionary] = []
-	var outputs: Dictionary[StringName, int] = {}   # item -> units made (this batch)
-	for amount: ItemAmount in r.outputs:
-		if amount.chance < 1.0 and rng.randf() >= amount.chance:
-			continue
-		# The OUTPUT role only accepts what the machine itself makes: ItemBuffer
-		# .add (the machine's own buffer; Inventory.put refuses OUTPUT buffers).
-		var stack: ItemStack = ItemStack.of(amount.item, amount.qty, grade, fresh)
-		m.output.add(stack)
-		outputs[amount.item] = outputs.get(amount.item, 0) + amount.qty
-	for item: StringName in outputs.keys():
-		made.append({"item": String(item), "qty": outputs[item]})
-	m.recipe_id = &""
-	m.progress_min = 0.0
-	m.batches += 1
-	world.events.push(EVENT_BATCH_DONE, m.id, {"map": String(m.map_id), "recipe": String(r.id), "outputs": made})
+	m.batch_grade = grade
+	m.batch_freshness = fresh
+	MachineBatches.finish_outputs(world, m, r)
+	m.batch_grade = BalanceDef.GRADES.size() - 1
+	m.batch_freshness = 100.0
 
 
 ## [code]""[/code] when the machine [param machine_id] can run a batch now: it
 ## exists and [method pick_recipe] finds a runnable recipe. Otherwise
-## [code]"No machine"[/code], [code]"No input"[/code] or [code]"Output full"[/code].
+## [code]"No machine"[/code], [code]"Busy"[/code] (an unattended batch is under
+## way, design M1-11), [code]"No input"[/code] or [code]"Output full"[/code].
 func can_run_now(world: SimWorld, machine_id: int) -> String:
 	var m: MachineState = machine(machine_id)
 	if m == null:
 		return "No machine"
+	if MachineBatches.running(world, m):
+		return "Busy"
 	var r: RecipeDef = pick_recipe(world, m)
 	if r == null:
 		return "No input"
 	return can_run(world, m, r)
 
 
-## Runs one batch of [param m]'s recipe (design M1-08 §3): [method can_run_now]
-## again, then [method run_batch]. [code]""[/code] on success, the reason
-## otherwise (the job fails and the member waits).
+## Runs one batch of [param m]'s recipe (design M1-08 §3, M1-11): [method
+## can_run_now] again, then [method MachineBatches.start] when the def's
+## [member MachineDef.operator_minutes] are less than its [member MachineDef.minutes]
+## (the operator loads the machine and it runs alone), else [method run_batch].
+## [code]""[/code] on success, the reason otherwise (the job fails and the member waits).
 func operate(world: SimWorld, machine_id: int) -> String:
 	var reason: String = can_run_now(world, machine_id)
 	if not reason.is_empty():
 		return reason
 	var m: MachineState = machine(machine_id)
-	run_batch(world, m, pick_recipe(world, m))
+	var r: RecipeDef = pick_recipe(world, m)
+	var def: MachineDef = def_of(world, m)
+	if def != null and def.operator_minutes < def.minutes:
+		return MachineBatches.start(world, m, r)
+	run_batch(world, m, r)
 	return ""
 
 

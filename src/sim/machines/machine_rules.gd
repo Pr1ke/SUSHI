@@ -15,16 +15,17 @@ static func has_inputs(m: MachineState, r: RecipeDef) -> bool:
 	return true
 
 
-## True when [param m] has an operator at work on it: the board has a
-## [code]Job.OPERATE[/code] for [member MachineState.id] reserved by a member
-## whose state is [constant StaffMember.WORKING]. A world without a
+## True when [param m] has an operator at work on it: the board has an
+## operate-kind job ([constant Job.OPERATE] or [constant Job.COOK], see
+## [method JobWork.is_operate_kind]) for [member MachineState.id] reserved by a
+## member whose state is [constant StaffMember.WORKING]. A world without a
 ## [class StaffSystem] has no operators at all.
 static func operator_working(world: SimWorld, m: MachineState) -> bool:
 	var staff: StaffSystem = StaffSystem.of(world)
 	if staff == null:
 		return false
 	for job: Job in staff.board.jobs():
-		if job.kind != Job.OPERATE or job.reserved_by == 0 or job.target_id != m.id:
+		if not JobWork.is_operate_kind(job.kind) or job.reserved_by == 0 or job.target_id != m.id:
 			continue
 		var member: StaffMember = staff.member(job.reserved_by)
 		if member != null and member.state == StaffMember.WORKING:
@@ -32,14 +33,14 @@ static func operator_working(world: SimWorld, m: MachineState) -> bool:
 	return false
 
 
-## True when the board has an OPERATE job for the machine on [param m]'s map
-## that nobody has reserved yet (design M1-08 §2 rule 4: the NO_STAFF status).
+## True when the board has an unreserved operate-kind job for the machine itself
+## ([member MachineState.id], design M1-08 §2 rule 4: the NO_STAFF status).
 static func operate_job_open(world: SimWorld, m: MachineState) -> bool:
 	var staff: StaffSystem = StaffSystem.of(world)
 	if staff == null:
 		return false
 	for job: Job in staff.board.jobs():
-		if job.kind == Job.OPERATE and job.reserved_by == 0 and job.map_id == m.map_id:
+		if JobWork.is_operate_kind(job.kind) and job.reserved_by == 0 and job.target_id == m.id:
 			return true
 	return false
 
@@ -60,6 +61,9 @@ static func status(world: SimWorld, system: MachineSystem, m: MachineState) -> S
 		return MachineState.IDLE
 	var wants_operator: bool = system.needs_operator(world, m)
 	if wants_operator:
+		# An unattended batch is under way (the operator job started it, M1-11).
+		if MachineBatches.running(world, m):
+			return MachineState.WORKING
 		if operator_working(world, m):
 			return MachineState.WORKING
 	else:
