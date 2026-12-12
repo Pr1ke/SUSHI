@@ -8,10 +8,8 @@ extends RefCounted
 ## Pure functions; [method RestaurantSystem] calls them once per tick and once
 ## per fast-forward step, never per sub-step.
 
-## A menu dish is sold out / back in stock. Entity 0; data [code]map, dish[/code].
-const EVENT_SOLD_OUT: StringName = &"dish_sold_out"
-## Pushed when a dish that was sold out can be ordered again (same data).
-const EVENT_BACK: StringName = &"dish_back"
+## A menu dish is sold out / back in stock: see [constant KitchenDemand.EVENT_SOLD_OUT]
+## and [constant KitchenDemand.EVENT_BACK] (pushed by RestaurantSystem).
 
 
 ## Counts the [constant Freshness.EVENT_SPOILED] events in [param events] of a

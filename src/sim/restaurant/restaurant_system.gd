@@ -157,6 +157,7 @@ func tick(world: SimWorld, dt_min: float) -> void:
 		CustomerFlow.step(world, self, r, dt_min, minute)
 		if scan:
 			KitchenWaste.empty_bin(world, map_id)
+			_update_sold_out(world, map_id, r)
 
 
 ## Same as [method tick]: opening hours are exact at any step length, and the
@@ -189,6 +190,23 @@ func fast_forward(world: SimWorld, dt_min: float) -> void:
 	# world.tick doesn't move inside the step: the bins empty once per step.
 	for map_id: StringName in ids:
 		KitchenWaste.empty_bin(world, map_id)
+		_update_sold_out(world, map_id, _restaurants[map_id])
+
+
+## Recomputes [member RestaurantState.sold_out] of [param map_id] through
+## [method KitchenDemand.sold_out] (design M1-11 §4) and pushes
+## [constant KitchenDemand.EVENT_SOLD_OUT] / [constant KitchenDemand.EVENT_BACK]
+## for the dishes that changed. Called every scan tick and once per fast-forward
+## step, never per sub-step.
+func _update_sold_out(world: SimWorld, map_id: StringName, r: RestaurantState) -> void:
+	var out: Array[StringName] = KitchenDemand.sold_out(world, r)
+	for dish: StringName in r.sold_out:
+		if not out.has(dish):
+			world.events.push(KitchenDemand.EVENT_BACK, EntityStore.NONE, {"map": String(map_id), "dish": String(dish)})
+	for dish: StringName in out:
+		if not r.sold_out.has(dish):
+			world.events.push(KitchenDemand.EVENT_SOLD_OUT, EntityStore.NONE, {"map": String(map_id), "dish": String(dish)})
+	r.sold_out = out
 
 
 ## Counts this tick's or step's spoiled events into the `wasted` of their
