@@ -43,9 +43,9 @@ func tick(world: SimWorld, dt_min: float) -> void:
 	_sync(world)
 	_apply_structure_events(world)
 	for m: MachineState in machines():
-		_pull_adjacent(world, m)
+		MachineRules.pull_adjacent(world, self, m)
 		_step(world, m, dt_min)
-		_set_status(world, m, _status(world, m))
+		_set_status(world, m, MachineRules.status(world, self, m))
 
 
 ## Advances one coarse fast-forward step: machines without an operator run whole
@@ -57,7 +57,7 @@ func fast_forward(world: SimWorld, dt_min: float) -> void:
 	for m: MachineState in machines():
 		if not needs_operator(world, m):
 			_fast_forward(world, m, dt_min)
-		_set_status(world, m, _status(world, m))
+		_set_status(world, m, MachineRules.status(world, self, m))
 
 
 ## See [method ItemHolderSystem.item_buffers]: the machine's input and output.
@@ -136,7 +136,7 @@ func needs_operator(world: SimWorld, m: MachineState) -> bool:
 ## input buffer, or null. (M1-11 replaces the choice with the line's demand.)
 func pick_recipe(world: SimWorld, m: MachineState) -> RecipeDef:
 	for r: RecipeDef in world.content.recipes_in_group(_recipe_group(world, m)):
-		if _has_inputs(m, r):
+		if MachineRules.has_inputs(m, r):
 			return r
 	return null
 
@@ -155,19 +155,11 @@ func _recipe_group(world: SimWorld, m: MachineState) -> StringName:
 	return def.recipe_group if def != null else &""
 
 
-## True when [param m]'s input holds every [param r] input.
-func _has_inputs(m: MachineState, r: RecipeDef) -> bool:
-	for amount: ItemAmount in r.inputs:
-		if m.input.units(amount.item) < amount.qty:
-			return false
-	return true
-
-
 ## [code]""[/code] when [param r] can run on [param m]: the inputs are there and
 ## the output has room for every output at its full qty (chance outputs
 ## included). Otherwise the reason it can't.
 func can_run(world: SimWorld, m: MachineState, r: RecipeDef) -> String:
-	if not _has_inputs(m, r):
+	if not MachineRules.has_inputs(m, r):
 		return "No input"
 	var crate_units: int = world.content.balance().crate_units
 	for amount: ItemAmount in r.outputs:
@@ -211,35 +203,6 @@ func run_batch(world: SimWorld, m: MachineState, r: RecipeDef) -> void:
 	world.events.push(EVENT_BATCH_DONE, m.id, {"map": String(m.map_id), "recipe": String(r.id), "outputs": made})
 
 
-## True when [param m] has an operator at work on it: the board has an
-## [code]Job.OPERATE[/code] for [member MachineState.id] reserved by a member
-## whose state is [constant StaffMember.WORKING]. A world without a
-## [class StaffSystem] has no operators at all.
-func _operator_working(world: SimWorld, m: MachineState) -> bool:
-	var staff: StaffSystem = StaffSystem.of(world)
-	if staff == null:
-		return false
-	for job: Job in staff.board.jobs():
-		if job.kind != Job.OPERATE or job.reserved_by == 0 or job.target_id != m.id:
-			continue
-		var member: StaffMember = staff.member(job.reserved_by)
-		if member != null and member.state == StaffMember.WORKING:
-			return true
-	return false
-
-
-## True when the board has an OPERATE job for [param m] that nobody has
-## reserved yet (design M1-08 §2 rule 4: the NO_STAFF status).
-func _operate_job_open(world: SimWorld, m: MachineState) -> bool:
-	var staff: StaffSystem = StaffSystem.of(world)
-	if staff == null:
-		return false
-	for job: Job in staff.board.jobs():
-		if job.kind == Job.OPERATE and job.reserved_by == 0 and job.map_id == m.map_id:
-			return true
-	return false
-
-
 ## [code]""[/code] when the machine [param machine_id] can run a batch now: it
 ## exists and [method pick_recipe] finds a runnable recipe. Otherwise
 ## [code]"No machine"[/code], [code]"No input"[/code] or [code]"Output full"[/code].
@@ -263,45 +226,6 @@ func operate(world: SimWorld, machine_id: int) -> String:
 	var m: MachineState = machine(machine_id)
 	run_batch(world, m, pick_recipe(world, m))
 	return ""
-
-
-## Pulls from the loose crates around [param m] every [member StaffTuning.scan_interval_ticks]
-## ticks (design M1-08 §4): the ring of tiles around its rect (by row then
-## column), every item a recipe of its group uses, up to the input's room.
-## Through [method Inventory.take] and [method Inventory.put], so nothing is
-## lost. Called from [method tick].
-func _pull_adjacent(world: SimWorld, m: MachineState) -> void:
-	var b: BalanceDef = world.content.balance()
-	var interval: int = maxi(b.staff.scan_interval_ticks, 1)
-	if world.tick % interval != 0:
-		return
-	var group: StringName = _recipe_group(world, m)
-	var wanted: Dictionary[StringName, bool] = {}   # item -> true, insertion-ordered
-	for r: RecipeDef in world.content.recipes_in_group(group):
-		for amount: ItemAmount in r.inputs:
-			wanted[amount.item] = true
-	var def: MachineDef = def_of(world, m)
-	if def == null:
-		return
-	var ring: Rect2i = Rect2(m.origin, def.size).grow(1)
-	var own: Rect2i = Rect2(m.origin, def.size)
-	for y: int in range(ring.position.y, ring.end.y):
-		for x: int in range(ring.position.x, ring.end.x):
-			var cell: Vector2i = Vector2i(x, y)
-			if not ring.has_point(cell) or own.has_point(cell):
-				continue
-			for holder: ItemBuffer in Inventory.holders_at(world, m.map_id, cell):
-				if holder.role != ItemBuffer.LOOSE or holder.closed:
-					continue
-				for item: StringName in wanted.keys():
-					var room: int = Inventory.room(world, m.input, item)
-					if room <= 0:
-						break
-					var stacks: Array[ItemStack] = Inventory.take(world, holder, item, room)
-					for s: ItemStack in stacks:
-						if Inventory.put(world, m.input, s) != s.qty:
-							# No room after all: the rest goes back down (nothing is lost).
-							Inventory.drop_loose(world, m.map_id, cell, [s] as Array[ItemStack], holder.owner_id)
 
 
 # --- internals -------------------------------------------------------------------------
@@ -345,40 +269,6 @@ func _fast_forward(world: SimWorld, m: MachineState, dt_min: float) -> void:
 		run_batch(world, m, r)
 		minutes -= def.minutes
 	m.progress_min = minutes
-
-
-## The status of [param m] now (design M1-08 §2, rules 1..5 in order, for both
-## kinds of machine): WORKING while an operator works on it or its batch runs,
-## OUTPUT_FULL when a recipe has its inputs but none can run, NO_INPUT when no
-## recipe has its inputs, NO_STAFF when an operator machine can run and its
-## operate job is not reserved, IDLE otherwise (an operator is on the way).
-func _status(world: SimWorld, m: MachineState) -> StringName:
-	var def: MachineDef = def_of(world, m)
-	if def == null:
-		return MachineState.IDLE
-	var wants_operator: bool = needs_operator(world, m)
-	if wants_operator:
-		if _operator_working(world, m):
-			return MachineState.WORKING
-	else:
-		# No operator: time run up means a batch is under way; a full output
-		# holds the machine at WORKING until its hauls empty the output.
-		if m.progress_min > 0.0:
-			return MachineState.WORKING
-	var any_inputs: bool = false
-	for r: RecipeDef in world.content.recipes_in_group(def.recipe_group):
-		if not _has_inputs(m, r):
-			continue
-		any_inputs = true
-		if can_run(world, m, r) == "":
-			if wants_operator:
-				return MachineState.IDLE   # runnable: waiting for its operator
-			return MachineState.IDLE   # runnable, waiting for its first tick
-	if any_inputs:
-		return MachineState.OUTPUT_FULL
-	if wants_operator and _operate_job_open(world, m):
-		return MachineState.NO_STAFF
-	return MachineState.NO_INPUT
 
 
 ## Pushes [constant EVENT_STATUS] when the status changed.
