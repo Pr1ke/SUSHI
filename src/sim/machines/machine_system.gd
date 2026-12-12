@@ -43,6 +43,7 @@ func tick(world: SimWorld, dt_min: float) -> void:
 	_sync(world)
 	_apply_structure_events(world)
 	for m: MachineState in machines():
+		_pull_adjacent(world, m)
 		_step(world, m, dt_min)
 		_set_status(world, m, _status(world, m))
 
@@ -138,6 +139,14 @@ func pick_recipe(world: SimWorld, m: MachineState) -> RecipeDef:
 		if _has_inputs(m, r):
 			return r
 	return null
+
+
+## The first recipe of [param m]'s group, by id (whether its inputs are there or
+## not), or null. Feed hauls plan on it (design M1-08 §4).
+func first_recipe(world: SimWorld, m: MachineState) -> RecipeDef:
+	var group: StringName = _recipe_group(world, m)
+	var recipes: Array[RecipeDef] = world.content.recipes_in_group(group)
+	return recipes[0] if not recipes.is_empty() else null
 
 
 ## The group of recipes [param m] runs, [code]&""[/code] when its def has none.
@@ -254,6 +263,45 @@ func operate(world: SimWorld, machine_id: int) -> String:
 	var m: MachineState = machine(machine_id)
 	run_batch(world, m, pick_recipe(world, m))
 	return ""
+
+
+## Pulls from the loose crates around [param m] every [member StaffTuning.scan_interval_ticks]
+## ticks (design M1-08 §4): the ring of tiles around its rect (by row then
+## column), every item a recipe of its group uses, up to the input's room.
+## Through [method Inventory.take] and [method Inventory.put], so nothing is
+## lost. Called from [method tick].
+func _pull_adjacent(world: SimWorld, m: MachineState) -> void:
+	var b: BalanceDef = world.content.balance()
+	var interval: int = maxi(b.staff.scan_interval_ticks, 1)
+	if world.tick % interval != 0:
+		return
+	var group: StringName = _recipe_group(world, m)
+	var wanted: Dictionary[StringName, bool] = {}   # item -> true, insertion-ordered
+	for r: RecipeDef in world.content.recipes_in_group(group):
+		for amount: ItemAmount in r.inputs:
+			wanted[amount.item] = true
+	var def: MachineDef = def_of(world, m)
+	if def == null:
+		return
+	var ring: Rect2i = Rect2(m.origin, def.size).grow(1)
+	var own: Rect2i = Rect2(m.origin, def.size)
+	for y: int in range(ring.position.y, ring.end.y):
+		for x: int in range(ring.position.x, ring.end.x):
+			var cell: Vector2i = Vector2i(x, y)
+			if not ring.has_point(cell) or own.has_point(cell):
+				continue
+			for holder: ItemBuffer in Inventory.holders_at(world, m.map_id, cell):
+				if holder.role != ItemBuffer.LOOSE or holder.closed:
+					continue
+				for item: StringName in wanted.keys():
+					var room: int = Inventory.room(world, m.input, item)
+					if room <= 0:
+						break
+					var stacks: Array[ItemStack] = Inventory.take(world, holder, item, room)
+					for s: ItemStack in stacks:
+						if Inventory.put(world, m.input, s) != s.qty:
+							# No room after all: the rest goes back down (nothing is lost).
+							Inventory.drop_loose(world, m.map_id, cell, [s] as Array[ItemStack], holder.owner_id)
 
 
 # --- internals -------------------------------------------------------------------------
