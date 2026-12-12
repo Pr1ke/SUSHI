@@ -66,6 +66,7 @@ func test_the_same_seed_and_commands_give_the_same_hash() -> void:
 
 func test_save_round_trip_with_livestock_present() -> void:
 	var world: SimWorld = _scenario_world()
+	StaffSystem.of(world).auto_jobs = false   # M1-06: this test is about the save round trip, not the Owner's chores
 	_run_until(world, 36001)
 	var tank_a: TankState = _tank(world, TANK_A)
 	assert_gt(tank_a.output.stacks.size(), 0, "harvested fish wait in the output buffer")

@@ -28,6 +28,10 @@ var board: JobBoard = JobBoard.new()
 var planner: PathPlanner = PathPlanner.new()
 ## The staff members, by ascending id.
 var _members: Dictionary[int, StaffMember] = {}
+## When true (the default), [class JobProducers] posts feed, auto-harvest,
+## water, flood and haul jobs on its own every [member StaffTuning.scan_interval_ticks]
+## ticks. Tests of other systems that a busy Owner would disturb set it to false.
+var auto_jobs: bool = true
 
 
 ## The staff system, or null when none is registered.
@@ -134,6 +138,8 @@ func tick(world: SimWorld, dt_min: float) -> void:
 	planner.apply_events(world)
 	var tuning: StaffTuning = world.content.balance().staff
 	planner.serve(world, tuning.path_requests_per_tick)
+	if auto_jobs and world.tick % tuning.scan_interval_ticks == 0:
+		JobProducers.scan(world, board, tuning)
 	for m: StaffMember in members():
 		m.begin_tick()
 		_act(world, m, tuning, dt_min)
@@ -154,7 +160,7 @@ func save_state() -> Dictionary:
 	var list: Array = []
 	for m: StaffMember in members():
 		list.append(m.to_dict())
-	return {"board": board.to_dict(), "planner": planner.to_dict(), "members": list}
+	return {"board": board.to_dict(), "planner": planner.to_dict(), "members": list, "auto_jobs": auto_jobs}
 
 
 ## See [method SimSystem.load_state]. Must accept {} (old saves).
@@ -165,6 +171,7 @@ func load_state(data: Dictionary) -> void:
 	else:
 		board = JobBoard.from_dict(board_data)
 	planner = PathPlanner.from_dict(DataRead.as_dict(data.get("planner", {})))
+	auto_jobs = DataRead.as_bool(data.get("auto_jobs", true))
 	_members.clear()
 	for entry: Variant in DataRead.as_array(data.get("members", [])):
 		var m: StaffMember = StaffMember.from_dict(DataRead.as_dict(entry))

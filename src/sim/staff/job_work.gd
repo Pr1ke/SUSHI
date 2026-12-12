@@ -144,7 +144,7 @@ static func _haul(world: SimWorld, job: Job, m: StaffMember) -> String:
 	var leftovers: Array[ItemStack] = []
 	var target: ItemBuffer = null
 	if DataRead.as_int(job.payload.get(PAYLOAD_TO_OWNER), 0) != 0:
-		target = _buffer_at(world, job.map_id, job.cell, ItemBuffer.STORE, DataRead.as_int(job.payload.get(PAYLOAD_TO_OWNER), 0))
+		target = _store_of(world, job.map_id, DataRead.as_int(job.payload.get(PAYLOAD_TO_OWNER), 0))
 	for stack: ItemStack in m.carry:
 		if target != null:
 			Inventory.put(world, target, stack)
@@ -169,6 +169,15 @@ static func _buffer_at(world: SimWorld, map_id: StringName, cell: Vector2i, role
 		return null
 	for buffer: ItemBuffer in Inventory.buffers_on(world, map_id):
 		if buffer.cell == cell and buffer.role == role and buffer.owner_id == owner_id and not buffer.closed:
+			return buffer
+	return null
+
+
+## The open STORE buffer owned by [param owner_id] on [param map_id] (the haul
+## target's storage), or null when it is gone or closed.
+static func _store_of(world: SimWorld, map_id: StringName, owner_id: int) -> ItemBuffer:
+	for buffer: ItemBuffer in Inventory.buffers_on(world, map_id):
+		if buffer.role == ItemBuffer.STORE and buffer.owner_id == owner_id and not buffer.closed:
 			return buffer
 	return null
 

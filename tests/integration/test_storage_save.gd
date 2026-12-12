@@ -39,6 +39,7 @@ func test_the_scenario_stocks_both_storages_and_the_ground() -> void:
 
 func test_no_item_is_duplicated_or_lost_across_save_and_load() -> void:
 	var world: SimWorld = _scenario_world()
+	StaffSystem.of(world).auto_jobs = false   # M1-06: this test is about spoilage and the save census, not the Owner's chores
 	var crops: CropSystem = CropSystem.of(world)
 	var field: CropPlot = crops.plot_at(world, MAP, Vector2i(70, 126))
 	field.add_output(ItemStack.of(&"cucumber", 16, 1, 93.25))
