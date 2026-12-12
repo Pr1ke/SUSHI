@@ -141,6 +141,8 @@ Times are in game minutes unless marked d (days). "Op" means it needs a worker a
 | Planter rail cart | Rail | Plants the plots beside the rail | 1 per tile | no | 8 | 4,000 | Ag3 |
 | Harvester rail cart | Rail | Harvests the plots beside the rail | 1 per tile | no | 10 | 6,000 | Ag4 |
 
+Machine buffers: 4 crates in, 4 crates out unless a machine says otherwise (M1-08).
+
 Water devices:
 
 | Device | Effect | Cost | Running cost per hour |

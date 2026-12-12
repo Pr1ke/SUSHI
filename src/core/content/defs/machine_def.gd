@@ -22,6 +22,11 @@ var recipe_group: StringName = &""
 var minutes: float = 0.0
 ## True when it needs a worker to run (CONTENT "Op").
 var needs_operator: bool = false
+## Crates of input it may hold (1..20); 4 when the data doesn't say (M1-08).
+var input_crates: int = 4
+## Crates of output it may hold before it stops (1..20); 4 when the data doesn't
+## say (M1-08).
+var output_crates: int = 4
 
 
 ## Reads an entry of [code]machines.json[/code].
@@ -33,5 +38,7 @@ static func read(r: ContentEntryReader) -> MachineDef:
 	if not def.recipe_group.is_empty() and def.minutes <= 0.0:
 		r.error("minutes", "must be > 0 for a machine with a recipe_group")
 	def.needs_operator = r.req_bool("needs_operator")
+	def.input_crates = r.opt_int("input_crates", 4, 1, 20)
+	def.output_crates = r.opt_int("output_crates", 4, 1, 20)
 	def._read_tail(r)
 	return def
