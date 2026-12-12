@@ -50,10 +50,16 @@ static func run(world: SimWorld, command: SimCommand) -> String:
 
 ## Content = the real data plus extra [code]buildings.json[/code] entries.
 static func content_with_buildings(extra: Array[Dictionary]) -> ContentDB:
+	return content_with({"buildings.json": extra})
+
+
+## Content = the real data with [param extra_by_file] entries appended to the
+## listed data files, keyed by file name ([code]{"machines.json": [...]}[/code]).
+static func content_with(extra_by_file: Dictionary) -> ContentDB:
 	var texts: Dictionary[String, String] = ContentLoader.read_dir(ContentDB.DATA_DIR)
-	var parsed: Variant = JSON.parse_string(texts["buildings.json"])
-	var entries: Array = DataRead.as_array(parsed)
-	for entry: Dictionary in extra:
-		entries.append(entry)
-	texts["buildings.json"] = JSON.stringify(entries)
+	for file: String in extra_by_file:
+		var entries: Array = DataRead.as_array(JSON.parse_string(texts[file]))
+		for entry: Variant in DataRead.as_array(extra_by_file[file]):
+			entries.append(entry)
+		texts[file] = JSON.stringify(entries)
 	return ContentDB.from_texts(texts)
