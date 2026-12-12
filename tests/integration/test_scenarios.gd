@@ -38,6 +38,33 @@ func test_a_different_seed_gives_a_different_hash() -> void:
 	assert_ne(a.state_hash(), b.state_hash())
 
 
+## M1-10: the lunch rush stages groups for the 6 seats of the shack, so at
+## minute 4 several groups still wait in line at the door. The shack's queue
+## line fits 6 tiles at a time (the queue rule of has_room), so the two
+## families of 2 are turned away when the line is full: 6 groups arrive, and
+## the rest queue while the first groups walk to their seats.
+func test_lunch_rush_queues_at_minute_four() -> void:
+	var run: ScenarioRun = ScenarioRun.start(ScenarioLoader.load_named("lunch_rush"))
+	assert_true(run.is_ok(), "\n".join(run.errors))
+	var r: RestaurantState = RestaurantSystem.of(run.world).restaurant(NewGame.SHACK)
+	var diag: String = "is_open=%s stats=%s" % [r.is_open, r.stats.to_dict()]
+	for g: CustomerGroup in r.groups:
+		diag += " | group %d %s state=%s state_min=%.1f age=%.1f reason=%s members=%d" % [
+				g.id, String(g.segment), String(g.state), g.state_min, g.age_min,
+				String(g.leave_reason), g.size()]
+	assert_eq(r.groups.size(), 6, diag)
+	assert_eq(r.stats.arrived, 6, diag)
+	assert_eq(r.stats.turned_away, 3, diag)
+	var queued: int = 0
+	var people: int = 0
+	for g: CustomerGroup in r.groups:
+		if g.state == CustomerGroup.QUEUED:
+			queued += 1
+		people += g.size()
+	assert_true(queued >= 1, "at least one group queues at the door")
+	assert_true(people >= 8, "at least eight people are in the restaurant")
+
+
 func test_style_frame_builds_its_placeholder_structures() -> void:
 	var run: ScenarioRun = ScenarioRun.start(ScenarioLoader.load_named("style_frame"))
 	var farm: WorldGrid = run.world.map(NewGame.FARM)

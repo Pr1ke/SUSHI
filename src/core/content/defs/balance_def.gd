@@ -15,8 +15,8 @@ extends RefCounted
 ## [GameClock]: they are not tuning numbers.
 
 ## Section ids, in file order. Every one must be present exactly once.
-const SECTIONS: Array[StringName] = [&"economy", &"restaurant", &"freshness", &"quality", &"crops", &"livestock",
-		&"storage", &"wages", &"staff"]
+const SECTIONS: Array[StringName] = [&"economy", &"restaurant", &"customers", &"freshness", &"quality", &"crops",
+		&"livestock", &"storage", &"wages", &"staff"]
 ## Quality grades from worst to best (CONTENT §6).
 const GRADES: Array[StringName] = [&"C", &"B", &"A", &"S"]
 ## Staff roles that draw a wage (M1-06 may add roles here and in the data).
@@ -58,6 +58,10 @@ var opening_hours: Array[TimeWindow] = []
 ## Customer groups per game hour arriving at the starter shack, before the
 ## time-of-day, reputation and other factors (TECH §4.5).
 var arrival_groups_per_hour: float = 0.0
+
+# customers
+## Customer flow tuning (M1-10, CONTENT §8): arrivals, seats, satisfaction, reviews.
+var customers: CustomerTuning = CustomerTuning.new()
 
 # freshness
 ## Game hours for raw seafood to go from 100 to 0 freshness at ambient temperature.
@@ -168,6 +172,8 @@ func read_section(r: ContentEntryReader) -> void:
 		&"restaurant":
 			opening_hours = TimeWindow.read_list(r, "opening_hours", true)
 			arrival_groups_per_hour = r.req_float("arrival_groups_per_hour", 0.0, 1000.0)
+		&"customers":
+			customers = CustomerTuning.read(r)
 		&"freshness":
 			freshness_hours_ambient = r.req_float("freshness_hours_ambient", 0.0, INF, true)
 			freshness_hours_cold = r.req_float("freshness_hours_cold", 0.0, INF, true)

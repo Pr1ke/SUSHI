@@ -1,8 +1,10 @@
 [
   {
     "id": "counter", "name": "Sushi counter", "kind": "seating", "category": "restaurant", "size": [4, 2],
-    "seats": 4, "unlock": "start",
-    "_note": "The shack's 4-seat counter (CONTENT 13). CONTENT gives no price: not buildable yet. 4 x 2 (M1-09): the counter row at the back, 4 stools in front; at rotation 0 the guests face north."
+    "seats": 4, "seat_kind": "counter",
+    "seat_tiles": [{"at": [0, 1]}, {"at": [1, 1]}, {"at": [2, 1]}, {"at": [3, 1]}],
+    "unlock": "start",
+    "_note": "The shack's 4-seat counter (CONTENT 13). CONTENT gives no price: not buildable yet. 4 x 2 (M1-09): the counter row at the back, 4 stools in front; at rotation 0 the guests face north. Seat tiles added by M1-10 (M1-10 design §2)."
   },
   {
     "id": "fridge", "name": "Pantry fridge", "kind": "storage", "category": "restaurant", "size": [1, 1],
@@ -26,8 +28,10 @@
   },
   {
     "id": "table_2", "name": "Table for 2", "kind": "seating", "category": "restaurant", "size": [3, 1],
-    "seats": 2, "unlock": "start",
-    "_note": "GDD 9.1 dining tables. CONTENT gives no price: not buildable yet. 3 x 1 (M1-09): a stool, the table, a stool."
+    "seats": 2, "seat_kind": "table",
+    "seat_tiles": [{"at": [0, 0]}, {"at": [2, 0]}],
+    "unlock": "start",
+    "_note": "GDD 9.1 dining tables. CONTENT gives no price: not buildable yet. 3 x 1 (M1-09): a stool, the table, a stool. Seat tiles added by M1-10 (M1-10 design §2)."
   },
   {
     "id": "door", "name": "Front door", "kind": "door", "category": "restaurant", "size": [1, 1],

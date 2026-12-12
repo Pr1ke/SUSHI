@@ -1,0 +1,18 @@
+{
+  "_note": "M1-10: the lunch rush of the shack, for the screenshot pair. The spawn commands stage 8 groups (13 people) for the 6 seats, but the queue line fits 6 tiles at a time: the first 6 groups arrive and 3 are turned away (event customer_left, reason full). At minute 4 the office parties walk to their seats while locals and one more party queue at the door. Shoot with --warmup-ticks=0.",
+  "description": "The lunch rush: locals and families queue at the door of the shack while the office parties walk to the seats; the stub pass serves the first tickets once they order.",
+  "seed": 1010,
+  "time": "12:00",
+  "commands": [
+    {"type": "debug_stub_pass", "args": {"map": "shack", "minutes": 6, "quality": 0.75, "freshness": 90}, "_note": "The stub kitchen serves every ticket older than 6 minutes."},
+    {"type": "debug_spawn_customers", "args": {"map": "shack", "segment": "office", "size": 2, "count": 3}, "_note": "Three office parties of 2: six people."},
+    {"type": "debug_spawn_customers", "args": {"map": "shack", "segment": "local", "size": 1, "count": 3}, "_note": "Three locals of 1: they take the counter seats."},
+    {"type": "debug_spawn_customers", "args": {"map": "shack", "segment": "family", "size": 2, "count": 2}, "_note": "Two families of 2: four people, some queue."}
+  ],
+  "advance_minutes": 4,
+  "camera_presets": {
+    "default": {"map": "shack", "focus": [9.0, 8.0], "yaw_step": 0, "size": 12},
+    "wide": {"map": "shack", "focus": [8.0, 6.0], "yaw_step": 0, "size": 15}
+  },
+  "default_camera": "default"
+}

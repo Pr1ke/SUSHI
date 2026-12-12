@@ -78,6 +78,15 @@ var fixed: bool = false
 ## footprint. Vector2i(-1, -1) (the default) means none; then the first work tile
 ## of the facade is used ([class MapDoors.entry_tile]).
 var entry: Vector2i = Vector2i(-1, -1)
+## Kind of guest seat it provides (seating buildings only, M1-10): one of
+## [constant SEAT_KINDS]; segments prefer kinds through [class CustomerDef.seats].
+var seat_kind: StringName = &""
+## Local seat tiles (seating buildings only, M1-10), one per seat, inside the
+## footprint. Guests stand on them; the cell and facing rotate with the structure.
+var seat_tiles: Array[Vector2i] = []
+
+## Seat kinds a seating building may offer (M1-10).
+const SEAT_KINDS: Array[StringName] = [&"counter", &"table", &"belt"]
 
 
 ## True for painted area kinds ([code]plot[/code]).
@@ -107,6 +116,7 @@ static func read(r: ContentEntryReader) -> BuildingDef:
 		def.entry = Vector2i(entry_offset[0], entry_offset[1])
 	if r.has("entry") and def.kind != &"restaurant":
 		r.error("entry", "only applies to restaurant buildings")
+	def._read_seats(r)
 	if def.kind == &"plot":
 		def.plot_type = r.req_enum("plot_type", CropDef.PLOTS)
 	elif r.has("plot_type"):
@@ -121,6 +131,27 @@ static func read(r: ContentEntryReader) -> BuildingDef:
 	if def.kind == &"plot" and def.placement.layer != &"ground":
 		r.error("layer", "a plot must be on the ground layer")
 	return def
+
+
+## Reads [member seat_kind] and [member seat_tiles] (M1-10): seating buildings
+## need both, one tile per seat, each inside the footprint; other kinds reject them.
+func _read_seats(r: ContentEntryReader) -> void:
+	if kind == &"seating":
+		seat_kind = r.req_enum("seat_kind", SEAT_KINDS)
+		for o: ContentEntryReader in r.objects("seat_tiles", true):
+			var at: PackedInt32Array = o.int_list("at", 2, true, 0, 63)
+			o.finish()
+			if at.size() == 2:
+				var cell: Vector2i = Vector2i(at[0], at[1])
+				if cell.x >= size.x or cell.y >= size.y:
+					r.error("seat_tiles[%d].at" % seat_tiles.size(), "must lie inside the %dx%d footprint" % [size.x, size.y])
+				seat_tiles.append(cell)
+		if seat_tiles.size() != seats:
+			r.error("seat_tiles", "must hold one tile per seat (%d), got %d" % [seats, seat_tiles.size()])
+	else:
+		for field: String in ["seat_kind", "seat_tiles"]:
+			if r.has(field):
+				r.error(field, "only applies to seating buildings")
 
 
 ## Reads [member throughput_per_min] and [member return_capacity] (M1-17) and rejects them on
