@@ -116,7 +116,7 @@ func hatch_on(map_id: StringName) -> HatchState:
 
 ## The return buffer of the hatch on [param map_id] (the kitchen's returns), or
 ## null when no hatch lies there.
-func hatch_returns(world: SimWorld, map_id: StringName) -> ItemBuffer:
+func hatch_returns(_world: SimWorld, map_id: StringName) -> ItemBuffer:
 	var h: HatchState = hatch_on(map_id)
 	return h.returns if h != null else null
 
