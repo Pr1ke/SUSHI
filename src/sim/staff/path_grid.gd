@@ -169,17 +169,24 @@ func snap_start(cell: Vector2i) -> Vector2i:
 	return best
 
 
-## The walkable cells 8-adjacent to [param rect] (its ring, corners included) and
-## outside it, sorted by
+## The walkable tiles 4-adjacent to [param rect] (directly above, below, left or
+## right of a footprint tile; no corners, staff stand face-on to what they work on)
+## and outside it, sorted by
 ## Manhattan distance to [param from], then y, then x.
 func work_tiles(rect: Rect2i, from: Vector2i) -> Array[Vector2i]:
 	var inside: Dictionary[Vector2i, bool] = {}
 	for cell: Vector2i in _cells_of(rect):
 		inside[cell] = true
+	var seen: Dictionary[Vector2i, bool] = {}
 	var tiles: Array[Vector2i] = []
-	for cell: Vector2i in _cells_of(rect.grow(1)):
-		if not inside.has(cell) and is_walkable(cell):
-			tiles.append(cell)
+	for cell: Vector2i in _cells_of(rect):
+		for neighbour: Vector2i in [cell + Vector2i(1, 0), cell + Vector2i(-1, 0),
+				cell + Vector2i(0, 1), cell + Vector2i(0, -1)]:
+			if inside.has(neighbour) or seen.has(neighbour):
+				continue
+			seen[neighbour] = true
+			if is_walkable(neighbour):
+				tiles.append(neighbour)
 	tiles.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 		var da: int = absi(a.x - from.x) + absi(a.y - from.y)
 		var db: int = absi(b.x - from.x) + absi(b.y - from.y)

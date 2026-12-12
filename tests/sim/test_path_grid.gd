@@ -83,9 +83,9 @@ func test_snap_start_and_reachable_goal() -> void:
 func test_work_tiles_ring_a_shelf() -> void:
 	var rect: Rect2i = Rect2i(4, 4, 2, 1)
 	var ring: Array[Vector2i] = grid.work_tiles(rect, Vector2i(8, 4))
-	assert_eq(ring.size(), 10)                            # the ring of 4- and diagonal neighbours
-	assert_eq(ring, [Vector2i(6, 4), Vector2i(6, 3), Vector2i(6, 5), Vector2i(5, 3), Vector2i(5, 5),
-			Vector2i(4, 3), Vector2i(3, 4), Vector2i(4, 5), Vector2i(3, 3), Vector2i(3, 5)])
+	assert_eq(ring.size(), 6)                            # only 4-neighbours, no corners
+	assert_eq(ring, [Vector2i(6, 4), Vector2i(5, 3), Vector2i(5, 5),
+			Vector2i(4, 3), Vector2i(3, 4), Vector2i(4, 5)])
 
 
 func test_the_shack_door_is_walkable_and_its_walls_are_not() -> void:
