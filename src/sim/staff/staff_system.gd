@@ -39,6 +39,9 @@ var _members: Dictionary[int, StaffMember] = {}
 ## water, flood and haul jobs on its own every [member StaffTuning.scan_interval_ticks]
 ## ticks. Tests of other systems that a busy Owner would disturb set it to false.
 var auto_jobs: bool = true
+## The indices of [member StaffTuning.hire_candidates] that were hired, in hire
+## order (M1-06 §7); [method HireStaffCommand] refuses a second hire of one.
+var _hired: Array[int] = []
 
 
 ## The staff system, or null when none is registered.
@@ -142,6 +145,24 @@ func entrance(world: SimWorld, map_id: StringName) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+## The indices of [member StaffTuning.hire_candidates] already hired, in hire
+## order. [method HireStaffCommand] records one per hire; a copy, so callers can
+## only append.
+func hired_indices() -> Array[int]:
+	return _hired.duplicate()
+
+
+## True when the candidate [param index] was hired.
+func is_hired(index: int) -> bool:
+	return _hired.has(index)
+
+
+## Remembers that candidate [param index] was hired.
+func mark_hired(index: int) -> void:
+	if not _hired.has(index):
+		_hired.append(index)
+
+
 ## Wages per game day: the sum of [method BalanceDef.wage_for] over every member
 ## (the Owner draws 0). Read by [EconomySystem.total_daily_wages].
 func daily_wages(world: SimWorld) -> int:
@@ -185,7 +206,8 @@ func save_state() -> Dictionary:
 	var list: Array = []
 	for m: StaffMember in members():
 		list.append(m.to_dict())
-	return {"board": board.to_dict(), "planner": planner.to_dict(), "members": list, "auto_jobs": auto_jobs}
+	return {"board": board.to_dict(), "planner": planner.to_dict(), "members": list, "auto_jobs": auto_jobs,
+			"hired": _hired.duplicate()}
 
 
 ## See [method SimSystem.load_state]. Must accept {} (old saves).
@@ -197,6 +219,9 @@ func load_state(data: Dictionary) -> void:
 		board = JobBoard.from_dict(board_data)
 	planner = PathPlanner.from_dict(DataRead.as_dict(data.get("planner", {})))
 	auto_jobs = DataRead.as_bool(data.get("auto_jobs", true))
+	_hired = []
+	for entry: Variant in DataRead.as_array(data.get("hired", [])):
+		_hired.append(DataRead.as_int(entry))
 	_members.clear()
 	for entry: Variant in DataRead.as_array(data.get("members", [])):
 		var m: StaffMember = StaffMember.from_dict(DataRead.as_dict(entry))
