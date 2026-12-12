@@ -16,6 +16,9 @@ const WAITING_PATH: StringName = &"waiting_path"
 const WALKING: StringName = &"walking"
 ## Counting down [member work_left_min] at the job.
 const WORKING: StringName = &"working"
+## Between maps: the member walks through a door and is hidden for
+## [member transfer_left_min] game minutes ([class StaffTransfer], M1-06).
+const TRANSFER: StringName = &"transfer"
 
 ## Entity id (the id in [class EntityStore] and [class StaffSystem.members]).
 var id: int = 0
@@ -27,6 +30,14 @@ var skill: int = 1
 var display_name: String = ""
 ## The map the agent is on (map transfer is P02e).
 var map_id: StringName = &""
+## The map the agent belongs to (set by [method StaffSystem.add_member]); the
+## Owner comes home to it when there is nothing left to do away from it (M1-06).
+var home_map: StringName = &""
+## The map the agent is heading to when mid-transfer, `&""` otherwise
+## ([class StaffTransfer], M1-06).
+var transfer_to: StringName = &""
+## Game minutes left of the map transfer (TRANSFER state only).
+var transfer_left_min: float = 0.0
 ## Position at the start of the tick (the view interpolates with it).
 var pos_prev: Vector2 = Vector2.ZERO
 ## Position now, in tiles; the agent stands at the centre of [method cell].
@@ -91,6 +102,9 @@ func to_dict() -> Dictionary:
 		"skill": skill,
 		"display_name": display_name,
 		"map_id": String(map_id),
+		"home_map": String(home_map),
+		"transfer_to": String(transfer_to),
+		"transfer_left_min": ExactFloat.encode(transfer_left_min),
 		"pos_prev": [ExactFloat.encode(pos_prev.x), ExactFloat.encode(pos_prev.y)],
 		"pos_curr": [ExactFloat.encode(pos_curr.x), ExactFloat.encode(pos_curr.y)],
 		"facing": [ExactFloat.encode(facing.x), ExactFloat.encode(facing.y)],
@@ -114,6 +128,9 @@ static func from_dict(d: Dictionary) -> StaffMember:
 	m.skill = DataRead.as_int(d.get("skill", 1))
 	m.display_name = DataRead.as_string(d.get("display_name", ""))
 	m.map_id = DataRead.as_string_name(d.get("map_id", ""))
+	m.home_map = DataRead.as_string_name(d.get("home_map", ""))
+	m.transfer_to = DataRead.as_string_name(d.get("transfer_to", &""))
+	m.transfer_left_min = ExactFloat.decode(d.get("transfer_left_min", 0.0))
 	var prev: Array = DataRead.as_array(d.get("pos_prev", []))
 	m.pos_prev = _vector(prev, 0.0)
 	var curr: Array = DataRead.as_array(d.get("pos_curr", []))
