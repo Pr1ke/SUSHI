@@ -110,7 +110,7 @@ static func groups_this_minute(world: SimWorld, r: RestaurantState) -> Array:
 		return []
 	var base_rate: float = world.content.balance().arrival_groups_per_hour
 	var lambda: float = base_rate / 60.0 * (world.content.balance().customers.arrival_off_peak
-			if off_peak else curve_value)
+			if off_peak else curve_value) * r.arrival_scale
 	var rng: RandomNumberGenerator = world.rng(&"customers")
 	var out: Array = []
 	var groups: int = poisson(rng, lambda)

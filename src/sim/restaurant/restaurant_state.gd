@@ -43,6 +43,12 @@ var sold_out: Array[StringName] = []
 var stub_pass: Dictionary = {}
 ## The last whole game minute whose arrivals were handled, -1 at first (M1-10).
 var arrival_minute: int = -1
+## Multiplies the arrival rate (0..10; 1 = normal). Scenarios and
+## [DebugSetArrivalsCommand] use 0 to silence the generator (M1-10).
+var arrival_scale: float = 1.0
+## Test seam: when above 0, [method CustomerSatisfaction.review] keeps the newest
+## this many reviews instead of [member CustomerTuning.reviews_kept].
+var reviews_kept_override: int = 0
 
 
 ## JSON-safe form.
@@ -77,6 +83,8 @@ func to_dict() -> Dictionary:
 		"sold_out": sold,
 		"stub_pass": stub_pass.duplicate(),
 		"arrival_minute": arrival_minute,
+		"arrival_scale": ExactFloat.encode(arrival_scale),
+		"reviews_kept_override": reviews_kept_override,
 	}
 
 
@@ -102,6 +110,8 @@ static func from_dict(data: Dictionary) -> RestaurantState:
 		r.sold_out.append(DataRead.as_string_name(value))
 	r.stub_pass = DataRead.as_dict(data.get("stub_pass"))
 	r.arrival_minute = DataRead.as_int(data.get("arrival_minute"), -1)
+	r.arrival_scale = ExactFloat.decode(data.get("arrival_scale")) if data.has("arrival_scale") else 1.0
+	r.reviews_kept_override = DataRead.as_int(data.get("reviews_kept_override"), 0)
 	return r
 
 

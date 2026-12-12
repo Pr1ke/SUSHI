@@ -71,15 +71,27 @@ func order() -> int:
 
 
 ## Creates restaurants for new interior maps and updates open/closed.
-func tick(world: SimWorld, _dt_min: float) -> void:
+func tick(world: SimWorld, dt_min: float) -> void:
 	_sync(world)
 	_update_open(world)
+	for map_id: StringName in restaurant_ids():
+		var r: RestaurantState = _restaurants[map_id]
+		CustomerFlow.step(world, self, r, dt_min)
 
 
-## Same as [method tick]: opening hours are exact at any step length.
-func fast_forward(world: SimWorld, _dt_min: float) -> void:
+## Same as [method tick]: opening hours are exact at any step length, and the
+## customer flow runs in 1-minute sub-steps so arrivals, timers and walking stay
+## exact (design §9).
+func fast_forward(world: SimWorld, dt_min: float) -> void:
 	_sync(world)
 	_update_open(world)
+	var remaining: float = dt_min
+	while remaining > 0.0:
+		var step_min: float = minf(1.0, remaining)
+		for map_id: StringName in restaurant_ids():
+			var r: RestaurantState = _restaurants[map_id]
+			CustomerFlow.step(world, self, r, step_min)
+		remaining -= step_min
 
 
 ## See [method SimSystem.save_state].
@@ -248,3 +260,5 @@ func _update_open(world: SimWorld) -> void:
 		r.is_open = open
 		world.events.push(EVENT_OPENED if open else EVENT_CLOSED, EntityStore.NONE,
 				{"map": String(map_id), "time": world.clock.time_string()})
+		if not open:
+			CustomerFlow.close(world, self, r)
