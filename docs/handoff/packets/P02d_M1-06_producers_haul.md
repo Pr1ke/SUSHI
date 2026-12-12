@@ -152,7 +152,7 @@ Commit.
 ## When you're done
 - Pass criteria:
   - every new test passes
-  - the full suite passes completely (628 before this packet; the 3D models are on this machine now, so there are no known view failures any more)
+  - the full suite passes completely (636 before this packet; the 3D models are on this machine now, so there are no known view failures any more)
   - `run_lint` passes
   - every fallout fix is the `auto_jobs = false` line, listed by file in your report
 - Write `docs/handoff/reports/P02d.md`, with the run time of test 2 (3 game days).
