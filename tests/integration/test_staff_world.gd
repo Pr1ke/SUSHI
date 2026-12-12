@@ -26,8 +26,8 @@ func before_each() -> void:
 ## and one clicked harvest job for it. The world is busy on every front (walk,
 ## work, carry). The Owner's auto jobs post jobs of their own, which is fine:
 ## both worlds in these tests run the same commands and the same ticks.
-func _staff_scenario_world(seed: int) -> SimWorld:
-	var w: SimWorld = NewGame.create_world(seed)
+func _staff_scenario_world(w_seed: int) -> SimWorld:
+	var w: SimWorld = NewGame.create_world(w_seed)
 	var grid: WorldGrid = w.map(NewGame.FARM)
 	var field: PlacedStructure = grid.structures_of(&"field_plot")[0]
 	var cell: Vector2i = field.origin

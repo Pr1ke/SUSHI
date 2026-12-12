@@ -18,6 +18,7 @@ var cell: Vector2i = Vector2i.ZERO
 var crop: StringName = &""
 
 
+## A queued click. Every argument defaults, so the UI can build it incrementally.
 func _init(p_map: StringName = &"", p_kind: StringName = &"", p_target: int = 0,
 		p_cell: Vector2i = Vector2i.ZERO, p_crop: StringName = &"") -> void:
 	map_id = p_map

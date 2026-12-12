@@ -23,10 +23,16 @@ const BANNED: Array[Array] = [
 	["signals (push events instead)", "(^|\\n)\\s*signal\\s|\\bemit_signal\\s*\\("],
 	["deferred calls", "\\b(call_deferred|set_deferred)\\s*\\("],
 	["await", "\\bawait\\b"],
+	["file access (sim state is plain data)", "\\b(FileAccess|DirAccess)\\b"],
 ]
 
-## [label, path prefix]: places where one banned label is allowed.
-const ALLOWED: Array[Array] = []
+## [label, path prefix]: places where one banned label is allowed. The content
+## and scenario loaders legitimately read data/*.json and scenarios/*.json; the
+## sim itself never touches files.
+const ALLOWED: Array[Array] = [
+	["file access (sim state is plain data)", "res://src/core/content/"],
+	["file access (sim state is plain data)", "res://src/core/scenario/"],
+]
 
 
 func test_core_and_sim_scripts_are_pure() -> void:
@@ -57,6 +63,7 @@ func test_scanner_ignores_comments_and_strings() -> void:
 		"var node: int = 3",
 		"var signal_strength: int = 2",
 		"var price: String = \"$5\"",
+		"var text: String = \"FileAccess.open('out/debug.log', FileAccess.WRITE)\"",
 	]
 	for code: String in allowed:
 		assert_eq(find_violations(strip_comments_and_strings(code)), [] as Array[String], "allowed: " + code)
@@ -81,6 +88,8 @@ func test_scanner_catches_violations() -> void:
 		"call_deferred(\"x\")",
 		"await something",
 		"var q: String = \"ok\" + str(randi_range(0, 1))",
+		"var f: FileAccess = FileAccess.open(\"res://out/debug.log\", FileAccess.WRITE)",
+		"for d: String in DirAccess.get_directories_at(\"res://out\"):",
 	]
 	for code: String in banned:
 		assert_gt(find_violations(strip_comments_and_strings(code)).size(), 0, "caught: " + code)
