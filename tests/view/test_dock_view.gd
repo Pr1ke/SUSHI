@@ -127,3 +127,69 @@ func test_the_hatch_shows_in_the_shack_and_stacks_its_stock() -> void:
 		for i: int in 60:
 			_hatch.update_sliding(1.0 / 60.0)
 		assert_eq(_hatch.sliding_count(), 0, "it lands after 0.6 s")
+
+
+## 5. (review) The deck crates go away when the inbox empties: the old nodes
+## past the new crate count must be freed, not left as children of the model.
+func test_deck_crates_go_away_when_the_inbox_empties() -> void:
+	var world: SimWorld = _world()
+	_view.show_world(world)
+	_fill_inbox(world, &"rice", 35)
+	_view.refresh_deck()
+	assert_eq(_view.crate_count(), 4, "35 rice makes four crates")
+	var model: Node3D = _view.model_of(_dock(world).id)
+	assert_not_null(model, "the dock model")
+	if model == null:
+		return
+	assert_eq(_crate_children(model), 4, "four crate children hang on the model")
+	DockSystem.of(world).docks()[0].inbox.take_all()
+	_view.refresh_deck()
+	assert_eq(_view.crate_count(), 0, "an empty inbox shows no crates")
+	assert_eq(_crate_children(model), 0, "no crate children left on the model")
+
+
+## The children of [param model] that are crate models (a "crate" mesh part).
+func _crate_children(model: Node3D) -> int:
+	var n: int = 0
+	for c: Node in model.get_children():
+		if c.find_child("crate", false, false) != null:
+			n += 1
+	return n
+
+
+## 6. (review) A sliding crate is in the tree and survives the stock events of
+## later ticks until its slide ends.
+func test_a_crate_arrival_slides_a_crate_that_stays_through_stock_events() -> void:
+	var world: SimWorld = _world()
+	world.step()
+	_hatch.build(world, NewGame.SHACK)
+	var hatch: HatchState = DockSystem.of(world).hatch_on(NewGame.SHACK)
+	assert_not_null(hatch, "the shack has a hatch")
+	if hatch == null:
+		return
+	var arrived: SimEvent = SimEvent.new(&"crate_arrived", hatch.id,
+			{"map": String(NewGame.SHACK), "item": "rice", "qty": 10})
+	_hatch.handle_events([arrived])
+	assert_eq(_hatch.sliding_count(), 1, "one crate slides out")
+	var node: Node3D = _hatch.slide_at(0)
+	assert_not_null(node, "the sliding crate is reachable")
+	if node != null:
+		assert_true(node.is_inside_tree(), "the sliding crate is in the tree")
+	var put: SimEvent = SimEvent.new(Inventory.EVENT_PUT, hatch.id,
+			{"map": String(NewGame.SHACK), "item": "rice", "qty": 10})
+	_hatch.handle_events([put])
+	assert_eq(_hatch.sliding_count(), 1, "a stock event keeps the sliding crate")
+	for i: int in 42:
+		_hatch.update_sliding(1.0 / 60.0)
+	assert_eq(_hatch.sliding_count(), 0, "it lands after 0.7 s")
+
+
+## 7. (review) The view sits on the hatch's origin, so STOCK_SLOTS and the slide
+## land on the output tiles.
+func test_the_view_is_placed_at_the_hatch_origin() -> void:
+	var world: SimWorld = _world()
+	world.step()
+	var structure: PlacedStructure = world.map(NewGame.SHACK).structures_of(&"import_hatch")[0]
+	assert_eq(structure.origin, Vector2i(2, 0), "the shack hatch is at (2, 0)")
+	_hatch.build(world, NewGame.SHACK)
+	assert_eq(_hatch.position, Vector3(2.0, 0.0, 0.0), "the crates hang from the hatch origin")

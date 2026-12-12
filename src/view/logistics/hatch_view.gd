@@ -74,16 +74,18 @@ func build(world: SimWorld, p_map_id: StringName) -> void:
 ## See [method build].
 func show_world(world: SimWorld) -> void:
 	_world = world
+	_clear_sliding()
 	rebuild()
 
 
-## Rebuilds the stock crates from the sim.
+## Rebuilds the stock crates from the sim. The sliding crates are kept: a stock
+## event comes almost every tick and would otherwise cut every slide short.
 func rebuild() -> void:
 	_clear(_stock)
-	_clear_sliding()
 	var hatch: HatchState = _hatch()
 	if hatch == null:
 		return
+	position = Vector3(hatch.origin.x, 0.0, hatch.origin.y)
 	var crate_units: int = _crate_units()
 	var crates: int = clampi(hatch.stock.crates_used(crate_units), 0, mini(MAX_STOCK_CRATES, STOCK_SLOTS.size()))
 	var items: Array[StringName] = hatch.stock.items()
@@ -117,6 +119,13 @@ func crate_count() -> int:
 ## Number of crates sliding out (tests).
 func sliding_count() -> int:
 	return _slide_nodes.size()
+
+
+## The sliding crate at [param index], or null (tests).
+func slide_at(index: int) -> Node3D:
+	if index < 0 or index >= _slide_nodes.size():
+		return null
+	return _slide_nodes[index]
 
 
 ## Advances the sliding crates by [param delta] seconds (`_process`; tests call
@@ -160,15 +169,17 @@ func handle_events(events: Array[SimEvent]) -> void:
 					and StringName(DataRead.as_string(e.data.get("map"))) != map_id:
 				continue
 			stock_changed = true
+	if structures_changed:
+		_clear_sliding()
 	if structures_changed or stock_changed:
 		rebuild()
 	for e: SimEvent in arrivals:
 		_slide_out(e)
 
 
-## The slide of one crate of [param e], or false when none was made. A rebuild of
-## the same batch frees the children, so the node is created here and added to
-## the view afterwards.
+## The slide of one crate of [param e], or false when none was made. The node is
+## added to the tree here; [method handle_events] calls this after the rebuild of
+## the same batch, so the slide is not freed with it.
 func _slide_out(e: SimEvent) -> bool:
 	if _slide_nodes.size() >= MAX_SLIDING:
 		return false
@@ -177,6 +188,7 @@ func _slide_out(e: SimEvent) -> bool:
 	if node == null:
 		return false
 	node.position = SLIDE_FROM
+	add_child(node)
 	_slide_nodes.append(node)
 	_slide_from.append(SLIDE_FROM)
 	_slide_to.append(SLIDE_TO)

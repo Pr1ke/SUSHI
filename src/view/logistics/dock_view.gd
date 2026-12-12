@@ -34,7 +34,7 @@ const DECK_TOP_Y: float = 0.22
 ## The flight: the crate starts on the roller ramp's front end and ends in the
 ## chute mouth (see asset_src/blender/logistics/logistics.py, export_dock).
 const FLY_FROM: Vector3 = Vector3(0.15, 0.3, -0.95)
-const FLY_TO: Vector3 = Vector3(0.55, 0.3, 0.45)
+const FLY_TO: Vector3 = Vector3(0.55, FLY_FROM.y - 0.4, 0.45)
 ## Events that re-read a deck.
 const STOCK_EVENTS: Array[StringName] = [
 	DockSystem.EVENT_CRATE_SENT, DockSystem.EVENT_CRATE_ARRIVED,
@@ -42,14 +42,15 @@ const STOCK_EVENTS: Array[StringName] = [
 	Inventory.EVENT_PUT, Inventory.EVENT_TAKEN,
 ]
 
-## The map drawn; empty means "the map SimDriver is on".
+## The map drawn.
 @export var map_id: StringName = &"farm"
 
 var _world: SimWorld = null
 var _terrain: WorldGridTerrainSource = null
 ## The dock models by structure id.
 var _models: Dictionary[int, Node3D] = {}
-## The deck crate models by structure id.
+## The deck crate models by structure id. Untyped: Godot has no nested typed
+## collections.
 var _crates: Dictionary[int, Array] = {}
 ## The crates in flight (parallel arrays, in spawn order).
 var _fly_nodes: Array[Node3D] = []
@@ -114,7 +115,7 @@ func model_of(id: int) -> Node3D:
 func crate_count() -> int:
 	var n: int = 0
 	for key: int in _crates:
-		n += _crates[key].size()
+		n += _deck_nodes(key).size()
 	return n
 
 
@@ -219,11 +220,9 @@ func _read_dock(id: int) -> void:
 		return
 	var items: Array[StringName] = dock.inbox.items()
 	var crates: int = clampi(dock.inbox.crates_used(_crate_units()), 0, mini(DECK_CRATES, DECK_SLOTS.size()))
-	var old: Array = _crates.get(id, [])
-	var list: Array = []
+	var old: Array[Node3D] = _deck_nodes(id)
 	for i: int in crates:
-		if i < old.size():
-			list.append(old[i])
+		if i < old.size() and is_instance_valid(old[i]):
 			continue
 		var item: StringName = items[mini(i, maxi(items.size() - 1, 0))] if not items.is_empty() else &""
 		var node: Node3D = _crate_model(item)
@@ -231,8 +230,22 @@ func _read_dock(id: int) -> void:
 			continue
 		node.position = DECK_SLOTS[i]
 		model.add_child(node)
-		list.append(node)
-	_crates[id] = list
+		old.append(node)
+	# The deck shrank: free the crate nodes past the new count (they would
+	# otherwise stay on screen after the dock sent them).
+	while old.size() > crates:
+		var gone: Node3D = old.pop_back()
+		gone.free()
+	_crates[id] = old
+
+
+## The deck crate models of structure [param id] (empty when it has none).
+func _deck_nodes(id: int) -> Array[Node3D]:
+	var raw: Array = _crates.get(id, [])
+	var nodes: Array[Node3D] = []
+	for v: Variant in raw:
+		nodes.append(v)
+	return nodes
 
 
 ## The live dock state of structure [param id], or null.
