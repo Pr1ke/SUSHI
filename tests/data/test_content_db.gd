@@ -77,7 +77,7 @@ func test_balance_sections() -> void:
 	sections.append({"id": "weather", "rain": 1})
 	var db: ContentDB = _with({"balance.json": JSON.stringify(sections)})
 	assert_eq(db.error_lines(), PackedStringArray([
-		"balance.json [weather]: unknown section (expected one of economy, restaurant, customers, freshness, quality, crops, livestock, storage, wages, staff)",
+		"balance.json [weather]: unknown section (expected one of economy, restaurant, customers, freshness, quality, crops, livestock, storage, wages, staff, kitchen)",
 		"balance.json: missing section \"economy\"",
 	]))
 
@@ -133,7 +133,7 @@ func test_typed_accessors_and_lookups() -> void:
 	var nigiri: Array[StringName] = []
 	for d: DishDef in db.dishes_at_station(&"nigiri"):
 		nigiri.append(d.id)
-	assert_eq(nigiri, [&"salmon_nigiri", &"tamago_nigiri"] as Array[StringName])
+	assert_eq(nigiri, [&"salmon_nigiri"] as Array[StringName], "tamago_nigiri moved to K1 in M1-11")
 	assert_true(db.dish(&"kappa_maki").has_tag(&"veg"))
 	assert_true(ContentDB.new().is_valid(), "an empty database is valid and has a balance")
 	assert_not_null(ContentDB.new().balance())

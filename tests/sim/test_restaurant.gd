@@ -39,8 +39,8 @@ func test_a_new_game_has_the_shack_restaurant() -> void:
 	assert_null(RestaurantSystem.of(world).restaurant(NewGame.FARM), "the farm is no restaurant")
 	assert_eq(r.name, "The old shack")
 	assert_eq(RestaurantHours.to_text(r.opening_hours), "11:00-14:30, 17:00-22:00", "CONTENT 1 default hours")
-	assert_eq(r.menu, [&"kappa_maki", &"salmon_nigiri", &"tamago_nigiri"] as Array[StringName],
-			"every dish unlocked at the start")
+	assert_eq(r.menu, [&"kappa_maki", &"salmon_nigiri"] as Array[StringName],
+			"every dish unlocked at the start (tamago_nigiri moved to K1 in M1-11)")
 	assert_false(r.is_open, "a new game starts at 06:00")
 
 

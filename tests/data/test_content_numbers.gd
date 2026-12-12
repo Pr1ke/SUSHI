@@ -39,7 +39,7 @@ func test_the_m1_subset_and_nothing_else() -> void:
 			&"well_pump"] as Array[StringName], "M0-05 added the farm placeables, M1-09 the interior pieces, M1-17 the dock and hatch")
 	assert_eq(db.ids(&"maps"), [&"farm", &"shack"] as Array[StringName])
 	assert_eq(db.ids(&"surfaces"), [&"plaster", &"stone_tiles", &"wood_boards", &"wood_panel"] as Array[StringName])
-	assert_eq(db.ids(&"dishes"), [&"kappa_maki", &"salmon_nigiri", &"tamago_nigiri"] as Array[StringName])
+	assert_eq(db.ids(&"dishes"), [&"kappa_maki", &"salmon_nigiri"] as Array[StringName], "tamago_nigiri moved to K1 in M1-11")
 	assert_eq(db.ids(&"customers"), [&"family", &"local", &"office"] as Array[StringName])
 	assert_eq(db.ids(&"styles"), [&"kawaii", &"modern", &"neon_night", &"seaside", &"traditional"] as Array[StringName])
 	assert_eq(db.ids(&"items"), [&"compost", &"cucumber", &"egg", &"feed_pellet", &"fish_scraps", &"nori_sheet", &"paddy_rice",
@@ -106,6 +106,15 @@ func test_machines_content_4_and_5() -> void:
 	assert_eq(db.machine(&"fillet_station").recipe_group, &"fillet")
 	assert_eq(db.machine(&"rice_mill").recipe_group, &"rice_mill")
 	assert_eq(db.item(&"shari").hold_hours, 3.0, "sushi rice holds 3 game hours")
+	# M1-11: operator role and the operator part of a batch.
+	for id: String in ["fillet_station", "rice_mill"]:
+		var m: MachineDef = db.machine(StringName(id))
+		assert_eq(m.operator_role, &"processor", id + ": no role in the data defaults to processor")
+		assert_eq(m.operator_minutes, m.minutes, id + ": defaults to the full batch")
+	for id: String in ["rice_cooker", "nigiri_station", "maki_station"]:
+		assert_eq(db.machine(StringName(id)).operator_role, &"cook", id)
+	var cooker: MachineDef = db.machine(&"rice_cooker")
+	assert_eq([cooker.operator_minutes, cooker.minutes], [2.0, 40.0], "a cook loads the rice cooker 2 min, then it runs alone")
 
 
 func test_buildings_content_13() -> void:
@@ -144,9 +153,7 @@ func test_dishes_content_7() -> void:
 	var kappa: DishDef = db.dish(&"kappa_maki")
 	assert_eq(_amounts(kappa.ingredients), [["cucumber", 1, 1.0], ["nori_sheet", 1, 1.0], ["shari", 1, 1.0]])
 	assert_eq([kappa.station, kappa.base_price], [&"maki", 120])
-	var tamago: DishDef = db.dish(&"tamago_nigiri")
-	assert_eq(_amounts(tamago.ingredients), [["egg", 1, 1.0], ["sugar", 1, 1.0], ["shari", 1, 1.0]])
-	assert_eq([tamago.station, tamago.base_price], [&"nigiri", 140])
+	assert_null(db.dish(&"tamago_nigiri"), "tamago_nigiri moved to K1 in M1-11; its CONTENT 7 row stays, marked K1")
 
 
 func test_customers_content_8() -> void:

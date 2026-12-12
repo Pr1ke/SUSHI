@@ -13,19 +13,20 @@
   },
   {
     "id": "rice_cooker", "name": "Rice cooker and warmer", "category": "restaurant", "size": [1, 1],
-    "recipe_group": "rice_cooker", "minutes": 40, "needs_operator": true,
+    "recipe_group": "rice_cooker", "minutes": 40, "needs_operator": true, "operator_role": "cook",
+    "operator_minutes": 2,
     "cost": 2000, "unlock": "start",
-    "_note": "CONTENT 5. The 3 game hour hold is shari.hold_hours in items.json. CONTENT gives no size: 1 x 1, on a stand, as in the G1 frame (M1-09)."
+    "_note": "CONTENT 5. The 3 game hour hold is shari.hold_hours in items.json. CONTENT gives no size: 1 x 1, on a stand, as in the G1 frame (M1-09). M1-11: a cook loads it for 2 minutes (operator_minutes), then it runs the remaining 38 minutes alone."
   },
   {
     "id": "nigiri_station", "name": "Nigiri station", "category": "restaurant", "size": [2, 1],
-    "recipe_group": "nigiri", "minutes": 1.5, "needs_operator": true,
+    "recipe_group": "nigiri", "minutes": 1.5, "needs_operator": true, "operator_role": "cook",
     "cost": 2500, "unlock": "start",
     "_note": "CONTENT 5: 1.5 game minutes per plate. CONTENT gives no size: 2 x 1 as in the G1 frame (M1-09)."
   },
   {
     "id": "maki_station", "name": "Maki station", "category": "restaurant", "size": [2, 1],
-    "recipe_group": "maki", "minutes": 2, "needs_operator": true,
+    "recipe_group": "maki", "minutes": 2, "needs_operator": true, "operator_role": "cook",
     "cost": 2500, "unlock": "start",
     "_note": "CONTENT 5: 2 game minutes per plate. CONTENT gives no size: 2 x 1 as in the G1 frame (M1-09)."
   }

@@ -16,7 +16,7 @@ extends RefCounted
 
 ## Section ids, in file order. Every one must be present exactly once.
 const SECTIONS: Array[StringName] = [&"economy", &"restaurant", &"customers", &"freshness", &"quality", &"crops",
-		&"livestock", &"storage", &"wages", &"staff"]
+		&"livestock", &"storage", &"wages", &"staff", &"kitchen"]
 ## Quality grades from worst to best (CONTENT §6).
 const GRADES: Array[StringName] = [&"C", &"B", &"A", &"S"]
 ## Staff roles that draw a wage (M1-06 may add roles here and in the data).
@@ -138,6 +138,11 @@ var wage_skill_step: float = 0.0
 ## Staff, jobs and pathing tuning (M1-06, CONTENT §1).
 var staff: StaffTuning = StaffTuning.new()
 
+# kitchen
+## Kitchen line tuning (M1-11, CONTENT §5 "Kitchen numbers"): the pass, the
+## stations, washing and the waste bin.
+var kitchen: KitchenTuning = KitchenTuning.new()
+
 
 ## The multiplier of [param grade] (1.0 for an unknown grade).
 func grade_multiplier(grade: StringName) -> float:
@@ -217,6 +222,8 @@ func read_section(r: ContentEntryReader) -> void:
 			wage_skill_step = r.req_float("wage_skill_step", 0.0, 2.0)
 		&"staff":
 			staff = StaffTuning.read(r)
+		&"kitchen":
+			kitchen = KitchenTuning.read(r)
 		_:
 			var names: PackedStringArray = []
 			for section: StringName in SECTIONS:

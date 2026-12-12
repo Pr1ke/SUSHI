@@ -145,5 +145,13 @@
       {"name": "Kai", "role": "dishwasher", "skill": 1, "map": "shack"}
     ],
     "_note": "M1-06, CONTENT 1. walk_tiles_per_min 1.33 = the M1-07 stub's 1.6 tiles per real second at 1x. plant and harvest_plot are minutes per tile; haul is per pickup and again per drop. hire_candidates is the fixed M1 list (the hiring board is M2-14)."
+  },
+  {
+    "id": "kitchen",
+    "pass_slots": 6, "start_clean_plates": 24, "wash_minutes_per_plate": 0.5, "wash_batch": 6,
+    "clear_batch": 4, "station_stock_units": 10, "shari_target": 20, "prep_lead_minutes": 60,
+    "pass_stale_minutes": 15, "pass_waste_minutes": 45, "cook_skill_quality_step": 0.05,
+    "station_tier_quality": 1.0, "waste_bin_crates": 2,
+    "_note": "M1-11, CONTENT 5 'Kitchen numbers'; same values as data/balance.json."
   }
 ]

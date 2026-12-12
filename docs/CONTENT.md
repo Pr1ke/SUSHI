@@ -199,6 +199,26 @@ Kitchen pieces sit on a restaurant's interior map (GDD §9.3). Every processing 
 | Table conveyor | Per tile; ends at a table group | — | no | 400 per tile | H3 |
 | Kaiten loop | Per tile; tier 1 runs at 0.08 m/s; seats along the outside | — | no | 400 per tile | H4 |
 
+Kitchen numbers (M1-11, `data/balance.json` section `kitchen`):
+
+| Number | Value | Meaning |
+|---|---|---|
+| `pass_slots` | 6 | Plate slots on the pass (CONTENT §5 above; the pass building can carry its own later) |
+| `start_clean_plates` | 24 | Clean plates a restaurant starts with (pick) |
+| `wash_minutes_per_plate` | 0.5 | Wash station time per plate (CONTENT §5 above) |
+| `wash_batch` | 6 | Plates one wash job washes (pick) |
+| `clear_batch` | 4 | Dirty plates one clear trip carries (pick) |
+| `station_stock_units` | 10 | A station input is fed up to this many units of each ingredient its menu dishes use |
+| `shari_target` | 20 | The rice cooker runs while the shari on the map is below this (pick) |
+| `prep_lead_minutes` | 60 | It also needs the restaurant open, or opening within this many minutes |
+| `pass_stale_minutes` | 15 | CONTENT §6: after this on the pass a plate drops one freshness step |
+| `pass_waste_minutes` | 45 | CONTENT §6: after this on the pass the plate is wasted |
+| `cook_skill_quality_step` | 0.05 | Plate quality per cook skill level above 1 |
+| `station_tier_quality` | 1.0 | Equipment tier factor of a tier-1 station |
+| `waste_bin_crates` | 2 | The waste bin's buffer (crates of compost) |
+
+The three kitchen stations are operated by a cook (`operator_role: cook`); the rice cooker's cook loads it for `operator_minutes` 2, then it runs the remaining 38 minutes alone (CONTENT gives no number: a pick).
+
 Farm logistics pieces (GDD §8.5):
 
 | Piece | Size | Role | Cost | Running cost per hour | Unlock |

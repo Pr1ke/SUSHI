@@ -9,7 +9,7 @@ func test_every_kind_has_its_own_cell() -> void:
 			CharacterSnapshot.BUBBLE_ALERT, CharacterSnapshot.BUBBLE_GREET, BubbleIcons.FX_HEART, BubbleIcons.FX_PUFF]:
 		assert_true(BubbleIcons.has_kind(kind), String(kind))
 		cells[BubbleIcons.cell_for(kind)] = true
-	for dish: StringName in [&"salmon_nigiri", &"kappa_maki", &"tamago_nigiri"]:
+	for dish: StringName in [&"salmon_nigiri", &"kappa_maki", &"tamago_nigiri"]:   # tamago icon stays (K1)
 		cells[BubbleIcons.cell_for(CharacterSnapshot.BUBBLE_DISH, dish)] = true
 	assert_eq(cells.size(), 9, "nine different cells")
 	assert_eq(BubbleIcons.cell_for(CharacterSnapshot.BUBBLE_DISH, &"no_such_dish"),
