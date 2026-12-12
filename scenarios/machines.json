@@ -1,6 +1,6 @@
 {
-  "_note": "M1-08: fillet station and rice mill working, one fillet station with a full output; for the screenshots.",
-  "description": "A fillet station and a rice mill beside the farm gate, plus a second fillet station with a full output. Salmon and paddy rice pile up next to the machines so the Owner can work them.",
+  "_note": "M1-08: for the screenshots. The Owner works the first fillet station (no icon while working); the mill has paddy but nobody free (warning: no staff); the second fillet station is empty (warning: no input). The stopped octagon is covered by tests/view/test_machine_view.gd.",
+  "description": "A fillet station and a rice mill beside the farm gate, plus a second, empty fillet station with a pile of portions beside it.",
   "seed": 808,
   "time": "09:00",
   "commands": [
@@ -9,7 +9,7 @@
     {"type": "place_structure", "args": {"map": "farm", "def": "fillet_station", "x": 64, "y": 131, "rotation": 0}, "_note": "A second fillet station, its output filled below (the full-output screenshot)."},
     {"type": "debug_spawn_items", "args": {"map": "farm", "x": 64, "y": 128, "item": "salmon", "qty": 3, "grade": 1, "freshness": 100}, "_note": "Fish for the first station: machine_at registers it, so the salmon land in its input."},
     {"type": "debug_spawn_items", "args": {"map": "farm", "x": 64, "y": 123, "item": "paddy_rice", "qty": 30, "grade": 1, "freshness": 100}, "_note": "Paddy for the mill's input."},
-    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 64, "y": 131, "item": "salmon_portion", "qty": 60, "grade": 1, "freshness": 100}, "_note": "Fills the second station's output to its 4 crates (40), the rest piles up beside it."}
+    {"type": "debug_spawn_items", "args": {"map": "farm", "x": 64, "y": 131, "item": "salmon_portion", "qty": 60, "grade": 1, "freshness": 100}, "_note": "Portions are no input of the fillet station, so they land as a loose pile at its origin (no debug command fills a machine output)."}
   ],
   "advance_minutes": 15,
   "camera_presets": {

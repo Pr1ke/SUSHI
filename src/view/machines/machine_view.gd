@@ -26,6 +26,8 @@ const WARN_ICON: String = "res://assets/icons/ui/status_warning.svg"
 const STOP_ICON: String = "res://assets/icons/ui/status_stopped.svg"
 ## Height of the status icon above the machine footprint (m).
 const ICON_HEIGHT: float = 1.6
+## Taller machines carry their icon higher, clear of the model (def id → metres).
+const ICON_HEIGHTS: Dictionary[StringName, float] = {&"rice_mill": 2.5}
 ## Crates popping at most; the extras are dropped.
 const MAX_POPS: int = 6
 ## Seconds a pop takes to rise and go away.
@@ -95,6 +97,7 @@ func rebuild() -> void:
 	var grid: WorldGrid = _world.map(map_id) if _world != null else null
 	if grid == null:
 		return
+	var machines: MachineSystem = MachineSystem.of(_world)
 	for s: PlacedStructure in grid.structures():
 		if not draws(s.def_id):
 			continue
@@ -102,6 +105,11 @@ func rebuild() -> void:
 		if model == null:
 			continue
 		_models[s.id] = model
+		# Seed the status from the sim: a world shown mid-run (a load, a
+		# scenario's advance) has no machine_status events for what it is now.
+		var m: MachineState = machines.machine(s.id) if machines != null else null
+		if m != null:
+			_statuses[s.id] = m.status
 		_read_status(s.id)
 
 
@@ -217,7 +225,10 @@ func _read_status(id: int) -> void:
 	# A 64 px icon at pixel_size 0.008 reads about 0.5 m wide.
 	sprite.pixel_size = 0.008
 	sprite.no_depth_test = false
-	sprite.position = Vector3(0.0, ICON_HEIGHT, 0.0)
+	var grid: WorldGrid = _world.map(map_id) if _world != null else null
+	var placed: PlacedStructure = grid.structure(id) if grid != null else null
+	var height: float = ICON_HEIGHTS.get(placed.def_id, ICON_HEIGHT) if placed != null else ICON_HEIGHT
+	sprite.position = Vector3(0.0, height, 0.0)
 	var model: Node3D = _models.get(id, null)
 	if model == null:
 		return
@@ -233,10 +244,15 @@ func _animate_working(delta: float) -> void:
 		var model: Node3D = _models[id]
 		var board: Node3D = model.find_child("board", true, false) as Node3D
 		if board != null:
-			board.position.y = BOARD_BOB * sin(_clock * TAU * BOARD_HZ)
+			# Parts carry their own origin (lowpoly_kit): bob around the rest height.
+			if not board.has_meta(&"rest_y"):
+				board.set_meta(&"rest_y", board.position.y)
+			var rest_y: float = board.get_meta(&"rest_y")
+			board.position.y = rest_y + BOARD_BOB * sin(_clock * TAU * BOARD_HZ)
 		var wheel: Node3D = model.find_child("wheel", true, false) as Node3D
 		if wheel != null:
-			wheel.rotation.x = fmod(wheel.rotation.x + WHEEL_SPIN * delta, 360.0)
+			# The wheel's origin is its axle; rotation is in radians.
+			wheel.rotation.x = wrapf(wheel.rotation.x + deg_to_rad(WHEEL_SPIN) * delta, 0.0, TAU)
 
 
 ## Pops the first output item's crate above the machine of event [param e].

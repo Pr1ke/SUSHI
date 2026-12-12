@@ -1,8 +1,9 @@
 [
   {
     "id": "fillet_station", "name": "Fillet station", "category": "farm", "size": [2, 1],
-    "recipe_group": "fillet", "minutes": 10, "needs_operator": true,
-    "running_cost_per_hour": 0, "cost": 1500, "unlock": "start"
+    "recipe_group": "fillet", "minutes": 10, "needs_operator": true, "output_crates": 8,
+    "running_cost_per_hour": 0, "cost": 1500, "unlock": "start",
+    "_note": "8 output crates (M1-08): one fish makes portions, scraps and roe, 3 crates' worth, so 4 crates stalled the station after every fish."
   },
   {
     "id": "rice_mill", "name": "Rice mill", "category": "farm", "size": [2, 2],

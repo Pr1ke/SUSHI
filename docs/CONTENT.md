@@ -141,7 +141,7 @@ Times are in game minutes unless marked d (days). "Op" means it needs a worker a
 | Planter rail cart | Rail | Plants the plots beside the rail | 1 per tile | no | 8 | 4,000 | Ag3 |
 | Harvester rail cart | Rail | Harvests the plots beside the rail | 1 per tile | no | 10 | 6,000 | Ag4 |
 
-Machine buffers: 4 crates in, 4 crates out unless a machine says otherwise (M1-08).
+Machine buffers: 4 crates in, 4 crates out unless a machine says otherwise (M1-08). The fillet station has 8 output crates: one fish fills 3 to 4 crates (portions, scraps, roe).
 
 Water devices:
 

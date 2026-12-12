@@ -55,7 +55,10 @@ func test_status_icons_follow_machine_status_events() -> void:
 	var world: SimWorld = _world_with_fillet()
 	_view.show_world(world)
 	var station: PlacedStructure = world.map(NewGame.FARM).structures_of(&"fillet_station")[0]
-	assert_null(_view.icon_texture_of(station.id), "a fresh machine shows no icon")
+	var fresh: Texture2D = _view.icon_texture_of(station.id)
+	assert_not_null(fresh, "an empty machine shows its status from the sim on show")
+	if fresh != null:
+		assert_eq(fresh.resource_path, "res://assets/icons/ui/status_warning.svg", "empty means no input: the warning triangle")
 	_view.handle_events([_status(station.id, MachineState.OUTPUT_FULL)])
 	assert_not_null(_view.icon_texture_of(station.id), "output full shows an icon")
 	var stopped: Texture2D = _view.icon_texture_of(station.id)
