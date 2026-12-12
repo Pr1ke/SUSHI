@@ -45,10 +45,15 @@ static func operate_job_open(world: SimWorld, m: MachineState) -> bool:
 
 
 ## The status of [param m] now (design M1-08 §2, rules 1..5 in order, for both
-## kinds of machine): WORKING while an operator works on it or its batch runs,
-## OUTPUT_FULL when a recipe has its inputs but none can run, NO_INPUT when no
-## recipe has its inputs, NO_STAFF when an operator machine can run and its
-## operate job is not reserved, IDLE otherwise (an operator is on the way).
+## kinds of machine):
+## 1. WORKING: an operator machine whose operate job a [constant
+## [method StaffMember.WORKING]] member reserved, or a machine without an
+## operator with progress_min > 0 that can run.
+## 2. OUTPUT_FULL: some recipe has its inputs, but none can run.
+## 3. NO_INPUT: no recipe has its inputs.
+## 4. NO_STAFF: an operator machine that can run has an operate job that is not
+## reserved.
+## 5. IDLE: otherwise (an operator is on the way, or the job not yet posted).
 static func status(world: SimWorld, system: MachineSystem, m: MachineState) -> StringName:
 	var def: MachineDef = world.content.machine(m.def_id)
 	if def == null:
@@ -58,23 +63,27 @@ static func status(world: SimWorld, system: MachineSystem, m: MachineState) -> S
 		if operator_working(world, m):
 			return MachineState.WORKING
 	else:
-		# No operator: time run up means a batch is under way; a full output
-		# holds the machine at WORKING until its hauls empty the output.
-		if m.progress_min > 0.0:
+		# No operator: time run up means a batch is under way, but only while
+		# the machine can still run; a full output holds the machine at
+		# OUTPUT_FULL until its hauls empty the output.
+		if m.progress_min > 0.0 and system.can_run_now(world, m.id) == "":
 			return MachineState.WORKING
 	var any_inputs: bool = false
+	var any_runnable: bool = false
 	for r: RecipeDef in world.content.recipes_in_group(def.recipe_group):
 		if not has_inputs(m, r):
 			continue
 		any_inputs = true
 		if system.can_run(world, m, r) == "":
-			if wants_operator:
-				return MachineState.IDLE   # runnable: waiting for its operator
-			return MachineState.IDLE   # runnable, waiting for its first tick
+			any_runnable = true
+	if any_runnable:
+		# Rule 4 before rule 5: an unreserved operate job means NO_STAFF; the
+		# job reserved (an operator is on the way) or not yet posted is IDLE.
+		if wants_operator and operate_job_open(world, m):
+			return MachineState.NO_STAFF
+		return MachineState.IDLE
 	if any_inputs:
 		return MachineState.OUTPUT_FULL
-	if wants_operator and operate_job_open(world, m):
-		return MachineState.NO_STAFF
 	return MachineState.NO_INPUT
 
 

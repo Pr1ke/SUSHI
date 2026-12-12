@@ -118,8 +118,9 @@ func test_an_operator_machine_never_runs_without_staff() -> void:
 	assert_eq(Inventory.put(world, m.input, ItemStack.of(&"salmon", 1)), 1)
 	CropTestSupport.advance(world, 120.0)
 	assert_eq(m.batches, 0, "nobody works the machine")
-	assert_eq(m.status, MachineState.IDLE, "an operator machine with input and nobody on the way waits")
+	assert_eq(m.status, MachineState.NO_STAFF, "the machine can run and its operate job is unreserved")
 	assert_eq(m.recipe_id, &"", "no batch is under way without an operator")
+	assert_ne(_operate_job(m.id), null, "the producers posted the operate job")
 
 
 # --- 3: the adjacent pull respects the buffer limits --------------------------------------
