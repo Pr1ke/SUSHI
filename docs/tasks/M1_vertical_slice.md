@@ -460,7 +460,7 @@ Notes for next agent:
 ---
 
 ### M1-10 · Customers v1
-Status: in-progress · Branch: task/M1-10-customers · Workstream: RESTO · Depends on: M1-06, M1-09
+Status: review · Branch: task/M1-10-customers · Workstream: RESTO · Depends on: M1-06, M1-09
 Read: GDD §9.7 · CONTENT §8 (office, local, family) · TECH §4.5
 
 Build:
@@ -472,11 +472,28 @@ Build:
 - Events for the view: thought bubbles, a happy hop, an impatient puff.
 
 Acceptance:
-- [ ] Integration test: with 4 counter seats and 2 table seats and an always-stocked pass (stub), about 6 groups arrive per hour at lunch and every group either eats or leaves after its patience runs out.
-- [ ] No customer is stuck for more than 2 game hours. A watchdog test enforces this.
-- [ ] Screenshot of a lunch rush with a queue at the door.
+- [x] Integration test: with 4 counter seats and 2 table seats and an always-stocked pass (stub), about 6 groups arrive per hour at lunch and every group either eats or leaves after its patience runs out.
+- [x] No customer is stuck for more than 2 game hours. A watchdog test enforces this.
+- [x] Screenshot of a lunch rush with a queue at the door.
 
-Notes for next agent: —
+Notes for next agent:
+- **Design:** `docs/handoff/design/M1-10_customers.md`. Reports: `docs/handoff/reports/P04a.md`, `P04b.md`, `P04c.md`.
+- **Code:**
+  - sim in `src/sim/restaurant/customers/`
+  - `CustomerFlow` (arrivals, the stub pass, the watchdog, close, `spawn`, `serve`, `has_room`, `oldest_ticket`) and `CustomerStates` (the per-group FSM)
+  - `CustomerSeating`, `CustomerArrivals`, `CustomerMenu`, `CustomerSatisfaction`, `CustomerWalk`
+  - view: `CustomerCharacterSource` and `PeopleCharacterSource` (staff plus guests) in `src/view/characters/`
+- **Acceptance tests:**
+  - `tests/integration/test_customers_lunch.gd`: stub pass at 5 min, seeds 5/7/11; 10–16 groups between 11:30 and 13:30 (about 6 per hour); every arrival ends with an outcome; `stuck == 0`; the watchdog bound holds
+  - `test_customers_save_ff.gd`: save mid-rush gives an equal hash; FF arrivals are within 50–150% of live; FF replays its own minutes
+  - the screenshots: `lunch_rush` (`SHOT_WARMUP=0`), with 3 guests queued at the door, the table pair waiting with dish bubbles, and the office parties walking to the counter
+- **FF timing:** the clock already reads the **end** of the step when a system fast-forwards, and `world.tick` doesn't move inside the 1-minute sub-steps. So restaurant timers count minutes themselves (`wait_min`, `state_min`), never ticks.
+- **Perf:** `RestaurantSystem` caches the entry tile, the queue line and a per-group seating memo, and reads each event once. Without those, the livestock 24-day catch-up test went from 578 ms to over 2 s; it's now about 1.3 s of its 2 s budget. M1-11's kitchen runs in the same sub-steps, so watch it.
+- **For M1-11:**
+  - `CustomerFlow.serve(world, map, ticket, quality, freshness)` is the seam; `r.tickets` holds the open tickets, oldest first, and `r.sold_out` is read by ordering
+  - the stub pass (`debug_stub_pass`) stays a debug tool
+  - `debug_spawn_customers` and `debug_set_arrivals` exist
+- **Decision:** a one-tick burst of spawns turns away the groups that don't fit the 6-tile queue line (the same rule as natural arrivals).
 
 ---
 
