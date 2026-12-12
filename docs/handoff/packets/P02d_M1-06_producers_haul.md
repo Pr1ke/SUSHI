@@ -52,9 +52,9 @@ Write the tests first. Commit after each step.
 In `StaffSystem._walk`, P02c exempted the **last** path cell from the walkability check, because "the goal can be solid". The orchestrator checked: `PathGrid.find_path` returns `[]` for a solid goal, and every staff test passes with the strict check. So the exemption only lets a member walk into a building placed on its goal tile.
 - Make the check `if not grid.is_walkable(next):` again, and remove the `last` variable. `_request` recomputes the goals, so a blocked goal tile leads to a new one.
 - Add `test_a_building_placed_on_the_goal_tile_makes_the_member_replan` to `test_staff_core.gd`:
-  - a porter walks toward a haul cell 8 tiles away
+  - a porter walks toward a haul cell 8 tiles away (post a `Job.HAUL` job with `target_id` 0 on a walkable cell straight on the board; `JobWork.goals` then returns `[cell]`, and after the shelf is placed, `_request` gets the tiles around it)
   - when it's halfway there, place a `storage_shelf` over the goal cell
-  - the member never stands on a shelf tile, and ends up `WORKING` on a walkable tile next to it
+  - the member never stands on a shelf tile, and at some tick it is `WORKING` on a walkable tile next to the shelf (the haul itself fails at the end until step 1; that's expected here)
 - Run `test_staff_core`, then commit.
 
 ## Step 1: tuning and job effects. Commit message `M1-06: auto-harvest share, plot work per tile, haul legs`
@@ -152,6 +152,7 @@ Commit.
 ## When you're done
 - Pass criteria:
   - every new test passes
-  - the full suite shows only the 15 known view failures
+  - the full suite passes completely (628 before this packet; the 3D models are on this machine now, so there are no known view failures any more)
+  - `run_lint` passes
   - every fallout fix is the `auto_jobs = false` line, listed by file in your report
 - Write `docs/handoff/reports/P02d.md`, with the run time of test 2 (3 game days).

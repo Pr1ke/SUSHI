@@ -30,8 +30,8 @@ M1-13 HUD, M1-04 crop visuals, M1-14 lighting ───────────�
 | Packet | Card | What | Status |
 |---|---|---|---|
 | P01, P01-2 to P01-5 | M1-17 | Dock and hatch sim, data and tests, test fallout, review fixes | done and **merged into main** (223ef96, local, not pushed): 588/588 pass, lint clean. The card stays in-progress until P01b's screenshots |
-| P01b | M1-17 | Dock and hatch view, screenshot pair. Branch `task/M1-17-dock-view` from main, run in a worktree | ready (runs after P02c) |
-| P02a–g | M1-06 | Jobs, staff and the Owner, split into 7 packets (below). **Critical path.** Design: `docs/handoff/design/M1-06_jobs_staff.md`. Branch `task/M1-06-jobs-staff`, stacked on M1-17 | P02a and P02b done (602/617, view failures only); P02c running; P02d–g written |
+| P01b, P01b-2, P01b-3 | M1-17 | Dock and hatch view, screenshot pair. Branch `task/M1-17-dock-view`, worktree `wt-dock-view` | done and **merged into main** (9d97564, local, not pushed): 596/596, lint clean, screenshot pair checked. Card at review. P01b hit the round limit once; P01b-2 fixed review bugs (deck leak, hatch slides never shown, hatch placement); P01b-3 fixed what the screenshots showed (`DockSystem.dock_at` so scenario spawns reach the inbox, hatch buried in the wall, shot timing) |
+| P02a–g | M1-06 | Jobs, staff and the Owner, split into 7 packets (below). **Critical path.** Design: `docs/handoff/design/M1-06_jobs_staff.md`. Branch `task/M1-06-jobs-staff`, stacked on M1-17 | P02a–c done (628/628, lint clean); P02d–g written; P02d runs after P01b-2 |
 | P03 | M1-13 | HUD, build menu, inspector, at 100% and 150% UI scale. The fonts are already in `assets/fonts/`. | design |
 | P04 | M1-04 | Crop and terrain visuals | design |
 | P05 | M1-14 | Day/night lighting and ambience. Every sound must be licensed (Q2: music placeholder). | design |
