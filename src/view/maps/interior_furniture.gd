@@ -34,6 +34,7 @@ const LOOKS: Dictionary[StringName, Array] = {
 	&"table_2": [["restaurant_table", 0.0, 0.0, 0.0, 0.0],
 			["restaurant_stool", -0.95, 0.0, 0.0, 15.0], ["restaurant_stool", 0.95, 0.0, 0.0, 50.0]],
 	&"door": [],
+	&"import_hatch": [["kitchen_import_hatch", 0.0, -0.27, 0.0, 180.0]],
 }
 ## Lamps per definition: [x, z, height, energy, range], footprint-local like LOOKS.
 const LAMPS: Dictionary[StringName, Array] = {
