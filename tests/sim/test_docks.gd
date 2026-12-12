@@ -195,5 +195,22 @@ func test_fast_forward_moves_no_more_than_live() -> void:
 	assert_eq(d.return_bay.units(), 0, "no phantom returns")
 
 
+func test_events_report_the_units_actually_moved() -> void:
+	# A stack smaller than one crate: the events must carry the 3 units that
+	# really moved, not the planned crate size.
+	_dock().inbox.add(ItemStack.of(&"rice", 3))
+	var sent_qty: int = -1
+	var arrived_qty: int = -1
+	for i: int in 10:
+		world.step()
+		for e: SimEvent in world.events.of_type(DockSystem.EVENT_CRATE_SENT):
+			sent_qty = DataRead.as_int(e.data.get("qty"))
+		for e: SimEvent in world.events.of_type(DockSystem.EVENT_CRATE_ARRIVED):
+			arrived_qty = DataRead.as_int(e.data.get("qty"))
+	assert_eq(sent_qty, 3, "the crate_sent event reports the 3 units that moved")
+	assert_eq(arrived_qty, 3, "the crate_arrived event reports the 3 units that moved")
+	assert_eq(_hatch().stock.units(&"rice"), 3, "and the hatch holds exactly those units")
+
+
 func _run(command: SimCommand) -> String:
 	return GridTestSupport.run(world, command)

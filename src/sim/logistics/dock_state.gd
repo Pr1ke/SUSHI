@@ -1,6 +1,6 @@
 class_name DockState
 extends RefCounted
-## The saved state of one export dock ([M1-17]): its two [ItemBuffer]s (the
+## The saved state of one export dock (M1-17): its two [ItemBuffer]s (the
 ## inbox the farm fills, the return bay the restaurant fills back), the transfer
 ## accumulators and the counters, so [DockSystem] can keep a save → load hash.
 

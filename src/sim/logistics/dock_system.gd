@@ -264,8 +264,11 @@ func _step_dock(world: SimWorld, d: DockState, dt_min: float) -> void:
 			break
 		var room: int = h.stock.room_for(pick.item, crate_units)
 		var qty: int = mini(crate_units, room)
+		var moved_qty: int = 0
 		for t: ItemStack in d.inbox.take(pick.item, qty):
 			h.stock.add(t)
+			moved_qty += t.qty
+		qty = moved_qty   # the events report what actually moved
 		d.acc -= 1.0
 		d.sent += 1
 		moved = true
@@ -284,8 +287,11 @@ func _step_dock(world: SimWorld, d: DockState, dt_min: float) -> void:
 			break
 		var room: int = d.return_bay.room_for(pick.item, crate_units)
 		var qty: int = mini(crate_units, room)
+		var moved_qty: int = 0
 		for t: ItemStack in h.returns.take(pick.item, qty):
 			d.return_bay.add(t)
+			moved_qty += t.qty
+		qty = moved_qty   # the events report what actually moved
 		d.return_acc -= 1.0
 		d.returned += 1
 		returned = true
@@ -321,7 +327,8 @@ func _first_hatch_map(world: SimWorld) -> StringName:
 	return &""
 
 
-## Closes a dock's buffers and drops its items as loose crates (R1).
+## Closes a dock's buffers and drops its items as loose crates
+## (nothing is ever lost, GDD §14).
 func _remove_dock(world: SimWorld, id: int) -> void:
 	var d: DockState = _docks[id]
 	_docks.erase(id)
@@ -332,7 +339,8 @@ func _remove_dock(world: SimWorld, id: int) -> void:
 	Inventory.drop_loose(world, d.map_id, d.origin, all, id)
 
 
-## Closes a hatch's buffers and drops its items as loose crates (R1).
+## Closes a hatch's buffers and drops its items as loose crates
+## (nothing is ever lost, GDD §14).
 func _remove_hatch(world: SimWorld, id: int) -> void:
 	var h: HatchState = _hatches[id]
 	_hatches.erase(id)

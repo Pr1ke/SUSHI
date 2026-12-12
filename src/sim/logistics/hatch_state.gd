@@ -1,6 +1,6 @@
 class_name HatchState
 extends RefCounted
-## The saved state of one import hatch ([M1-17]): its stock buffer (the kitchen's
+## The saved state of one import hatch (M1-17): its stock buffer (the kitchen's
 ## supply, role [constant ItemBuffer.STORE]) and its return buffer (role
 ## [constant ItemBuffer.INPUT], hidden from tile lookups so the supplier never
 ## fills it).

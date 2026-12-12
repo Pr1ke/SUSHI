@@ -200,6 +200,8 @@ Farm logistics pieces (GDD §8.5):
 | Extra drone | — | +1 drone at a hub (max 8) | 1,500 | 2 | L3 |
 | Drone upgrade | — | Speed 5 tiles/s, radius 40 | 6,000 per hub | +5 | L5 |
 
+The import hatch's return chute holds 20 crates (placeholder, M1-17); returns travel at the linked dock's throughput.
+
 Interior footprints (set in M1-09, see `data/buildings.json` and `data/machines.json`): pass 3 × 1, wash station 2 × 1, waste bin 1 × 1, pantry fridge 1 × 1, nigiri and maki stations 2 × 1, rice cooker 1 × 1, table for 2 3 × 1 (with its chairs), counter 4 × 2 (with 4 stools). The counter and the table for 2 have no price yet, so they can't be built; they come with the starting shack. The door is a fixed building on a wall tile.
 
 Restaurant interior: starts at 16 × 12 tiles, counting the 1-tile wall ring (so the floor is 14 × 10). Expansions add 4 tiles of depth or width for 5,000 / 10,000 / 20,000 (max 32 × 24).

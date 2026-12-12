@@ -84,7 +84,7 @@ func test_broken_maps_are_reported() -> void:
 		[_map('"start_owned_plots": [[2, 0]],'),
 				"map.json [tiny] start_owned_plots[0]: expected a plot [x, y] inside 2x2 plots, got [2, 0]"],
 		[_map('"start_structures": [{"def": "well_pump", "at": [0, 0], "interior_map": "x"}],'),
-				"map.json [tiny] start_structures[0].interior_map: only a restaurant building can link an interior map"],
+				"map.json [tiny] start_structures[0].interior_map: only a restaurant building or an export dock can link an interior map"],
 		[('[{"id": "room", "name": "Room", "kind": "interior", "size": [1, 1], "plot_size": 8,'
 				+ ' "legend": {"_": "floor"}, "rows": ["_"]}]'),
 				"map.json [room] plot_size: interior maps have no land plots"],
@@ -98,7 +98,11 @@ func test_a_facade_must_link_an_interior_map() -> void:
 	var texts: Dictionary[String, String] = ContentLoader.read_dir(ContentDB.DATA_DIR)
 	texts["map.json"] = texts["map.json"].replace('"interior_map": "shack"', '"interior_map": "farm"')
 	var lines: PackedStringArray = ContentDB.from_texts(texts).error_lines()
-	assert_eq(lines, PackedStringArray(["map.json [farm] start_structures[9].interior_map: \"farm\" is not an interior map of map.json"]))
+	# Every start structure with "interior_map": "shack" now says "farm" — the
+	# dock (M1-17) links one too, so there are two entries.
+	assert_eq(lines, PackedStringArray([
+			"map.json [farm] start_structures[9].interior_map: \"farm\" is not an interior map of map.json",
+			"map.json [farm] start_structures[10].interior_map: \"farm\" is not an interior map of map.json"]))
 
 
 func test_machine_and_building_ids_must_not_collide() -> void:
