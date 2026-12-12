@@ -215,16 +215,12 @@ static func _is_machine(world: SimWorld, def_id: StringName) -> bool:
 
 ## The haul sources of the whole world: every OUTPUT and LOOSE buffer with
 ## units on any map, sorted by (owner id, cell y, cell x); each carries its
-## source's first item by sorted id. The import hatch's own stock is not a haul
-## source: its crates belong to the kitchen line (design M1-08 §4), so a storage
-## haul never takes them, and the generic haul never targets the hatch.
+## source's first item by sorted id.
 static func _haul_sources(world: SimWorld) -> Array[HaulSource]:
 	var out: Array[HaulSource] = []
 	for map_id: StringName in world.map_ids():
 		for buffer: ItemBuffer in Inventory.buffers_on(world, map_id):
 			if (buffer.role != ItemBuffer.OUTPUT and buffer.role != ItemBuffer.LOOSE) or buffer.closed:
-				continue
-			if _is_hatch_buffer(world, map_id, buffer):
 				continue
 			var names: Array[StringName] = buffer.items()
 			if names.is_empty() or buffer.units(names[0]) <= 0:
@@ -268,24 +264,6 @@ static func _target_of(world: SimWorld, source: HaulSource) -> ItemBuffer:
 			best = buffer
 			best_distance = distance
 	return best
-
-
-## True when the buffer of [param owner_id] on [param map_id] belongs to a
-## structure whose def is the import hatch (its stock is never a haul source or
-## target, design M1-08 §4).
-static func _is_hatch_buffer(world: SimWorld, map_id: StringName, buffer: ItemBuffer) -> bool:
-	var grid: WorldGrid = world.map(map_id)
-	var s: PlacedStructure = grid.structure(buffer.owner_id) if grid != null else null
-	var def: BuildingDef = world.content.building(s.def_id) if s != null else null
-	return def != null and def.kind == &"import_hatch"
-
-
-## True when [param owner_id] on [param map_id] is the import hatch structure.
-static func _is_hatch(world: SimWorld, map_id: StringName, owner_id: int) -> bool:
-	var grid: WorldGrid = world.map(map_id)
-	var s: PlacedStructure = grid.structure(owner_id) if grid != null else null
-	var def: BuildingDef = world.content.building(s.def_id) if s != null else null
-	return def != null and def.kind == &"import_hatch"
 
 
 ## Posts [param job] on [param board]; true when it is a new post (a duplicate
