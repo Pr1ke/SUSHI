@@ -194,6 +194,53 @@ func test_queue_draws_in_order() -> void:
 		assert_eq(CustomerWalk.cell_of(second.members[i]), tiles[2 + i], "second group after it")
 
 
+## M1-10 view packet: the debug spawn command queues three groups of 2 in
+## arrival order, exactly like the natural arrivals. Five groups of 1 take the
+## six seats first, so the spawned groups have to wait at the door.
+func test_debug_spawn_customers_queues_in_order() -> void:
+	_stub(1.0)
+	for i: int in 5:
+		CustomerTestSupport.spawn(world, &"local", 1)
+	var five_seated: bool = CustomerTestSupport.advance_until(world,
+			func() -> bool: return _r().stats.seated == 5, 30.0)
+	assert_true(five_seated, "the five groups are seated")
+	var reason: String = GridTestSupport.run(world, DebugSpawnCustomersCommand.new(SHACK, &"local", 2, 3))
+	assert_eq(reason, "", "the command is accepted")
+	assert_eq(_r().groups.size(), 8, "three groups on top of the five seated")
+	var queued: bool = CustomerTestSupport.advance_until(world, func() -> bool:
+		return CustomerStates.queued_members(_r()) == 6, 30.0)
+	assert_true(queued, "all six members reach the queue line")
+	var tiles: Array[Vector2i] = _queue_tiles()
+	var on_tiles: bool = CustomerTestSupport.advance_until(world, func() -> bool:
+		var line: Array[Vector2i] = _queue_tiles()
+		for g: CustomerGroup in CustomerStates.queued_groups(_r()):
+			for i: int in g.members.size():
+				if not _on_tile(g.members[i], line[i]):
+					return false
+		return true, 30.0)
+	assert_true(on_tiles, "the spawned groups stand on their queue tiles")
+	var index: int = 0
+	for g: CustomerGroup in CustomerStates.queued_groups(_r()):
+		for i: int in g.members.size():
+			assert_eq(CustomerWalk.cell_of(g.members[i]), tiles[index],
+					"group %d member %d on queue tile %d" % [index / 2 + 1, i + 1, index])
+			index += 1
+
+
+## The command validates the map, the segment, the size and the count.
+func test_debug_spawn_customers_validation() -> void:
+	assert_ne(GridTestSupport.run(world, DebugSpawnCustomersCommand.new(NewGame.FARM, &"local", 2, 1)),
+			"", "the farm is not an interior")
+	assert_ne(GridTestSupport.run(world, DebugSpawnCustomersCommand.new(SHACK, &"nope", 2, 1)),
+			"", "unknown segment")
+	assert_ne(GridTestSupport.run(world, DebugSpawnCustomersCommand.new(SHACK, &"local", 0, 1)),
+			"", "size below 1")
+	assert_ne(GridTestSupport.run(world, DebugSpawnCustomersCommand.new(SHACK, &"local", 9, 1)),
+			"", "size above 8")
+	assert_ne(GridTestSupport.run(world, DebugSpawnCustomersCommand.new(SHACK, &"local", 2, 21)),
+			"", "count above 20")
+
+
 ## True when [param member] stands on the centre of [param tile].
 func _on_tile(member: Customer, tile: Vector2i) -> bool:
 	return member.pos_curr.distance_to(Vector2(tile) + Vector2(0.5, 0.5)) < 0.01

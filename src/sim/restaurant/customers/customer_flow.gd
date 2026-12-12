@@ -137,18 +137,26 @@ static func _arrivals(world: SimWorld, system: RestaurantSystem, r: RestaurantSt
 	if minute == r.arrival_minute:
 		return
 	r.arrival_minute = minute
-	var tuning: CustomerTuning = world.content.balance().customers
 	for pair: Array in CustomerArrivals.groups_this_minute(world, r, minute):
 		var def: CustomerDef = pair[0]
 		var size: int = pair[1]
-		var customers: int = world.entities.count_of_kind(Customer.ENTITY_KIND)
-		var queue_free: int = CustomerStates.queue_tiles(world, system, r).size() \
-				- CustomerStates.queued_members(r)
-		if customers + size > tuning.max_customers or size > queue_free:
+		if not has_room(world, system, r, size):
 			r.stats.turned_away += 1
 			world.events.push(EVENT_LEFT, EntityStore.NONE, {"map": String(r.map_id), "reason": "full"})
 			continue
 		spawn(world, system, r, def.id, size)
+
+
+## True when a group of [param size] members still fits: the customer total stays
+## within [member CustomerTuning.max_customers] and the queue line has at least
+## [param size] free tiles (design §5). Checked by [method _arrivals] and by
+## [class DebugSpawnCustomersCommand] before [method spawn].
+static func has_room(world: SimWorld, system: RestaurantSystem, r: RestaurantState, size: int) -> bool:
+	var tuning: CustomerTuning = world.content.balance().customers
+	var customers: int = world.entities.count_of_kind(Customer.ENTITY_KIND)
+	var queue_free: int = CustomerStates.queue_tiles(world, system, r).size() \
+			- CustomerStates.queued_members(r)
+	return customers + size <= tuning.max_customers and size <= queue_free
 
 
 # --- the stub pass ---------------------------------------------------------------------
