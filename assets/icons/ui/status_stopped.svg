@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- M1-08 status icon: stopped (output full / broken) = octagon (ui_bad) with a white bar. -->
+  <polygon points="21,6 43,6 58,21 58,43 43,58 21,58 6,43 6,21" fill="#D9534F"
+           stroke="#2B2238" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="18" y="28" width="28" height="8" rx="4" fill="#FFF8EC"/>
+</svg>
