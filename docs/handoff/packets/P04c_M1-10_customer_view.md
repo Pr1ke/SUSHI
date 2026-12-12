@@ -22,7 +22,9 @@ Commit after each step.
 - **`src/sim/restaurant/customers/debug_spawn_customers_command.gd`:**
   - args `{map, segment, size, count}`
   - validate: an interior map with a restaurant, a known segment, `size` 1..8, `count` 1..20
-  - apply: `count` times the flow's spawn helper (P04b's `CustomerFlow.spawn`, or whatever the report names it), so the groups queue at the door like real arrivals. Groups that don't fit the queue are turned away by the same rule.
+  - apply: `count` times `CustomerFlow.spawn(world, RestaurantSystem.of(world), r, segment, size)`, so the groups queue at the door like real arrivals.
+    - `spawn` doesn't check room: its caller does. Apply the same rule as `CustomerFlow._arrivals`: customers + size > `max_customers`, or size > the free queue tiles (`CustomerStates.queue_tiles(...).size() - CustomerStates.queued_members(r)`), means turned away (`stats.turned_away += 1`, the `customer_left` event with reason `full`).
+    - Share that check through a small `CustomerFlow.has_room(world, system, r, size) -> bool` that `_arrivals` uses too.
 - Scenarios use it; the stress test of M0-11 may later.
 - **Test** in `tests/sim/test_customer_flow.gd` (or a new `test_customer_debug.gd`): 3 groups of 2 land in the queue, the queue holds them in order, and validation rejects an unknown segment.
 
