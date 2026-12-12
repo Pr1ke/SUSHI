@@ -38,30 +38,101 @@ const EVENT_SURFACE_PAINTED: StringName = &"surface_painted"
 
 var _restaurants: Dictionary[StringName, RestaurantState] = {}
 var _seen_maps: int = -1
-## The clock's total minutes when [method fast_forward] started (design §9):
-## the 1-minute sub-steps replay the minutes between here and the end of the
-## step. Refreshed by [method _sync] every tick and fast-forward step.
-var _ff_start_total: float = 0.0
 ## Per interior map: the walkability grid the seating helpers use (built lazily,
 ## dropped on a structure event of that map; never saved).
 var _path_grids: Dictionary[StringName, PathGrid] = {}
+## Per interior map: the entry tile and the queue line, cached with the path grid.
+var _entries: Dictionary[StringName, Vector2i] = {}
+var _queue_lines: Dictionary[StringName, Array] = {}
+## Per interior map: a counter bumped whenever seats may have become usable (a
+## group left its seats, a structure changed). With [member _seat_failed]
+## (group id -> the counter at its last failed seating try) a queued group
+## skips [method CustomerSeating.find_seats] until something changed: the
+## search is a pure function of the held seats, the structures and the group,
+## so skipping gives the same result. Never saved: after a load every group
+## tries once again.
+var _seat_rev: Dictionary[StringName, int] = {}
+var _seat_failed: Dictionary[int, int] = {}
+## How far [method path_grid] has read this tick's events (tick, count), so it
+## reads each event once instead of the whole list on every call.
+var _events_tick: int = -1
+var _events_seen: int = 0
 
 
 ## The PathGrid of [param map_id] for the seating helpers: built on first use,
-## dropped when a [code]structure_placed[/code] or [code]structure_removed[/code]
-## event of that map is seen (design §4). Never saved. Null for an unknown map.
+## dropped (with the entry tile and the queue line) when a
+## [code]structure_placed[/code] or [code]structure_removed[/code] event of that
+## map is seen (design §4). Never saved. Null for an unknown map.
 func path_grid(world: SimWorld, map_id: StringName) -> PathGrid:
-	for e: SimEvent in world.events.items():
-		if e.type != &"structure_placed" and e.type != &"structure_removed":
-			continue
-		if DataRead.as_string_name(e.data.get("map")) == map_id:
-			_path_grids.erase(map_id)
+	_read_structure_events(world)
 	if not _path_grids.has(map_id):
 		var built: PathGrid = PathGrid.build(world, map_id)
 		if built == null:
 			return null
 		_path_grids[map_id] = built
 	return _path_grids[map_id]
+
+
+## The entry tile of [param map_id] ([method CustomerSeating.entry_tile]), cached
+## with the path grid; (-1, -1) when there is none.
+func entry_of(world: SimWorld, map_id: StringName) -> Vector2i:
+	var grid: PathGrid = path_grid(world, map_id)
+	if not _entries.has(map_id):
+		_entries[map_id] = CustomerSeating.entry_tile(world, world.map(map_id), grid)
+	return _entries[map_id]
+
+
+## The queue line of [param map_id] ([method CustomerSeating.queue_tiles] from the
+## entry tile), cached with the path grid. Don't modify the array.
+func queue_line(world: SimWorld, map_id: StringName) -> Array[Vector2i]:
+	var entry: Vector2i = entry_of(world, map_id)
+	if not _queue_lines.has(map_id):
+		_queue_lines[map_id] = CustomerSeating.queue_tiles(path_grid(world, map_id), entry,
+				world.content.balance().customers.queue_tiles)
+	var line: Array[Vector2i] = []
+	line.assign(_queue_lines[map_id])
+	return line
+
+
+## True when [param group_id] already failed to find seats on [param map_id] and
+## nothing changed since (see [member _seat_rev]).
+func seating_unchanged(map_id: StringName, group_id: int) -> bool:
+	return _seat_failed.has(group_id) and _seat_failed[group_id] == _seat_rev.get(map_id, 0)
+
+
+## Records that [param group_id] found no seats on [param map_id] just now.
+func note_seat_fail(map_id: StringName, group_id: int) -> void:
+	_seat_failed[group_id] = _seat_rev.get(map_id, 0)
+
+
+## Seats on [param map_id] may be usable again (a group left them, a structure
+## changed): the queued groups try again.
+func seats_changed(map_id: StringName) -> void:
+	_seat_rev[map_id] = _seat_rev.get(map_id, 0) + 1
+
+
+## Forgets the seating record of [param group_id] (the group is leaving).
+func forget_group(group_id: int) -> void:
+	_seat_failed.erase(group_id)
+
+
+# Reads the structure events pushed since the last call this tick and drops the
+# caches of their maps.
+func _read_structure_events(world: SimWorld) -> void:
+	var items: Array[SimEvent] = world.events.items()
+	if world.tick != _events_tick or items.size() < _events_seen:
+		_events_tick = world.tick
+		_events_seen = 0
+	for i: int in range(_events_seen, items.size()):
+		var e: SimEvent = items[i]
+		if e.type != &"structure_placed" and e.type != &"structure_removed":
+			continue
+		var map_id: StringName = DataRead.as_string_name(e.data.get("map"))
+		_path_grids.erase(map_id)
+		_entries.erase(map_id)
+		_queue_lines.erase(map_id)
+		seats_changed(map_id)
+	_events_seen = items.size()
 
 
 ## See [method SimSystem.system_id].
@@ -91,16 +162,23 @@ func tick(world: SimWorld, dt_min: float) -> void:
 ## minute, [method _set_open]).
 func fast_forward(world: SimWorld, dt_min: float) -> void:
 	_sync(world)
-	var start: float = _ff_start_total
+	# The ClockSystem (TickOrder.CLOCK) has already moved the clock to the end
+	# of the step, so the step started dt_min earlier.
+	var start: float = world.clock.total_minutes() - dt_min
+	var ids: Array[StringName] = restaurant_ids()
 	var elapsed: float = 0.0
 	while elapsed < dt_min - 1e-9:
 		var step_min: float = minf(1.0, dt_min - elapsed)
 		var minute: int = posmod(int(floori(start + elapsed + step_min)),
 				GameClock.HOURS_PER_DAY * 60)
-		for map_id: StringName in restaurant_ids():
+		for map_id: StringName in ids:
 			var r: RestaurantState = _restaurants[map_id]
-			_set_open(world, map_id, r, RestaurantHours.is_open(r.opening_hours, minute))
-			CustomerFlow.step(world, self, r, step_min, minute)
+			var open: bool = RestaurantHours.is_open(r.opening_hours, minute)
+			_set_open(world, map_id, r, open)
+			if open or not r.groups.is_empty():
+				CustomerFlow.step(world, self, r, step_min, minute)
+			else:
+				r.arrival_minute = -1   # closed and empty: the step would do only this
 		elapsed += step_min
 
 
@@ -117,6 +195,12 @@ func load_state(data: Dictionary) -> void:
 	_restaurants.clear()
 	_seen_maps = -1
 	_path_grids.clear()
+	_entries.clear()
+	_queue_lines.clear()
+	_seat_rev.clear()
+	_seat_failed.clear()
+	_events_tick = -1
+	_events_seen = 0
 	for value: Variant in DataRead.as_array(data.get("restaurants")):
 		var r: RestaurantState = RestaurantState.from_dict(DataRead.as_dict(value))
 		if not r.map_id.is_empty():
@@ -253,7 +337,6 @@ static func create(world: SimWorld, grid: WorldGrid) -> RestaurantState:
 
 # Registers restaurants for interior maps that appeared since the last check.
 func _sync(world: SimWorld) -> void:
-	_ff_start_total = world.clock.total_minutes()
 	if _seen_maps == world.maps.size():
 		return
 	_seen_maps = world.maps.size()

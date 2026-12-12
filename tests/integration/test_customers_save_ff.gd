@@ -67,10 +67,13 @@ func test_fast_forward_two_hours_of_lunch() -> void:
 	assert_true(ff.stats.arrived >= live.stats.arrived * 0.5 and ff.stats.arrived <= live.stats.arrived * 1.5,
 			"fast-forward saw %d groups against live's %d (within 50%%..150%%)" % [ff.stats.arrived, live.stats.arrived])
 	assert_gt(ff.stats.ate, 0, "and some ate")
-	for i: int in 1000:                            # let the stragglers finish, live
+	# Let the stragglers finish: both worlds to 15:00, after the 14:30 close and
+	# before the 17:00 dinner opening.
+	for i: int in 1000:                            # 2 hours live
 		coarse.step()
-	for i: int in 6:                               # ... and through fast-forward
+	for i: int in 2:                               # ... and 2 hours of fast-forward
 		fine.fast_forward_step(60.0)
+	assert_eq(fine.clock.minute_of_day_whole(), coarse.clock.minute_of_day_whole(), "both worlds at 15:00")
 	var census_live: Dictionary = live.stats.to_dict()
 	var census_ff: Dictionary = ff.stats.to_dict()
 	var arrived_live: int = DataRead.as_int(census_live.get("arrived"))
@@ -90,3 +93,23 @@ func test_fast_forward_two_hours_of_lunch() -> void:
 			+ census_live.get("closed_out")
 	assert_true(ff_outs >= live_outs * 0.5 and ff_outs <= live_outs * 1.5,
 			"the same groups ended the same way (fast-forward %d against live's %d)" % [ff_outs, live_outs])
+
+
+## A fast-forward step replays the minutes it covers (design §9). The clock is
+## already at the end of the step when the restaurant fast-forwards, so the
+## sub-steps start dt_min earlier: the hour from 16:00 to 17:00 draws arrivals
+## only at 17:00, the opening minute, the same as live play. (A window taken
+## from the end of the step would replay 17:01..18:00, an hour of arrivals.)
+func test_fast_forward_replays_its_own_minutes() -> void:
+	var live: SimWorld = CustomerTestSupport.world(5)
+	var ff: SimWorld = CustomerTestSupport.world(5)
+	for w: SimWorld in [live, ff]:
+		CustomerTestSupport.run_to(w, 16, 0)
+	CustomerTestSupport.advance(live, 60.0)
+	ff.fast_forward_step(60.0)
+	var r_live: RestaurantState = CustomerTestSupport.restaurant(live)
+	var r_ff: RestaurantState = CustomerTestSupport.restaurant(ff)
+	assert_eq(ff.clock.minute_of_day_whole(), 17 * 60, "the step ends at 17:00")
+	assert_true(r_ff.is_open, "the shack opened during the step")
+	assert_eq(r_ff.stats.arrived, r_live.stats.arrived, "only 17:00 drew arrivals, as in live play")
+	assert_lte(r_ff.stats.arrived, 3, "not an hour of arrivals")

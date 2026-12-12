@@ -129,8 +129,7 @@ static func eating(world: SimWorld, system: RestaurantSystem, r: RestaurantState
 ## LEAVING: walk to the entry tile; when all are there the group is removed
 ## (design §5 step 7).
 static func leaving(world: SimWorld, system: RestaurantSystem, r: RestaurantState, g: CustomerGroup) -> void:
-	var entry: Vector2i = CustomerSeating.entry_tile(world, world.map(g.map_id),
-			system.path_grid(world, g.map_id))
+	var entry: Vector2i = system.entry_of(world, g.map_id)
 	var all_there: bool = true
 	for member: Customer in g.members:
 		if CustomerWalk.arrived(member):
@@ -150,13 +149,16 @@ static func leaving(world: SimWorld, system: RestaurantSystem, r: RestaurantStat
 ## for [param g]; on success the group goes TO_SEAT, every member paths to its
 ## seat's first reachable approach tile, and the queue shifts forward.
 static func try_seat(world: SimWorld, system: RestaurantSystem, r: RestaurantState, g: CustomerGroup) -> void:
+	if system.seating_unchanged(r.map_id, g.id):
+		return   # it failed before and no seat came free since: it would fail again
 	var grid: WorldGrid = world.map(r.map_id)
 	var path_grid: PathGrid = system.path_grid(world, r.map_id)
-	var entry: Vector2i = CustomerSeating.entry_tile(world, grid, path_grid)
+	var entry: Vector2i = system.entry_of(world, r.map_id)
 	if entry.x < 0:
 		return
 	var found: Dictionary = CustomerSeating.find_seats(world, r, grid, path_grid, g, entry)
 	if found.is_empty():
+		system.note_seat_fail(r.map_id, g.id)
 		return
 	var structure_id: int = found.get("structure", 0)
 	var seats: Array[Seat] = CustomerSeating.seats_of(world, world.map(r.map_id).structure(structure_id))
@@ -209,11 +211,14 @@ static func enter_leaving(world: SimWorld, system: RestaurantSystem, r: Restaura
 	g.leave_reason = reason
 	g.state = CustomerGroup.LEAVING
 	g.state_min = 0.0
+	system.forget_group(g.id)
+	if g.seat_structure != 0:
+		system.seats_changed(g.map_id)   # its seats are free for the queue
 	g.seat_structure = 0
 	g.seat_indexes = [] as Array[int]
 	if reason != &"patience" and reason != &"closed" and reason != &"full":
 		g.satisfaction = CustomerSatisfaction.score(world, r, g)
-	var entry: Vector2i = CustomerSeating.entry_tile(world, world.map(g.map_id), system.path_grid(world, g.map_id))
+	var entry: Vector2i = system.entry_of(world, g.map_id)
 	for member: Customer in g.members:
 		member.seat = -1
 		CustomerWalk.send_to(world, system, member, g.map_id, entry)
@@ -266,7 +271,4 @@ static func queued_members(r: RestaurantState) -> int:
 
 ## The queue line of the restaurant's map.
 static func queue_tiles(world: SimWorld, system: RestaurantSystem, r: RestaurantState) -> Array[Vector2i]:
-	var grid: WorldGrid = world.map(r.map_id)
-	var path_grid: PathGrid = system.path_grid(world, r.map_id)
-	var entry: Vector2i = CustomerSeating.entry_tile(world, grid, path_grid)
-	return CustomerSeating.queue_tiles(path_grid, entry, world.content.balance().customers.queue_tiles)
+	return system.queue_line(world, r.map_id)

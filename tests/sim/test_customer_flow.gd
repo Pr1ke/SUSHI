@@ -197,3 +197,19 @@ func test_queue_draws_in_order() -> void:
 ## True when [param member] stands on the centre of [param tile].
 func _on_tile(member: Customer, tile: Vector2i) -> bool:
 	return member.pos_curr.distance_to(Vector2(tile) + Vector2(0.5, 0.5)) < 0.01
+
+
+## A member standing in the queue has pos_prev == pos_curr after a tick, so the
+## view's interpolation between them doesn't jitter (P04b review).
+func test_a_member_standing_still_does_not_jitter() -> void:
+	for i: int in 4:
+		CustomerTestSupport.spawn(world, &"local", 1)   # the counter, seat by seat
+	CustomerTestSupport.spawn(world, &"local", 2)      # the table, both seats
+	var g: CustomerGroup = CustomerTestSupport.spawn(world, &"local", 1)
+	var member: Customer = g.members[0]
+	var stood: bool = CustomerTestSupport.advance_until(world,
+			func() -> bool: return g.state == CustomerGroup.QUEUED and CustomerWalk.arrived(member), 10.0)
+	assert_true(stood, "the last group stands in the queue")
+	world.step()
+	assert_eq(g.state, CustomerGroup.QUEUED, "still queued")
+	assert_eq(member.pos_prev, member.pos_curr, "no stale previous position")

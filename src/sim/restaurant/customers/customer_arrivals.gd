@@ -8,6 +8,12 @@ extends RefCounted
 ## Largest Poisson draw (above it the draw is clamped; design §5).
 const MAX_DRAW: int = 50
 
+## Memo of the per-minute draw setup ([method _setup]): it depends only on the
+## content, the minute and weekday/weekend, and is rebuilt when another
+## ContentDB asks. A pure cache: the draws themselves still run every minute.
+static var _setup_content: int = 0
+static var _setup_cache: Dictionary[int, Array] = {}
+
 
 ## The arrival curve (0..1) of game minute [param minute] on a weekday
 ## ([param weekend] for [member ArrivalWindow.days]): the strongest strength of
@@ -103,12 +109,10 @@ static func groups_this_minute(world: SimWorld, r: RestaurantState, minute_of_da
 	if not RestaurantHours.is_open(r.opening_hours, minute_of_day):
 		return []
 	var weekend: bool = world.clock.is_weekend()
-	var minute: int = minute_of_day
-	var curve_value: float = curve(world, minute, weekend)
-	var segments: Array = active_segments(world, minute, weekend)
-	var off_peak: bool = segments.is_empty()
-	if off_peak:
-		segments = off_peak_segments(world, weekend)
+	var setup: Array = _setup(world, minute_of_day, weekend)
+	var curve_value: float = setup[0]
+	var off_peak: bool = setup[1]
+	var segments: Array = setup[2]
 	if segments.is_empty():
 		return []
 	var base_rate: float = world.content.balance().arrival_groups_per_hour
@@ -139,3 +143,21 @@ static func day_matches(days: StringName, weekend: bool) -> bool:
 		&"weekends":
 			return weekend
 	return false
+
+
+# The draw setup of [param minute] on [param weekend]: [curve value, off peak,
+# segments] ([method curve], then [method active_segments], else
+# [method off_peak_segments]), memoised per ContentDB.
+static func _setup(world: SimWorld, minute: int, weekend: bool) -> Array:
+	var content_id: int = world.content.get_instance_id()
+	if content_id != _setup_content:
+		_setup_content = content_id
+		_setup_cache.clear()
+	var key: int = minute * 2 + (1 if weekend else 0)
+	if not _setup_cache.has(key):
+		var segments: Array = active_segments(world, minute, weekend)
+		var off_peak: bool = segments.is_empty()
+		if off_peak:
+			segments = off_peak_segments(world, weekend)
+		_setup_cache[key] = [curve(world, minute, weekend), off_peak, segments]
+	return _setup_cache[key]

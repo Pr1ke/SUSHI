@@ -58,9 +58,7 @@ static func close(world: SimWorld, system: RestaurantSystem, r: RestaurantState)
 ## caller checks the customer total and the free queue tiles (design §5).
 static func spawn(world: SimWorld, system: RestaurantSystem, r: RestaurantState, segment: StringName,
 		size: int) -> CustomerGroup:
-	var grid: WorldGrid = world.map(r.map_id)
-	var path_grid: PathGrid = system.path_grid(world, r.map_id)
-	var entry: Vector2i = CustomerSeating.entry_tile(world, grid, path_grid)
+	var entry: Vector2i = system.entry_of(world, r.map_id)
 	var group: CustomerGroup = CustomerGroup.new()
 	group.id = world.entities.create(CustomerGroup.ENTITY_KIND)
 	group.map_id = r.map_id
@@ -157,7 +155,9 @@ static func _arrivals(world: SimWorld, system: RestaurantSystem, r: RestaurantSt
 
 
 ## Serves every open ticket older than the stub's [code]minutes[/code], oldest
-## first (design §6), until none is left.
+## first (design §6), until none is left. A ticket's age is its group's
+## [member CustomerGroup.wait_min] (the time since the order), not ticks:
+## [member SimWorld.tick] doesn't move inside the fast-forward sub-steps.
 static func _stub(world: SimWorld, _system: RestaurantSystem, r: RestaurantState) -> void:
 	if r.stub_pass.is_empty():
 		return
@@ -168,9 +168,10 @@ static func _stub(world: SimWorld, _system: RestaurantSystem, r: RestaurantState
 	var quality: float = DataRead.as_float(r.stub_pass.get("quality"), 1.0)
 	var freshness: float = DataRead.as_float(r.stub_pass.get("freshness"), 100.0)
 	var served: Array[Ticket] = r.tickets.duplicate()
-	served.sort_custom(func(a: Ticket, b: Ticket) -> bool: return a.tick < b.tick)
+	served.sort_custom(func(a: Ticket, b: Ticket) -> bool: return a.id < b.id)
 	for t: Ticket in served:
-		var age_min: float = float(world.tick - t.tick) * GameClock.TICK_MINUTES
+		var group: CustomerGroup = group_of(r, t.group)
+		var age_min: float = group.wait_min if group != null else minutes
 		if age_min < minutes:
 			continue
 		serve(world, r.map_id, t.id, quality, freshness)

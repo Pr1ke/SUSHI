@@ -20,9 +20,11 @@ static func arrived(c: Customer) -> bool:
 ## pos_curr, [member Customer.facing] the step direction. A path cell that
 ## stopped being walkable clears the path.
 static func walk(_world: SimWorld, grid: PathGrid, c: Customer, budget: float) -> void:
+	# Every tick, moving or not: a member that stands still must not keep the
+	# position of its last step in pos_prev, or the view's interpolation jitters.
+	c.pos_prev = c.pos_curr
 	if grid == null or c.path.is_empty() or c.path_index >= c.path.size():
 		return
-	c.pos_prev = c.pos_curr
 	while budget > 0.0 and c.path_index < c.path.size():
 		var next: Vector2i = c.path[c.path_index]
 		if not grid.is_walkable(next):
