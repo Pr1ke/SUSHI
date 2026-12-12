@@ -109,8 +109,8 @@ static func pose_for(group: CustomerGroup, member: Customer) -> CustomerPose:
 		CustomerGroup.WAITING:
 			if group.impatient:
 				return _impatient_pose()
-			if member.dish.is_empty():
-				return CustomerPose.new(CharacterSnapshot.SIT)
+			if member.dish.is_empty() or member.served:
+				return CustomerPose.new(CharacterSnapshot.SIT)   # nothing ordered, or served and waiting for the others
 			return CustomerPose.new(CharacterSnapshot.SIT, CharacterSnapshot.BUBBLE_DISH, member.dish)
 		CustomerGroup.EATING:
 			return CustomerPose.new(CharacterSnapshot.EAT)
