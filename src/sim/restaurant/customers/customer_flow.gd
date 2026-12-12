@@ -31,9 +31,12 @@ const EVENT_REVIEW_POSTED: StringName = &"review_posted"
 
 ## Runs one tick of the flow for restaurant [param r] ([param dt_min] = 0.12):
 ## arrivals on each new whole minute, the stub pass, then the states in design §5
-## order (walk, queue, seat, order, wait, eat, leave, watchdog).
-static func step(world: SimWorld, system: RestaurantSystem, r: RestaurantState, dt_min: float) -> void:
-	_arrivals(world, system, r)
+## order (walk, queue, seat, order, wait, eat, leave, watchdog). [param
+## minute_of_day] is the whole minute the flow acts on (the clock's, or one of
+## the fast-forward sub-steps' design §9).
+static func step(world: SimWorld, system: RestaurantSystem, r: RestaurantState, dt_min: float,
+		minute_of_day: int) -> void:
+	_arrivals(world, system, r, minute_of_day)
 	_stub(world, system, r)
 	for g: CustomerGroup in r.groups.duplicate():
 		CustomerStates.tick_group(world, system, r, g, dt_min)
@@ -123,19 +126,21 @@ static func group_of(r: RestaurantState, group_id: int) -> CustomerGroup:
 # --- arrivals --------------------------------------------------------------------------
 
 
-## Spawns the groups of each new whole minute while the restaurant is open
-## (design §5): [method CustomerArrivals.groups_this_minute], then
-## [method spawn] per group when the customer total and the queue allow it.
-static func _arrivals(world: SimWorld, system: RestaurantSystem, r: RestaurantState) -> void:
-	if not r.is_open:
+## Spawns the groups of the whole minute [param minute_of_day] while the
+## restaurant is open then (design §5): [method CustomerArrivals.
+## groups_this_minute], then [method spawn] per group when the customer total
+## and the queue allow it.
+static func _arrivals(world: SimWorld, system: RestaurantSystem, r: RestaurantState,
+		minute_of_day: int) -> void:
+	if not RestaurantHours.is_open(r.opening_hours, minute_of_day):
 		r.arrival_minute = -1
 		return
-	var minute: int = world.clock.minute_of_day_whole()
+	var minute: int = minute_of_day
 	if minute == r.arrival_minute:
 		return
 	r.arrival_minute = minute
 	var tuning: CustomerTuning = world.content.balance().customers
-	for pair: Array in CustomerArrivals.groups_this_minute(world, r):
+	for pair: Array in CustomerArrivals.groups_this_minute(world, r, minute):
 		var def: CustomerDef = pair[0]
 		var size: int = pair[1]
 		var customers: int = world.entities.count_of_kind(Customer.ENTITY_KIND)

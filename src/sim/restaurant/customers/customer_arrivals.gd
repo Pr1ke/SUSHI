@@ -89,18 +89,21 @@ static func pick_segment(rng: RandomNumberGenerator, segments: Array) -> Custome
 	return segments[segments.size() - 1][0]
 
 
-## The groups one whole minute produces for restaurant [param r], as [CustomerDef, size] pairs in segment
-## id order: λ = base_rate (arrival_groups_per_hour) / 60 · curve, drawn Poisson;
-## each group's segment is [method pick_segment] among [method active_segments]
-## (or [method off_peak_segments] when no window is active, with λ = base_rate
-## / 60 · arrival_off_peak) and its size uniform in
-## [member CustomerDef.group_min]..[member CustomerDef.group_max].
-## Empty when the restaurant is closed (design §5).
-static func groups_this_minute(world: SimWorld, r: RestaurantState) -> Array:
-	if not r.is_open:
+## The groups the whole minute [param minute_of_day] produces for restaurant
+## [param r], as [CustomerDef, size] pairs in segment id order: λ = base_rate
+## (arrival_groups_per_hour) / 60 · curve, drawn Poisson; each group's segment
+## is [method pick_segment] among [method active_segments] (or
+## [method off_peak_segments] when no window is active, with λ = base_rate / 60
+## · arrival_off_peak) and its size uniform in
+## [member CustomerDef.group_min]..[member CustomerDef.group_max]. The caller
+## names the minute and the open state comes from [param r]'s opening hours, so
+## fast-forward can ask for minutes the clock has not reached yet. Empty when
+## the restaurant is closed at [param minute_of_day] (design §5).
+static func groups_this_minute(world: SimWorld, r: RestaurantState, minute_of_day: int) -> Array:
+	if not RestaurantHours.is_open(r.opening_hours, minute_of_day):
 		return []
 	var weekend: bool = world.clock.is_weekend()
-	var minute: int = world.clock.minute_of_day_whole()
+	var minute: int = minute_of_day
 	var curve_value: float = curve(world, minute, weekend)
 	var segments: Array = active_segments(world, minute, weekend)
 	var off_peak: bool = segments.is_empty()

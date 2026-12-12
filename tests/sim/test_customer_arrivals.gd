@@ -115,13 +115,15 @@ func test_the_pick_follows_the_weights_on_a_weekday_lunch() -> void:
 
 func test_a_closed_restaurant_gets_nobody() -> void:
 	_at(12 * 60)
-	var out: Array = CustomerArrivals.groups_this_minute(world, _restaurant(false))
-	assert_eq(out.size(), 0, "closed: no groups, whatever the clock says")
+	var out: Array = CustomerArrivals.groups_this_minute(world, _restaurant(false), 12 * 60)
+	assert_eq(out.size(), 0, "closed at the minute asked for: no groups")
+	var out_open: Array = CustomerArrivals.groups_this_minute(world, _restaurant(true), 20 * 60)
+	assert_eq(out_open.size(), 0, "closed at 20:00, whatever the clock says")
 
 
 func test_a_weekday_lunch_brings_office_and_local_groups() -> void:
 	_at(12 * 60)
-	var out: Array = CustomerArrivals.groups_this_minute(world, _restaurant(true))
+	var out: Array = CustomerArrivals.groups_this_minute(world, _restaurant(true), 12 * 60)
 	for pair: Array in out:
 		var def: CustomerDef = pair[0]
 		assert_true(def.id == &"office" or def.id == &"local", "only the active segments arrive")

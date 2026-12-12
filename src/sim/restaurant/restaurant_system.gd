@@ -38,6 +38,10 @@ const EVENT_SURFACE_PAINTED: StringName = &"surface_painted"
 
 var _restaurants: Dictionary[StringName, RestaurantState] = {}
 var _seen_maps: int = -1
+## The clock's total minutes when [method fast_forward] started (design §9):
+## the 1-minute sub-steps replay the minutes between here and the end of the
+## step. Refreshed by [method _sync] every tick and fast-forward step.
+var _ff_start_total: float = 0.0
 ## Per interior map: the walkability grid the seating helpers use (built lazily,
 ## dropped on a structure event of that map; never saved).
 var _path_grids: Dictionary[StringName, PathGrid] = {}
@@ -74,24 +78,30 @@ func order() -> int:
 func tick(world: SimWorld, dt_min: float) -> void:
 	_sync(world)
 	_update_open(world)
+	var minute: int = world.clock.minute_of_day_whole()
 	for map_id: StringName in restaurant_ids():
 		var r: RestaurantState = _restaurants[map_id]
-		CustomerFlow.step(world, self, r, dt_min)
+		CustomerFlow.step(world, self, r, dt_min, minute)
 
 
 ## Same as [method tick]: opening hours are exact at any step length, and the
 ## customer flow runs in 1-minute sub-steps so arrivals, timers and walking stay
-## exact (design §9).
+## exact (design §9). The clock has already moved to the end of the step, so the
+## sub-steps replay the minutes it passed (the open state flips at the right
+## minute, [method _set_open]).
 func fast_forward(world: SimWorld, dt_min: float) -> void:
 	_sync(world)
-	_update_open(world)
-	var remaining: float = dt_min
-	while remaining > 0.0:
-		var step_min: float = minf(1.0, remaining)
+	var start: float = _ff_start_total
+	var elapsed: float = 0.0
+	while elapsed < dt_min - 1e-9:
+		var step_min: float = minf(1.0, dt_min - elapsed)
+		var minute: int = posmod(int(floori(start + elapsed + step_min)),
+				GameClock.HOURS_PER_DAY * 60)
 		for map_id: StringName in restaurant_ids():
 			var r: RestaurantState = _restaurants[map_id]
-			CustomerFlow.step(world, self, r, step_min)
-		remaining -= step_min
+			_set_open(world, map_id, r, RestaurantHours.is_open(r.opening_hours, minute))
+			CustomerFlow.step(world, self, r, step_min, minute)
+		elapsed += step_min
 
 
 ## See [method SimSystem.save_state].
@@ -243,6 +253,7 @@ static func create(world: SimWorld, grid: WorldGrid) -> RestaurantState:
 
 # Registers restaurants for interior maps that appeared since the last check.
 func _sync(world: SimWorld) -> void:
+	_ff_start_total = world.clock.total_minutes()
 	if _seen_maps == world.maps.size():
 		return
 	_seen_maps = world.maps.size()
@@ -253,12 +264,17 @@ func _sync(world: SimWorld) -> void:
 func _update_open(world: SimWorld) -> void:
 	var minute: int = world.clock.minute_of_day_whole()
 	for map_id: StringName in restaurant_ids():
-		var r: RestaurantState = _restaurants[map_id]
-		var open: bool = RestaurantHours.is_open(r.opening_hours, minute)
-		if open == r.is_open:
-			continue
-		r.is_open = open
-		world.events.push(EVENT_OPENED if open else EVENT_CLOSED, EntityStore.NONE,
-				{"map": String(map_id), "time": world.clock.time_string()})
-		if not open:
-			CustomerFlow.close(world, self, r)
+		_set_open(world, map_id, _restaurants[map_id], RestaurantHours.is_open(_restaurants[map_id].opening_hours, minute))
+
+
+## Flips [param r] to [param open], pushing the opened/closed event; when a
+## restaurant closes, the QUEUED groups go home ([method CustomerFlow.close],
+## design §5). Used by [method tick] and [method fast_forward].
+func _set_open(world: SimWorld, map_id: StringName, r: RestaurantState, open: bool) -> void:
+	if open == r.is_open:
+		return
+	r.is_open = open
+	world.events.push(EVENT_OPENED if open else EVENT_CLOSED, EntityStore.NONE,
+			{"map": String(map_id), "time": world.clock.time_string()})
+	if not open:
+		CustomerFlow.close(world, self, r)
