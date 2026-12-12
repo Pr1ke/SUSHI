@@ -27,7 +27,8 @@
       {"def": "pipe", "at": [41, 117], "_note": "The pipe stops on the beach; the sea intake site is the shallow tile at [35, 117], unbuilt (CONTENT 13)."},
       {"def": "well_pump", "at": [66, 126]},
       {"def": "supply_crate", "at": [60, 130], "_note": "The supply crate by the farm gate, beside the road: the supplier van unloads here (GDD 12, CONTENT 13)."},
-      {"def": "shack", "at": [78, 150], "interior_map": "shack", "_note": "The old shack at the edge of town; clicking it opens its interior map (M1-09)."}
+      {"def": "shack", "at": [78, 150], "interior_map": "shack", "_note": "The old shack at the edge of town; clicking it opens its interior map (M1-09)."},
+      {"def": "export_dock", "at": [85, 151], "interior_map": "shack", "_note": "CONTENT 13: the pre-built export dock beside the shack facade, linked to the shack (M1-17)."}
     ],
     "start_areas": [
       {"def": "field_plot", "rect": [68, 124, 6, 6], "_note": "The 6 x 6 field, unplanted (CONTENT 13)."}
@@ -315,7 +316,8 @@
       {"def": "pass", "at": [8, 3], "_note": "Plates come off the line from the north, servers take them from the south (y 4)."},
       {"def": "counter", "at": [2, 5], "_note": "Counter row y 5 (the chef works from y 4), stools y 6."},
       {"def": "table_2", "at": [9, 7]},
-      {"def": "door", "at": [12, 11], "_note": "The front door in the south wall; customers step in at (12, 10)."}
+      {"def": "door", "at": [12, 11], "_note": "The front door in the south wall; customers step in at (12, 10)."},
+      {"def": "import_hatch", "at": [2, 0], "_note": "M1-17: fixed in the back wall, zone import_hatch."}
     ],
     "start_surfaces": [
       {"surface": "stone_tiles", "rect": [1, 1, 14, 3], "_note": "Kitchen floor; the dining floor and the walls keep the default styles (wood boards, plaster)."}
